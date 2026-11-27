@@ -266,7 +266,7 @@ export default function Splash1() {
   const isTablet = screenW >= 768;
 
   const handleNext = () => {
-    router.replace('/role-selection');
+    router.replace('/welcome');
   };
 
   return (

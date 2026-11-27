@@ -707,12 +707,25 @@ export const getMyBrandRequirements = async (token: string) => {
 };
 
 /** GET /brand-requirements/open — "Opportunities For You" (Creator/Freelancer only) */
-export const getOpenRequirements = async (token: string, filters: { category?: string; targetType?: 'CREATORS' | 'AGENCIES' } = {}) => {
+export const getOpenRequirements = async (
+    token: string,
+    filters: {
+        category?: string;
+        targetType?: 'CREATORS' | 'AGENCIES';
+        /** Paid Collabs niche chip, matched against title/brief/brand industry. */
+        niche?: string;
+        sort?: 'best' | 'newest' | 'pay';
+        page?: number;
+        limit?: number;
+    } = {},
+) => {
     try {
-        const qs = new URLSearchParams(Object.entries(filters).filter(([, v]) => !!v) as [string, string][]);
+        const qs = new URLSearchParams(
+            Object.entries(filters).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]),
+        );
         const path = `/brand-requirements/open${qs.toString() ? `?${qs}` : ''}`;
         const body = await request(path, { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta ?? null };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1050,7 +1063,16 @@ export const getPresignedUpload = async (
 /** POST /collaborations — send a collab request */
 export const sendCollaboration = async (
     token: string,
-    payload: { receiverId: string; postId?: string; requirementId?: string; message?: string },
+    payload: {
+        receiverId: string;
+        postId?: string;
+        requirementId?: string;
+        message?: string;
+        /** Apply to Collab — creator's quote in whole rupees. */
+        quoteAmount?: number | null;
+        /** Apply to Collab — links to past work (max 6). */
+        sampleLinks?: string[];
+    },
 ) => {
     try {
         const body = await request('/collaborations', {

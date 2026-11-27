@@ -4,7 +4,10 @@ import { NotificationCountProvider, useNotificationCount } from '@/context/Notif
 import { ProfileGateProvider } from '@/context/ProfileGateContext';
 import OngoingCallBar from '@/Components/OngoingCallBar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Fraunces_600SemiBold, Fraunces_600SemiBold_Italic } from '@expo-google-fonts/fraunces';
 import { Inter_400Regular, Inter_500Medium } from '@expo-google-fonts/inter';
+import { PlayfairDisplay_400Regular } from '@expo-google-fonts/playfair-display';
+import { Rubik_900Black } from '@expo-google-fonts/rubik';
 import {
     Poppins_200ExtraLight,
     Poppins_300Light,
@@ -200,6 +203,11 @@ function RootLayout() {
         Poppins_800ExtraBold,
         Inter_400Regular,
         Inter_500Medium,
+        // Welcome screen display faces
+        Rubik_900Black,
+        Fraunces_600SemiBold,
+        Fraunces_600SemiBold_Italic,
+        PlayfairDisplay_400Regular,
     });
 
     useEffect(() => {
@@ -238,6 +246,7 @@ function RootLayout() {
                             <Stack.Screen name="login" options={{ animation: 'fade', animationDuration: 280 }} />
                             <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 200, contentStyle: { backgroundColor: '#060606' } }} />
                             <Stack.Screen name="signup" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="welcome" options={{ animation: 'fade', animationDuration: 200, contentStyle: { backgroundColor: '#07090f' } }} />
                             <Stack.Screen name="role-selection" options={{ animation: 'fade', animationDuration: 200 }} />
                             <Stack.Screen name="coming-soon" />
                             <Stack.Screen name="creator-details" />

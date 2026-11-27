@@ -272,7 +272,7 @@ export default function RoleSelectionScreen() {
 
     useEffect(() => {
         const backAction = () => {
-            router.replace('/onboarding/splash1?step=4');
+            router.replace('/welcome');
             return true;
         };
         const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);

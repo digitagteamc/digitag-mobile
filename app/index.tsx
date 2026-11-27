@@ -282,7 +282,7 @@ export default function Index() {
             // back behaves normally.
             if (pendingNotif) routeNotificationData(router, pendingNotif, undefined, userRole ?? undefined);
         } else if (hasOnboarded) {
-            router.replace('/role-selection');
+            router.replace('/welcome');
         } else {
             router.replace('/onboarding/splash1');
         }

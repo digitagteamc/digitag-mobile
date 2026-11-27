@@ -1,0 +1,226 @@
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import BottomNav from '../Components/welcome/BottomNav';
+import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
+import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
+import BrandFooterSection from '../Components/welcome/BrandFooterSection';
+import BrandLocationSection from '../Components/welcome/BrandLocationSection';
+import BrandStarCreatorsSection from '../Components/welcome/BrandStarCreatorsSection';
+import BrandTopCreatorsSection from '../Components/welcome/BrandTopCreatorsSection';
+import BrandYouTubeSection from '../Components/welcome/BrandYouTubeSection';
+import CategorySection from '../Components/welcome/CategorySection';
+import CreatePostSection from '../Components/welcome/CreatePostSection';
+import FooterManifesto from '../Components/welcome/FooterManifesto';
+import FreelancerAdsCarousel from '../Components/welcome/FreelancerAdsCarousel';
+import FreelancerCategorySection from '../Components/welcome/FreelancerCategorySection';
+import FreelancerPostsSection from '../Components/welcome/FreelancerPostsSection';
+import HeroPanel from '../Components/welcome/HeroPanel';
+import { MotionClock, SectionClock, ViewportContext } from '../Components/welcome/keyframes';
+import PostButton from '../Components/welcome/PostButton';
+import PostsSection from '../Components/welcome/PostsSection';
+import { DESIGN_WIDTH, WelcomeCanvas } from '../Components/welcome/primitives';
+import SpotlightCard from '../Components/welcome/SpotlightCard';
+import WelcomeHeader, { ROLE_TABS, RoleTab } from '../Components/welcome/WelcomeHeader';
+
+// Figma frame "Home – Creator v3 (Illustrations)" is 440 x 3049; the content
+// block starts at y=628, and the bottom nav + post button sit in the last 124pt.
+const PAGE_HEIGHT = 3049;
+const NAV_HEIGHT = 124;
+const NAV_BOTTOM_PAD = 14;
+// The design draws its own status bar in the top 44pt.
+const DESIGN_STATUS_BAR = 44;
+
+const INSTAGRAM_URL = 'https://instagram.com/digitag_official';
+
+// Vertical extent of each section in page design units (sections inside the content
+// block are drawn 628pt down). Used to pause the animations of off-screen sections.
+const CONTENT_TOP = 628;
+const SECTION_BOUNDS = {
+    header: [0, 640],
+    category: [CONTENT_TOP + 0, CONTENT_TOP + 370],
+    posts: [CONTENT_TOP + 300, CONTENT_TOP + 1150],
+    brandDeals: [CONTENT_TOP + 1180, CONTENT_TOP + 1378],
+    createPost: [CONTENT_TOP + 1418, CONTENT_TOP + 1758],
+    footer: [CONTENT_TOP + 1814, CONTENT_TOP + 2394],
+} as const;
+const CONTENT_HEIGHT = 2394;
+
+// Freelancer page ("Home – Freelancer v3", 440 x 3094): the posts block starts at page y 1226 and is
+// taller than the Creator one, so everything after it sits 45pt lower and the page is 45pt longer.
+const FREELANCER_POSTS_TOP = 1226 - CONTENT_TOP;
+const ROLE_LAYOUT = {
+    creator: { lowerShift: 0, pageExtra: 0 },
+    freelancer: { lowerShift: 45, pageExtra: 45 },
+} as const;
+
+// Brand page ("Home – Brand v3", 440 x 4127) has its own sections below the hero. Page y of each:
+// YouTube 646, Celebrities 1018, Top Creators 1574, Star Creators 1950, Categories 2354,
+// Location 2728, Freelancers by category 3172, Footer 3547, nav 4003.
+const BRAND_SECTIONS = {
+    youtube: [646, 998],
+    celebrities: [1018, 1554],
+    topCreators: [1574, 1930],
+    starCreators: [1950, 2328],
+    // Same frame as the Freelancer "Creators by category" (reuses that component).
+    categories: [2354, 2702],
+    location: [2728, 3146],
+    // Same frame as the Creator "Freelancers by Category" (reuses CategorySection, whose layers sit 24pt into its block).
+    freelancers: [3172, 3515],
+    footer: [3547, 4027],
+} as const;
+const BRAND_PAGE_HEIGHT = 4127;
+
+/**
+ * Pre-login landing page shown to every logged-out user before Role Selection.
+ * Content is static (from Figma); anything that needs an account goes to Role Selection.
+ */
+export default function WelcomeScreen() {
+    const router = useRouter();
+    const insets = useSafeAreaInsets();
+    const { width, height } = useWindowDimensions();
+    const scale = width / DESIGN_WIDTH;
+    const [activeTab, setActiveTab] = useState<RoleTab>('Creator');
+    const isFreelancer = activeTab === 'Freelancer';
+    const isBrand = activeTab === 'Brand';
+    const layout = ROLE_LAYOUT[isFreelancer ? 'freelancer' : 'creator'];
+
+    useEffect(() => {
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            router.replace('/onboarding/splash1?step=4');
+            return true;
+        });
+        return () => sub.remove();
+    }, [router]);
+
+    const onAction = useCallback((name: string) => {
+        if (name.startsWith('Tab/')) {
+            setActiveTab(name.slice(4) as RoleTab);
+            return;
+        }
+        // Already here / in-page toggles that have no destination before login
+        if (name === 'Hit/Home' || name === 'Hit/Latest' || name === 'Hit/Verified') return;
+        if (name === 'Instagram') {
+            Linking.openURL(INSTAGRAM_URL).catch(() => {});
+            return;
+        }
+        router.replace('/role-selection');
+    }, [router]);
+
+    // Push the canvas below the real status bar when the notch is taller than the design's.
+    const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);
+    const bottomOffset = Platform.OS === 'android' ? insets.bottom : 0;
+    // BottomNav keeps 14pt of empty bar under its labels (content ends at 110 of 124) as
+    // home-indicator room; on Android the system-button inset takes that place instead.
+    const navLift = Math.max(0, bottomOffset - NAV_BOTTOM_PAD * scale);
+
+    // Page scroll in design units, tracked on the UI thread for SectionClock.
+    const scrollY = useSharedValue(0);
+    const onScroll = useAnimatedScrollHandler((e) => {
+        scrollY.value = (e.contentOffset.y - topPad) / scale;
+    }, [topPad, scale]);
+    const viewport = useMemo(() => ({ y: scrollY, height: height / scale }), [scrollY, height, scale]);
+
+    return (
+        <MotionClock>
+        <ViewportContext.Provider value={viewport}>
+        <View style={styles.root}>
+            <StatusBar style="light" />
+            <Animated.ScrollView
+                showsVerticalScrollIndicator={false}
+                onScroll={onScroll}
+                scrollEventThrottle={16}
+                contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomOffset }}
+            >
+                <WelcomeCanvas height={isBrand ? BRAND_PAGE_HEIGHT : PAGE_HEIGHT + layout.pageExtra}>
+                    <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
+                        <WelcomeHeader onAction={onAction} activeTab={activeTab} />
+                    </SectionClock>
+                    {isBrand ? (
+                    <View pointerEvents="box-none" style={[styles.content, { height: BRAND_PAGE_HEIGHT - CONTENT_TOP }]}>
+                        <SectionClock top={BRAND_SECTIONS.youtube[0]} bottom={BRAND_SECTIONS.youtube[1]}>
+                            <BrandYouTubeSection onAction={onAction} top={BRAND_SECTIONS.youtube[0] - CONTENT_TOP} />
+                        </SectionClock>
+                        <SectionClock top={BRAND_SECTIONS.celebrities[0]} bottom={BRAND_SECTIONS.celebrities[1]}>
+                            <BrandCelebritiesSection onAction={onAction} top={BRAND_SECTIONS.celebrities[0] - CONTENT_TOP} />
+                        </SectionClock>
+                        <BrandTopCreatorsSection onAction={onAction} top={BRAND_SECTIONS.topCreators[0] - CONTENT_TOP} />
+                        <SectionClock top={BRAND_SECTIONS.starCreators[0]} bottom={BRAND_SECTIONS.starCreators[1]}>
+                            <BrandStarCreatorsSection onAction={onAction} top={BRAND_SECTIONS.starCreators[0] - CONTENT_TOP} />
+                        </SectionClock>
+                        <SectionClock top={BRAND_SECTIONS.categories[0]} bottom={BRAND_SECTIONS.categories[1]}>
+                            <FreelancerCategorySection onAction={onAction} top={BRAND_SECTIONS.categories[0] - CONTENT_TOP} />
+                        </SectionClock>
+                        <BrandLocationSection onAction={onAction} top={BRAND_SECTIONS.location[0] - CONTENT_TOP} />
+                        <SectionClock top={BRAND_SECTIONS.freelancers[0]} bottom={BRAND_SECTIONS.freelancers[1]}>
+                            <View pointerEvents="box-none" style={[styles.lower, { top: BRAND_SECTIONS.freelancers[0] - 24 - CONTENT_TOP, height: 367 }]}>
+                                <CategorySection onAction={onAction} />
+                            </View>
+                        </SectionClock>
+                        <SectionClock top={BRAND_SECTIONS.footer[0]} bottom={BRAND_SECTIONS.footer[1]}>
+                            <BrandFooterSection onAction={onAction} top={BRAND_SECTIONS.footer[0] - CONTENT_TOP} />
+                        </SectionClock>
+                    </View>
+                    ) : (
+                    <View pointerEvents="box-none" style={[styles.content, { height: CONTENT_HEIGHT + layout.pageExtra }]}>
+                        {/* Drawn first so the sections around it paint over its glows */}
+                        <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
+                            <SectionClock top={SECTION_BOUNDS.createPost[0] + layout.lowerShift} bottom={SECTION_BOUNDS.createPost[1] + layout.lowerShift}>
+                                <CreatePostSection onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                            </SectionClock>
+                        </View>
+                        <SectionClock top={SECTION_BOUNDS.category[0]} bottom={SECTION_BOUNDS.category[1]}>
+                            {isFreelancer
+                                ? <FreelancerCategorySection onAction={onAction} />
+                                : <CategorySection onAction={onAction} />}
+                        </SectionClock>
+                        <SectionClock top={SECTION_BOUNDS.posts[0]} bottom={SECTION_BOUNDS.posts[1] + layout.lowerShift}>
+                            {isFreelancer
+                                ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} />
+                                : <PostsSection onAction={onAction} />}
+                            <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                        </SectionClock>
+                        {/* Sections below the posts move down on the Freelancer page (its posts block is taller) */}
+                        <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
+                            <SectionClock top={SECTION_BOUNDS.brandDeals[0] + layout.lowerShift} bottom={SECTION_BOUNDS.brandDeals[1] + layout.lowerShift}>
+                                {isFreelancer
+                                    // page y 1857 = content 1229, minus the lower-section shift
+                                    ? <FreelancerAdsCarousel onAction={onAction} top={1229 - layout.lowerShift} />
+                                    : <BrandDealsCarousel onAction={onAction} />}
+                            </SectionClock>
+                            <SectionClock top={SECTION_BOUNDS.footer[0] + layout.lowerShift} bottom={SECTION_BOUNDS.footer[1] + layout.lowerShift}>
+                                <FooterManifesto onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                            </SectionClock>
+                        </View>
+                    </View>
+                    )}
+                    <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
+                        <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={activeTab === 'Brand' ? 'brand' : 'creator'} />
+                    </SectionClock>
+                </WelcomeCanvas>
+            </Animated.ScrollView>
+            <View pointerEvents="box-none" style={[styles.nav, { paddingBottom: navLift }]}>
+                {/* Bar colour under the Android system nav buttons, so there is no gap below the bar */}
+                <View pointerEvents="none" style={[styles.navInset, { height: navLift }]} />
+                <WelcomeCanvas height={NAV_HEIGHT}>
+                    <BottomNav onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                    <PostButton onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                </WelcomeCanvas>
+            </View>
+        </View>
+        </ViewportContext.Provider>
+        </MotionClock>
+    );
+}
+
+const styles = StyleSheet.create({
+    root: { flex: 1, backgroundColor: '#07090f' },
+    content: { position: 'absolute', left: 0, top: 628, width: 440 },
+    lower: { position: 'absolute', left: 0, width: 440, height: 2394 },
+    nav: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    // bottom-edge colour of the nav bar image (imgBar)
+    navInset: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,14,24,0.96)' },
+});

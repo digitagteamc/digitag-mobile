@@ -90,7 +90,12 @@ export default function RequirementResponsesScreen() {
                     renderItem={({ item }) => (
                         <NotificationItem
                             name={getSenderName(item.sender)}
-                            subtitle={item.message || 'Interested in your post'}
+                            subtitle={[
+                                // Apply to Collab extras — quote and sample links count.
+                                item.quoteAmount != null ? `Quote ₹${Number(item.quoteAmount).toLocaleString('en-IN')}` : null,
+                                item.sampleLinks?.length ? `${item.sampleLinks.length} sample${item.sampleLinks.length === 1 ? '' : 's'}` : null,
+                                item.message || (item.quoteAmount == null ? 'Interested in your post' : null),
+                            ].filter(Boolean).join(' · ')}
                             avatarUri={getSenderPic(item.sender)}
                             role={item.sender?.role}
                             variant={item.status === 'PENDING' ? 'request' : 'info'}

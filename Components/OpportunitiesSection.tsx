@@ -1,12 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, Text, TouchableOpacity, View, StyleSheet } from 'react-native';
+import {
+    Alert, FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View,
+} from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { useAuth } from '../context/AuthContext';
 import { getOpenRequirements, openConversationWith, sendCollaboration } from '../services/userService';
-import { fonts, palette } from '../theme/colors';
-import { useRoleTheme } from '../theme/useRoleTheme';
-import BrandPostCard from './BrandPostCard';
+import { fonts } from '../theme/colors';
+import BrandPostCard, { SECTION_BG } from './BrandPostCard';
+import { BRAND_COLLAB_SVGS } from './brandCollabSvgs';
 
 /**
  * Sends a Creator/Freelancer's "I'm Interested" on a brand post and opens the
@@ -43,7 +45,7 @@ export function useBrandPostActions(setItems: React.Dispatch<React.SetStateActio
 }
 
 /**
- * "Brand Posts" — Creator/Freelancer-facing counterpart to the brand's
+ * "Brand Collabs" (Figma 13730:5368) — Creator/Freelancer-facing counterpart to the brand's
  * requirement composer. Only ever mounted from index.tsx, which itself only
  * renders for CREATOR/FREELANCER (BRAND dispatches to BrandHome earlier) —
  * the backend already limits the list to posts open to the viewer's role
@@ -54,10 +56,12 @@ export function useBrandPostActions(setItems: React.Dispatch<React.SetStateActio
 export default function OpportunitiesSection() {
     const { token } = useAuth();
     const router = useRouter();
-    const theme = useRoleTheme();
+    const { width: screenWidth } = useWindowDimensions();
     const [requirements, setRequirements] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
-    const { busyId, sendInterest, openChat } = useBrandPostActions(setRequirements);
+    const [active, setActive] = useState(0);
+    const { busyId, openChat } = useBrandPostActions(setRequirements);
+    const openApply = (item: any) => router.push({ pathname: '/apply-collab', params: { id: item.id } } as any);
 
     const load = useCallback(async () => {
         if (!token) { setLoading(false); return; }
@@ -70,43 +74,106 @@ export default function OpportunitiesSection() {
 
     if (loading || requirements.length === 0) return null;
 
+    // Home shows the newest few as a carousel; "View all" has the rest.
+    const shown = requirements.slice(0, MAX_ON_HOME);
+
+    // Ticket is 368 wide in the design; on narrower phones it shrinks so the
+    // next ticket still peeks in from the right.
+    const sectionWidth = screenWidth - SECTION_MARGIN * 2;
+    const cardWidth = Math.min(368, sectionWidth - EDGE - PEEK);
+
+    const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+        const i = Math.round(e.nativeEvent.contentOffset.x / (cardWidth + GAP));
+        setActive(Math.max(0, Math.min(shown.length - 1, i)));
+    };
+
     return (
-        <View style={{ paddingHorizontal: 10, marginTop: 24 }}>
+        <View style={styles.section}>
+            <View pointerEvents="none" style={styles.glow}>
+                <SvgXml xml={BRAND_COLLAB_SVGS.glow} width={460} height={380} />
+            </View>
+
             <View style={styles.headerRow}>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.title}>Brand Posts</Text>
-                    <Text style={styles.subtitle}>Brands actively looking for people like you</Text>
+                    <Text style={styles.title}>Brand Collabs</Text>
+                    <Text style={styles.subtitle}>Get paid to create content for brands</Text>
                 </View>
-                <TouchableOpacity onPress={() => router.push('/brand-posts' as any)} style={styles.seeAll} activeOpacity={0.7}>
-                    <Text style={[styles.seeAllText, { color: theme.primary }]}>See all</Text>
-                    <Ionicons name="chevron-forward" size={14} color={theme.primary} />
+                <TouchableOpacity onPress={() => router.push('/brand-posts' as any)} style={styles.viewAll} activeOpacity={0.7}>
+                    <Text style={styles.viewAllText}>View all</Text>
+                    <SvgXml xml={BRAND_COLLAB_SVGS.arrow} width={12} height={12} />
                 </TouchableOpacity>
             </View>
+
             <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                data={requirements}
+                data={shown}
                 keyExtractor={(item) => item.id}
-                contentContainerStyle={{ paddingTop: 12, gap: 12, paddingRight: 10 }}
+                style={{ marginTop: 26 }}
+                contentContainerStyle={{ paddingHorizontal: EDGE, gap: GAP }}
+                snapToInterval={cardWidth + GAP}
+                decelerationRate="fast"
+                onScroll={onScroll}
+                scrollEventThrottle={32}
                 renderItem={({ item }) => (
                     <BrandPostCard
                         item={item}
-                        width={230}
-                        primaryColor={theme.primary}
+                        width={cardWidth}
                         busy={busyId === item.id}
-                        onInterested={() => sendInterest(item)}
+                        onInterested={() => openApply(item)}
                         onOpenChat={() => openChat(item)}
                     />
                 )}
             />
+
+            {shown.length > 1 && (
+                <View style={styles.dots}>
+                    {shown.map((r, i) => (
+                        <View key={r.id} style={[styles.dot, i === active && styles.dotActive]} />
+                    ))}
+                </View>
+            )}
         </View>
     );
 }
 
+const SECTION_MARGIN = 10;
+const EDGE = 15;
+const GAP = 12;
+const PEEK = 32;
+const MAX_ON_HOME = 6;
+
 const styles = StyleSheet.create({
-    headerRow: { flexDirection: 'row', alignItems: 'flex-end' },
-    title: { color: '#fff', fontSize: 17, fontFamily: fonts.semibold },
-    subtitle: { color: palette.textMuted, fontSize: 12, fontFamily: fonts.regular, marginTop: 2 },
-    seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
-    seeAllText: { fontSize: 12, fontFamily: fonts.medium },
+    section: {
+        marginHorizontal: SECTION_MARGIN,
+        marginTop: 24,
+        paddingBottom: 20,
+        backgroundColor: SECTION_BG,
+        borderWidth: 1,
+        borderColor: 'rgba(26,140,255,0.6)',
+        borderRadius: 28,
+        overflow: 'hidden',
+    },
+    // Blurred blue ellipse bleeding in from the top-right corner.
+    glow: { position: 'absolute', top: -181, right: -169, width: 460, height: 380 },
+    headerRow: { flexDirection: 'row', alignItems: 'flex-start', paddingLeft: EDGE, paddingRight: 16, paddingTop: 20 },
+    title: { color: '#fff', fontSize: 20, lineHeight: 26, fontFamily: fonts.semibold },
+    subtitle: { color: '#A9B8DA', fontSize: 12, lineHeight: 16, fontFamily: fonts.regular, marginTop: 2 },
+    viewAll: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 7,
+        height: 30,
+        paddingLeft: 13,
+        paddingRight: 10,
+        marginTop: 2,
+        borderRadius: 15,
+        borderWidth: 1,
+        borderColor: '#3B4E8C',
+        backgroundColor: '#121C42',
+    },
+    viewAllText: { color: '#fff', fontSize: 12, fontFamily: 'Poppins_500Medium' },
+    dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 14 },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
+    dotActive: { width: 18, backgroundColor: '#fff' },
 });
