@@ -291,21 +291,34 @@ export default function ChatScreen() {
 
     useEffect(() => {
         if (!token || !id) return;
+        // On a slow network a round of 3 requests can take longer than the 5s
+        // tick (each may wait up to the 20s request timeout), so without this
+        // guard rounds pile up concurrently. Also skip state updates once the
+        // screen has closed.
+        let inFlight = false;
+        let active = true;
         const interval = setInterval(async () => {
-            const [msgsRes, convRes, callsRes] = await Promise.all([
-                listMessages(token, String(id), { limit: 50 }),
-                getConversation(token, String(id)),
-                getConversationCalls(token, String(id)),
-            ]);
-            if (msgsRes.success) setMessages(msgsRes.data || []);
-            if (convRes.success && convRes.data?.other) {
-                setOther(convRes.data.other);
-                otherRef.current = convRes.data.other;
-                setCollabStatus(convRes.data.collabStatus ?? null);
+            if (inFlight) return;
+            inFlight = true;
+            try {
+                const [msgsRes, convRes, callsRes] = await Promise.all([
+                    listMessages(token, String(id), { limit: 50 }),
+                    getConversation(token, String(id)),
+                    getConversationCalls(token, String(id)),
+                ]);
+                if (!active) return;
+                if (msgsRes.success) setMessages(msgsRes.data || []);
+                if (convRes.success && convRes.data?.other) {
+                    setOther(convRes.data.other);
+                    otherRef.current = convRes.data.other;
+                    setCollabStatus(convRes.data.collabStatus ?? null);
+                }
+                if (callsRes.success) setCalls(callsRes.data || []);
+            } finally {
+                inFlight = false;
             }
-            if (callsRes.success) setCalls(callsRes.data || []);
         }, 5000);
-        return () => clearInterval(interval);
+        return () => { active = false; clearInterval(interval); };
     }, [token, id]);
 
     // Instant refresh when a push for this conversation arrives while the chat is

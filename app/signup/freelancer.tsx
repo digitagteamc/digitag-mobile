@@ -587,6 +587,9 @@ export default function FreelancerSignup() {
     const [igVerifyModalVisible, setIgVerifyModalVisible] = useState(false);
     const [igModalStatus, setIgModalStatus] = useState<string>('PENDING');
     const igPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    // Stop the Instagram status poll if the user leaves signup mid-verification
+    // (same as creator signup) — otherwise it keeps hitting the API every 4s.
+    useEffect(() => () => { if (igPollRef.current) clearInterval(igPollRef.current); }, []);
 
     // YouTube / Facebook OAuth verification state
     const [socialVerified, setSocialVerified] = useState<{ YOUTUBE: boolean; FACEBOOK: boolean }>({ YOUTUBE: false, FACEBOOK: false });
