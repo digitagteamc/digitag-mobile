@@ -1237,7 +1237,7 @@ export default function FreelancerSignup() {
 
     const handleSuccessClose = () => {
         setShowSuccessModal(false);
-        router.replace('/(tabs)');
+        router.replace('/welcome');
     };
 
     if (prefilling) {

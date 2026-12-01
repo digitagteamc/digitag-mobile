@@ -67,7 +67,7 @@ export default function SwitchRoleScreen() {
         // into the tabs in that role. Otherwise send them to the signup form
         // for the role they just activated.
         if (res.data.profiles[role]) {
-            router.replace('/(tabs)');
+            router.replace('/welcome');
         } else {
             const target = role === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator';
             router.replace(target as any);

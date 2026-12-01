@@ -175,7 +175,7 @@ export default function LoginScreen() {
                         profiles: res.profiles as any,
                     });
 
-                    router.replace('/(tabs)');
+                    router.replace('/welcome');
                 } catch (error: any) {
                     setOtpError(friendlyOtpError(error));
                 } finally {
@@ -273,7 +273,7 @@ export default function LoginScreen() {
                 isProfileCompleted: Boolean(res.isProfileCompleted),
                 profiles: res.profiles as any,
             });
-            router.replace('/(tabs)');
+            router.replace('/welcome');
         } catch (error: any) {
             showStatus('Error', error?.message || 'Test login failed.');
         } finally {
@@ -332,7 +332,7 @@ export default function LoginScreen() {
                 profiles: res.profiles as any,
             });
 
-            router.replace('/(tabs)');
+            router.replace('/welcome');
         } catch (error: any) {
             setOtpError(friendlyOtpError(error));
         } finally {

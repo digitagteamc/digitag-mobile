@@ -59,7 +59,7 @@ export default function PendingScreen() {
 
                 if (normalized === 'APPROVED') {
                     // Auto-navigate to home on approval
-                    router.replace('/(tabs)');
+                    router.replace('/welcome');
                 }
             }
         } catch (e) {
@@ -108,7 +108,7 @@ export default function PendingScreen() {
                     >
                         <Text style={styles.primaryButtonText}>Re-apply Now</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.ghostButton} onPress={() => router.replace('/(tabs)')}>
+                    <TouchableOpacity style={styles.ghostButton} onPress={() => router.replace('/welcome')}>
                         <Text style={styles.ghostButtonText}>Go to Home</Text>
                     </TouchableOpacity>
                 </View>
@@ -143,7 +143,7 @@ export default function PendingScreen() {
                     <Text style={styles.primaryButtonText}>Check Status Now</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.ghostButton} onPress={() => router.replace('/(tabs)')}>
+                <TouchableOpacity style={styles.ghostButton} onPress={() => router.replace('/welcome')}>
                     <Text style={styles.ghostButtonText}>Go to Home</Text>
                 </TouchableOpacity>
             </View>

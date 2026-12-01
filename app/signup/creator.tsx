@@ -1444,7 +1444,7 @@ export default function CreatorSignup() {
         setShowSuccessModal(false);
         // Creators don't go through admin approval (unlike Brands) — go
         // straight to the app, same as the update-profile path already did.
-        router.replace('/(tabs)');
+        router.replace('/welcome');
     };
 
     if (prefilling) {

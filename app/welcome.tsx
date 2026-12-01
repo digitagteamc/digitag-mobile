@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../context/AuthContext';
 import BottomNav from '../Components/welcome/BottomNav';
 import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
 import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
@@ -74,41 +75,80 @@ const BRAND_SECTIONS = {
 } as const;
 const BRAND_PAGE_HEIGHT = 4127;
 
+// Logged-in user's role → the matching tab of this page.
+const TAB_FOR_ROLE: Record<string, RoleTab> = { CREATOR: 'Creator', FREELANCER: 'Freelancer', BRAND: 'Brand' };
+
+// Where each design action goes once the user is logged in. Anything not listed
+// opens the full app home. Pushed (not replaced) so Back returns here.
+const LOGGED_IN_ROUTES: Record<string, string> = {
+    'Hit/Explore': '/(tabs)/explore',
+    'Hit/Messages': '/(tabs)/messages',
+    'Hit/Profile': '/(tabs)/profile',
+    'Log in': '/(tabs)/profile',
+    Search: '/searchbar',
+    Chat: '/(tabs)/messages',
+    'Post FAB': '/create-post',
+    'Create Post Button': '/create-post',
+    Composer: '/create-post',
+    'My posts': '/my-posts',
+    'Start a Campaign': '/Brand-Create-Campaign',
+    Channel: '/youtube-channels',
+    'Star Creator': '/celebrities',
+    'View All creators': '/All-creators',
+};
+
 /**
- * Pre-login landing page shown to every logged-out user before Role Selection.
- * Content is static (from Figma); anything that needs an account goes to Role Selection.
+ * Home landing page. Logged-out users see it before Role Selection, and any
+ * action that needs an account sends them there. Logged-in users land here
+ * straight after login (no role question): it opens on their own role's tab
+ * and actions go to the real app screens.
+ * Content is static (from Figma).
  */
 export default function WelcomeScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const { width, height } = useWindowDimensions();
     const scale = width / DESIGN_WIDTH;
-    const [activeTab, setActiveTab] = useState<RoleTab>('Creator');
+    const { token, userRole } = useAuth();
+    const isLoggedIn = Boolean(token);
+    const [activeTab, setActiveTab] = useState<RoleTab>(() => TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator');
     const isFreelancer = activeTab === 'Freelancer';
     const isBrand = activeTab === 'Brand';
     const layout = ROLE_LAYOUT[isFreelancer ? 'freelancer' : 'creator'];
 
+    // Role can arrive after first render (auth restore), so sync the tab once it does.
+    useEffect(() => {
+        const tab = TAB_FOR_ROLE[userRole ?? ''];
+        if (isLoggedIn && tab) setActiveTab(tab);
+    }, [isLoggedIn, userRole]);
+
     useEffect(() => {
         const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            // Logged in: this is the home screen, so Back leaves the app as usual.
+            if (isLoggedIn) return false;
             router.replace('/onboarding/splash1?step=4');
             return true;
         });
         return () => sub.remove();
-    }, [router]);
+    }, [router, isLoggedIn]);
 
     const onAction = useCallback((name: string) => {
         if (name.startsWith('Tab/')) {
             setActiveTab(name.slice(4) as RoleTab);
             return;
         }
-        // Already here / in-page toggles that have no destination before login
+        // Already here / in-page toggles with no separate destination
         if (name === 'Hit/Home' || name === 'Hit/Latest' || name === 'Hit/Verified') return;
         if (name === 'Instagram') {
             Linking.openURL(INSTAGRAM_URL).catch(() => {});
             return;
         }
+        if (isLoggedIn) {
+            router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)') as any);
+            return;
+        }
         router.replace('/role-selection');
-    }, [router]);
+    }, [router, isLoggedIn]);
 
     // Push the canvas below the real status bar when the notch is taller than the design's.
     const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);

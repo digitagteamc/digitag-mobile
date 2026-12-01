@@ -155,7 +155,7 @@ export default function BrandsCompleteProfile() {
         Alert.alert(
             approved ? 'Profile Updated' : 'Submitted for Approval',
             approved ? 'Your brand profile has been updated.' : 'Your brand profile has been sent to the DigiTag team for approval.',
-            [{ text: 'OK', onPress: () => router.replace('/(tabs)') }],
+            [{ text: 'OK', onPress: () => router.replace('/welcome') }],
         );
     };
 
