@@ -91,7 +91,7 @@ export default function ReportModal({ visible, type, targetId, targetName, onClo
                     </TouchableOpacity>
 
                     <Text style={styles.title}>{type === 'POST' ? 'Report Post' : 'Report User'}</Text>
-                    <Text style={styles.subtitle}>Let us know what's wrong. We review every report.</Text>
+                    <Text style={styles.subtitle}>Let us know what&apos;s wrong. We review every report.</Text>
 
                     <View style={styles.chipsWrap}>
                         {QUICK_REASONS.map((reason) => {

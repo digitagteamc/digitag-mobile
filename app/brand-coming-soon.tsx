@@ -76,7 +76,7 @@ export default function BrandComingSoonScreen() {
                         <View style={styles.titleContainer}>
                             <Text style={styles.comingSoonText}>Coming Soon</Text>
                             <Text style={styles.subText}>
-                                Something amazing is on the way. We're building the ultimate creator marketing platform for brands.
+                                Something amazing is on the way. We&apos;re building the ultimate creator marketing platform for brands.
                             </Text>
                         </View>
 

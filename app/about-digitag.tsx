@@ -84,7 +84,7 @@ export default function AboutDigitagScreen() {
               Our Mission
             </Text>
             <Text style={{ color: '#E1E1E1', fontSize: 12, fontFamily: 'Poppins_300Light', lineHeight: 18, marginBottom: 4 }}>
-              Digitag is a revolutionary platform designed to bridge the gap between agencies, content creators, and brands. We're building a community where collaboration happens seamlessly and opportunities are just a tap away.
+              Digitag is a revolutionary platform designed to bridge the gap between agencies, content creators, and brands. We&apos;re building a community where collaboration happens seamlessly and opportunities are just a tap away.
             </Text>
             <Text style={{ color: '#E1E1E1', fontSize: 12, fontFamily: 'Poppins_300Light', lineHeight: 18 }}>
               Our vision is to create the most trusted and efficient marketplace for digital collaborations, empowering professionals to grow their network and business.

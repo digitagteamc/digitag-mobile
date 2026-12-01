@@ -91,7 +91,7 @@ export default function BrandSignup() {
                         </TouchableOpacity>
                         <Text style={styles.title}>Brand Registration</Text>
                         <Text style={styles.subtitle}>
-                            Submit your brand's KYC details. Our admin team will verify and approve your account.
+                            Submit your brand&apos;s KYC details. Our admin team will verify and approve your account.
                         </Text>
                     </View>
 

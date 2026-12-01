@@ -880,7 +880,7 @@ export default function ProfileScreen() {
               className="text-[#fff] text-sm text-center mb-7"
               style={{ fontFamily: 'Poppins_400Regular', lineHeight: 20 }}
             >
-              You're almost there — finish setting up your profile to unlock posts, follows, collaborations and more.
+              You&apos;re almost there — finish setting up your profile to unlock posts, follows, collaborations and more.
             </Text>
 
             <LinearGradient

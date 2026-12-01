@@ -206,7 +206,7 @@ export default function PrivacySettingsScreen() {
                                 </View>
                                 <View className="flex-1">
                                     <Text className="text-[#fff] text-[16px] font-poppins-regular">Show Online Status</Text>
-                                    <Text className="text-[#D6D6D6] text-[12px] font-poppins-regular">Let others see when you're online</Text>
+                                    <Text className="text-[#D6D6D6] text-[12px] font-poppins-regular">Let others see when you&apos;re online</Text>
                                 </View>
                                 <CustomSwitch
                                     value={onlineStatus}

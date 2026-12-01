@@ -133,7 +133,7 @@ export default function PendingScreen() {
                 <Text style={styles.title}>Waiting for Approval</Text>
                 <Text style={styles.desc}>
                     Your {roleLabel.toLowerCase()} application has been submitted and is currently under review.
-                    {'\n\n'}We'll notify you once admin approves your account.
+                    {'\n\n'}We&apos;ll notify you once admin approves your account.
                 </Text>
 
                 {/* Auto check indicator */}

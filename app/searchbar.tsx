@@ -240,7 +240,7 @@ export default function SearchbarScreen() {
           searchLoading ? (
             <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 40 }} />
           ) : totalResults === 0 ? (
-            <Text style={styles.noResultsText}>No results found for "{searchQuery}"</Text>
+            <Text style={styles.noResultsText}>No results found for &quot;{searchQuery}&quot;</Text>
           ) : (
             <>
               {showAccounts && filteredAccounts.length > 0 && (

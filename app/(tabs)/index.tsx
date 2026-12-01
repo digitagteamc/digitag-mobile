@@ -2848,3 +2848,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 });
+
+BlinkingStar.displayName = 'BlinkingStar';
+BlinkingDot.displayName = 'BlinkingDot';
+Sparkles.displayName = 'Sparkles';
+CarouselCard.displayName = 'CarouselCard';

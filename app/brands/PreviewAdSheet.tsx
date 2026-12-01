@@ -574,7 +574,7 @@ export default function PreviewAdSheet() {
                                     </View>
 
                                     <Text style={{ color: '#ececec', fontSize: 14, fontFamily: 'Poppins_400Regular', marginTop: 24, marginBottom: 16 }}>
-                                        Select the content slots you'd like to book
+                                        Select the content slots you&apos;d like to book
                                     </Text>
 
                                     <View style={{

@@ -333,7 +333,7 @@ export default function ChooseLocationScreen() {
                             fontSize: 14,
                             marginTop: 12,
                         }}>
-                            No cities found for "{search}"
+                            No cities found for &quot;{search}&quot;
                         </Text>
                     </View>
                 }

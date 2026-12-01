@@ -79,10 +79,10 @@ export default function ProfileViewersScreen() {
             <Ionicons name="eye-outline" size={30} color="#FFD700" />
           </View>
           <Text className="text-white text-[17px] text-center mb-2" style={{ fontFamily: 'Poppins_600SemiBold' }}>
-            See who's checking you out
+            See who&apos;s checking you out
           </Text>
           <Text className="text-[#8A8A99] text-[14px] text-center leading-5" style={{ fontFamily: 'Poppins_400Regular' }}>
-            Who Viewed My Profile is a Premium feature. Upgrade to see everyone who's recently visited your profile.
+            Who Viewed My Profile is a Premium feature. Upgrade to see everyone who&apos;s recently visited your profile.
           </Text>
           <TouchableOpacity
             onPress={() => router.push('/(tabs)/profile' as any)}

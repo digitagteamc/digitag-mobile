@@ -80,7 +80,7 @@ export default function BlockedUsersScreen() {
         <ScrollView className="flex-1 px-4 py-4" showsVerticalScrollIndicator={false}>
           {blocked.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
-              You haven't blocked anyone.
+              You haven&apos;t blocked anyone.
             </Text>
           ) : (
             blocked.map((user) => {

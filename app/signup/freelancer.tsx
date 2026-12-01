@@ -1632,7 +1632,7 @@ const SuccessModal = ({ visible, onClose }: { visible: boolean; onClose: () => v
                     </View>
 
                     <Text className="text-white font-poppins-bold text-[32px] mb-2 text-center leading-tight">
-                        You're all set!
+                        You&apos;re all set!
                     </Text>
 
                     <Text className="text-white/60 font-poppins-regular text-center text-[16px] mb-8">

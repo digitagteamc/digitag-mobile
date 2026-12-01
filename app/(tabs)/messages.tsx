@@ -130,7 +130,7 @@ export default function MessagesTab() {
                         {profileLoading ? (
                             <ActivityIndicator size="small" color={accentColor} style={{ paddingVertical: 14 }} />
                         ) : profileResults.length === 0 ? (
-                            <Text style={styles.noResultsText}>No profiles found for "{search}"</Text>
+                            <Text style={styles.noResultsText}>No profiles found for &quot;{search}&quot;</Text>
                         ) : (
                             profileResults.map((item) => (
                                 <TouchableOpacity

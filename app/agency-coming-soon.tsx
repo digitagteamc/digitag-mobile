@@ -77,7 +77,7 @@ export default function AgencyComingSoonScreen() {
                         <View style={styles.titleContainer}>
                             <Text style={styles.comingSoonText}>Coming Soon</Text>
                             <Text style={styles.subText}>
-                                Something amazing is on the way. We're building the ultimate creator marketing platform for agencies.
+                                Something amazing is on the way. We&apos;re building the ultimate creator marketing platform for agencies.
                             </Text>
                         </View>
 

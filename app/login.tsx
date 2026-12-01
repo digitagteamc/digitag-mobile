@@ -391,7 +391,7 @@ export default function LoginScreen() {
                           </View>
 
                             <Text className="text-[#A0A0B0] font-poppins-regular text-[12px] text-center mb-9 leading-5 px-3">
-                                Enter your mobile number and we'll send {`\n`}you a verification code to get started
+                                Enter your mobile number and we&apos;ll send {`\n`}you a verification code to get started
                             </Text>
 
                             {/* Phone Input */}

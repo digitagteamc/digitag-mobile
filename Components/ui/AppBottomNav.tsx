@@ -317,3 +317,5 @@ const styles = StyleSheet.create({
         borderRadius: FAB_SIZE / 2,
     },
 });
+
+TabButton.displayName = 'TabButton';

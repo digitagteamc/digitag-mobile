@@ -2005,3 +2005,6 @@ const s = StyleSheet.create({
   },
   filterOptionText: { color: '#fff', fontSize: 12, fontFamily: 'Poppins_400Regular' },
 });
+
+HeroAnimatedImage.displayName = 'HeroAnimatedImage';
+HeroVideo.displayName = 'HeroVideo';
