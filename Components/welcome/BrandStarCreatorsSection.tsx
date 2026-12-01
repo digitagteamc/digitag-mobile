@@ -2,13 +2,17 @@
 // Indigo sheet with soft glows and a starfield (one pre-rendered image), a sideways carousel of star creator cards
 // and a "View All creators" button. Each avatar's ring and photo breathe, staggered card by card
 // (keyframes in motionDataBrand.ts). In Figma the content sits inside the sheet frame (8, 6), so positions here
-// include that offset. Creators are static from Figma for now; swap STARS for real data later.
+// include that offset.
+// Creators are live: GET /follows/top?featured=true (premium / verified first, then the most followed).
+// The app has no ratings, so the design's rating chip shows the Pro / Verified status instead.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { MotionView } from './keyframes';
+import { creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
 
 const IMG = {
@@ -16,47 +20,52 @@ const IMG = {
   icons: require('../../assets/welcome/brand/starcreators/scIcons.png'), // YouTube · Instagram · Facebook
 };
 
-type Star = { name: string; category: string; rating: string; photo: number; ringId: string; photoId: string };
-
-const STARS: Star[] = [
-  { name: 'Elina Best', category: 'Entertainment', rating: '4.9', photo: require('../../assets/welcome/brand/starcreators/scAvatar1.png'), ringId: '13506:22164', photoId: '13506:22165' },
-  { name: 'Wilder Conley', category: 'Beauty', rating: '4.9', photo: require('../../assets/welcome/brand/starcreators/scAvatar2.png'), ringId: '13506:22180', photoId: '13506:22181' },
-  { name: 'Meghan Valdez', category: 'News', rating: '4.9', photo: require('../../assets/welcome/brand/starcreators/scAvatar3.png'), ringId: '13506:22196', photoId: '13506:22197' },
-  { name: 'Judah Orozco', category: 'Podcast', rating: '4.9', photo: require('../../assets/welcome/brand/starcreators/scAvatar4.png'), ringId: '13506:22212', photoId: '13506:22213' },
-  { name: 'Amoura Henry', category: 'Beauty', rating: '4.9', photo: require('../../assets/welcome/brand/starcreators/scAvatar5.png'), ringId: '13506:22228', photoId: '13506:22229' },
+// Figma keyframe ids for the breathing ring / photo of each of the five designed cards; reused in turn.
+const MOTION_IDS = [
+  { ringId: '13506:22164', photoId: '13506:22165' },
+  { ringId: '13506:22180', photoId: '13506:22181' },
+  { ringId: '13506:22196', photoId: '13506:22197' },
+  { ringId: '13506:22212', photoId: '13506:22213' },
+  { ringId: '13506:22228', photoId: '13506:22229' },
 ];
 
 const CARD_W = 152;
 const CARD_GAP = 14;
 
-function StarCard({ s, onAction }: { s: Star; onAction: SectionProps['onAction'] }) {
+function StarCard({ s, index, onAction }: { s: TopUser; index: number; onAction: SectionProps['onAction'] }) {
+  const { ringId, photoId } = MOTION_IDS[index % MOTION_IDS.length];
+  const badge = s.isPremium ? '★ PRO' : s.isVerified ? '✓ Verified' : null;
+  const hasSocials = Boolean(s.instagramHandle || s.facebookHandle);
   // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.
   return (
-    <Pressable onPress={() => onAction('Star Creator')} style={{ width: CARD_W, height: 186, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
+    <Pressable onPress={() => onAction('Star Creator', creatorRoute(s.id))} style={{ width: CARD_W, height: 186, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
       <LinearGradient pointerEvents="none" colors={['#0b1020', '#111827']} style={{ position: 'absolute', left: -1, top: -1, width: CARD_W, height: 186 }} />
       {/* Avatar: gradient ring + photo, both breathing */}
       <View style={{ position: 'absolute', left: 16, top: 16, width: 56, height: 56 }}>
-        <MotionView id={s.ringId} style={{ position: 'absolute', left: 0, top: 0, width: 56, height: 56, borderRadius: 28, overflow: 'hidden' }}>
+        <MotionView id={ringId} style={{ position: 'absolute', left: 0, top: 0, width: 56, height: 56, borderRadius: 28, overflow: 'hidden' }}>
           <LinearGradient colors={['#5daeff', '#8b6cff']} start={{ x: 0.08, y: -0.06 }} end={{ x: 0.68, y: 0.74 }} style={FILL} />
         </MotionView>
-        <MotionView id={s.photoId} style={{ position: 'absolute', left: 3, top: 3, width: 50, height: 50 }}>
-          <Image source={s.photo} resizeMode="cover" style={{ width: 50, height: 50, borderRadius: 25 }} />
+        <MotionView id={photoId} style={{ position: 'absolute', left: 3, top: 3, width: 50, height: 50 }}>
+          <Image source={s.profilePicture ? { uri: s.profilePicture } : PA.defaultAvatar} resizeMode="cover" style={{ width: 50, height: 50, borderRadius: 25 }} />
         </MotionView>
       </View>
-      {/* Rating */}
-      <View style={{ position: 'absolute', left: 97, top: 13, width: 42, height: 20, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 10, lineHeight: 15, color: '#e9d9a6' }}>★ {s.rating}</T>
+      {/* Status chip (Pro / Verified), in the design's rating slot */}
+      {badge && (
+        <View style={{ position: 'absolute', right: 12, top: 13, height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 10, lineHeight: 15, color: '#e9d9a6' }}>{badge}</T>
+        </View>
+      )}
+      <T numberOfLines={1} style={{ position: 'absolute', left: 16, top: 84, width: 122, fontFamily: 'Poppins_600SemiBold', fontSize: 14, lineHeight: 21, color: '#ffffff' }}>{s.name || 'Creator'}</T>
+      <View style={{ position: 'absolute', left: 16, top: 117, maxWidth: 122, height: 23, borderRadius: 100, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
+        <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: '#dce2f2' }}>{s.categoryNames?.[0] || s.location || 'Creator'}</T>
       </View>
-      <T numberOfLines={1} style={{ position: 'absolute', left: 16, top: 84, width: 122, fontFamily: 'Poppins_600SemiBold', fontSize: 14, lineHeight: 21, color: '#ffffff' }}>{s.name}</T>
-      <View style={{ position: 'absolute', left: 16, top: 117, height: 23, borderRadius: 100, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.1)' }}>
-        <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: '#dce2f2' }}>{s.category}</T>
-      </View>
-      <Image source={IMG.icons} resizeMode="stretch" style={{ position: 'absolute', left: 16, top: 152, width: 64, height: 16, opacity: 0.85 }} />
+      {hasSocials && <Image source={IMG.icons} resizeMode="stretch" style={{ position: 'absolute', left: 16, top: 152, width: 64, height: 16, opacity: 0.85 }} />}
     </Pressable>
   );
 }
 
 export default function BrandStarCreatorsSection({ onAction, top }: SectionProps & { top: number }) {
+  const { data: stars, loading } = useTopCreators(true, 10);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 378 }}>
       <Image source={IMG.bg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 378 }} />
@@ -71,10 +80,15 @@ export default function BrandStarCreatorsSection({ onAction, top }: SectionProps
         style={{ position: 'absolute', left: 32, top: 102, width: 400, height: 186 }}
         contentContainerStyle={{ gap: CARD_GAP, paddingRight: 16 }}
       >
-        {STARS.map((s) => <StarCard key={s.name} s={s} onAction={onAction} />)}
+        {stars.map((s, i) => <StarCard key={s.id} s={s} index={i} onAction={onAction} />)}
+        {stars.length === 0 && (
+          <T style={{ width: 376, paddingTop: 80, textAlign: 'center', fontFamily: 'Poppins_400Regular', fontSize: 12, color: '#b4c0de' }}>
+            {loading ? 'Loading creators…' : 'No creators yet'}
+          </T>
+        )}
       </ScrollView>
       {/* View All creators */}
-      <Pressable onPress={() => onAction('View All creators')} style={{ position: 'absolute', left: 24, top: 304, width: 392, height: 48, borderRadius: 24, boxShadow: '0px 8px 9px -4px rgba(26,140,255,0.4)' }}>
+      <Pressable onPress={() => onAction('View All creators', '/All-creators')} style={{ position: 'absolute', left: 24, top: 304, width: 392, height: 48, borderRadius: 24, boxShadow: '0px 8px 9px -4px rgba(26,140,255,0.4)' }}>
         <LinearGradient colors={['#1a8cff', '#6633e5']} locations={[0.2, 0.85]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 16, lineHeight: 21, color: '#ffffff' }}>View All creators</T>
           <Svg width={16} height={16} viewBox="0 0 16 16">

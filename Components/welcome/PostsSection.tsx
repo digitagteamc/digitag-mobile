@@ -1,6 +1,7 @@
 // Built by hand from Figma "Latest / Verified Posts" (13150:1571) — page layers 13125:17373 / 13125:17374.
 // Coordinates are in the 440pt design canvas (inside the Content block); WelcomeCanvas scales them.
-// Cards show real posts from the public feed (getFeed without a token — same call the home tab makes for guests).
+// Cards show real posts from the feed: the public feed for guests, the signed-in user's own feed otherwise
+// (getFeed with the token — same call the home tab makes). Taps open that post / its owner's profile.
 import { Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,7 +10,9 @@ import { ActivityIndicator, Image, Pressable, useWindowDimensions, View } from '
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useAuth } from '../../context/AuthContext';
 import { getFeed } from '../../services/userService';
+import { creatorRoute } from './liveData';
 import { MotionView } from './keyframes';
 import { PA } from './postsAssets';
 import { DESIGN_WIDTH, FILL, T, type SectionProps } from './primitives';
@@ -20,6 +23,8 @@ const MAX_POSTS = 10;
 
 export type PostCard = {
   id: string;
+  /** Post owner's user id (opens their profile). */
+  ownerId: string;
   /** Post owner's role (CREATOR / FREELANCER / BRAND …). */
   role: string;
   /** Creation time in ms (0 when unknown). */
@@ -71,6 +76,7 @@ function toCard(post: any): PostCard {
   const createdMs = post.createdAt ? new Date(post.createdAt).getTime() : 0;
   return {
     id: String(post.id),
+    ownerId: String(owner.id || post.userId || ''),
     role: String(owner.role || ''),
     createdMs: Number.isFinite(createdMs) ? createdMs : 0,
     name: ownerName(owner),
@@ -86,18 +92,23 @@ function toCard(post: any): PostCard {
   };
 }
 
+/** Route to a post's detail screen. */
+export const postRoute = (postId: string) => ({ pathname: '/post-detail', params: { postId } });
+
 export function usePublicPosts() {
+  const { token } = useAuth();
   const [posts, setPosts] = useState<PostCard[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
-    getFeed(null).then((res) => {
+    setLoading(true);
+    getFeed(token).then((res) => {
       if (!alive) return;
       const list = res.success && Array.isArray(res.data) ? res.data : [];
       setPosts(list.slice(0, MAX_POSTS).map(toCard));
     }).catch(() => {}).finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, []);
+  }, [token]);
   return { posts, loading };
 }
 
@@ -190,7 +201,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
     <>
       <View style={{ position: 'absolute', backgroundColor: '#121212', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', height: CARD_H, left: 0, borderRadius: 24, top: 0, width: CARD_W }} />
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark')} hitSlop={8} style={{ position: 'absolute', left: 232, top: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', left: 232, top: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="bookmark-outline" size={16} color="#ffffff" />
       </Pressable>
       {/* Avatar ring + photo */}
@@ -252,12 +263,12 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
         )}
       </View>
       {/* Portfolio */}
-      <Pressable onPress={() => onAction('Portfolio')} style={{ position: 'absolute', borderWidth: 1, borderColor: '#374151', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 18, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 108, flexDirection: 'row' }}>
+      <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', borderWidth: 1, borderColor: '#374151', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 18, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 108, flexDirection: 'row' }}>
         <Image source={PA.briefcase} resizeMode="stretch" style={{ width: 14, height: 14 }} />
         <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Portfolio</T>
       </Pressable>
       {/* Send Request */}
-      <Pressable onPress={() => onAction('Send Request')} style={{ position: 'absolute', backgroundColor: '#f26930', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 134, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 134, flexDirection: 'row', boxShadow: '0px 4px 6px rgba(242,105,48,0.35)' }}>
+      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', backgroundColor: '#f26930', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 134, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 134, flexDirection: 'row', boxShadow: '0px 4px 6px rgba(242,105,48,0.35)' }}>
         <Image source={PA.send} resizeMode="stretch" style={{ width: 14, height: 14 }} />
         <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Send Request</T>
       </Pressable>
@@ -305,7 +316,7 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
         )}
       </View>
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark')} hitSlop={8} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', left: 235, borderRadius: 16, width: 32, height: 32, top: 13 }}>
+      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', left: 235, borderRadius: 16, width: 32, height: 32, top: 13 }}>
         <View style={{ position: 'absolute', left: 7, width: 16, height: 16, top: 7 }}>
           <Image source={PA.vBookmark} resizeMode="stretch" style={FILL} />
         </View>
@@ -356,11 +367,11 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
         {post.isPaid ? (post.budget ? `₹${formatBudgetK(post.budget)}` : 'Paid Collab') : 'Free Collab'}
       </T>
       {/* Portfolio */}
-      <Pressable onPress={() => onAction('Portfolio')} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(242,193,78,0.7)', height: 42, left: 17, borderRadius: 21, top: 309, width: 100, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(242,193,78,0.7)', height: 42, left: 17, borderRadius: 21, top: 309, width: 100, alignItems: 'center', justifyContent: 'center' }}>
         <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#f6d57a', fontSize: 12.5 }}>Portfolio</T>
       </Pressable>
       {/* Send Request */}
-      <Pressable onPress={() => onAction('Send Request')} style={{ position: 'absolute', height: 42, left: 127, borderRadius: 21, top: 309, width: 140, boxShadow: '0px 6px 9px rgba(242,193,78,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
+      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', height: 42, left: 127, borderRadius: 21, top: 309, width: 140, boxShadow: '0px 6px 9px rgba(242,193,78,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
         <LinearGradient colors={GOLD} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
         <Image source={PA.vSend} resizeMode="stretch" style={{ width: 15, height: 15 }} />
         <T style={{ fontFamily: 'Poppins_700Bold', color: '#2a1a05', fontSize: 13 }}>Send Request</T>
@@ -458,7 +469,7 @@ export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREA
               // Tapping a side card brings it to the centre; the centre card needs an account.
               const o = Math.round((((i - index.current) % n) + n) % n);
               const off = o > n / 2 ? o - n : o;
-              if (off === 0) onAction('Card');
+              if (off === 0) onAction('Card', postRoute(post.id));
               else goTo(index.current + off);
             }}
           >
@@ -524,6 +535,8 @@ function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: bo
 export default function PostsSection({ onAction }: SectionProps) {
   const { posts, loading } = usePublicPosts();
   const [verified, setVerified] = useState(false);
+  // Verified tab: posts by verified (premium) members only.
+  const shown = useMemo(() => (verified ? posts.filter((p) => p.isPremium) : posts), [posts, verified]);
 
   return (
     <>
@@ -547,14 +560,16 @@ export default function PostsSection({ onAction }: SectionProps) {
       <View style={{ position: 'absolute', height: 438, left: 0, top: 637, width: 440 }}>
         <PostsTabs verified={verified} onSelect={setVerified} />
         <PostsCarousel
-          posts={posts}
+          key={verified ? 'verified' : 'latest'}
+          posts={shown}
           loading={loading}
           onAction={onAction}
+          emptyTitle={verified ? 'No verified posts yet' : 'No posts yet'}
           renderCard={(post) => (verified ? <VerifiedCard post={post} onAction={onAction} /> : <LatestCard post={post} onAction={onAction} />)}
         />
       </View>
       {/* Btn/Explore now ("View all posts") with the light sweeping along its border */}
-      <Pressable onPress={() => onAction('View all posts')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: '0px 8px 11px rgba(255,35,151,0.45)' }}>
+      <Pressable onPress={() => onAction('View all posts', '/(tabs)')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: '0px 8px 11px rgba(255,35,151,0.45)' }}>
         <LinearGradient colors={['rgb(255, 92, 178)', 'rgb(255, 35, 151)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 29 }]} />
         <LinearGradient colors={['rgba(255, 255, 255, 0.18)', 'rgba(255, 255, 255, 0)']} locations={[0, 0.5]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[FILL, { borderRadius: 29 }]} />
         <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: '#ffffff' }}>View all posts</T>

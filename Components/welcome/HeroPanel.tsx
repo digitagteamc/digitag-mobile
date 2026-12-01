@@ -6,6 +6,7 @@ import { Image, View } from 'react-native';
 import { A } from './assets';
 import { BrandBannerTrack, BrandCarouselDots } from './BrandHeroBanners';
 import { FrozenClock, MotionText, MotionView, RoleTrack } from './keyframes';
+import { useHeroDeals } from './liveData';
 import { FILL, T, type SectionProps } from './primitives';
 
 // Per-role panel look. Brand = Figma "Home – Brand v3" → "Hero Panel" (13506:19692): its own banners and dots.
@@ -17,6 +18,9 @@ const PANEL_VARIANTS = {
 export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator' }: SectionProps & { variant?: keyof typeof PANEL_VARIANTS }) {
   const v = PANEL_VARIANTS[variant];
   const isBrand = variant === 'brand';
+  // Live text for the illustrated deal inbox / payout scenes (newest open deals, this week's open budget).
+  const hero = useHeroDeals();
+  const [o1, o2, o3] = hero.offers;
   return (
     <>
     {/* Hero Panel */}
@@ -145,7 +149,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               {"Build your profile, showcase your talent, and connect with brands looking for creators like you."}
             </MotionText>
             {/* CTA */}
-            <MotionView id="13125:17854" onPress={() => onAction("CTA")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
+            <MotionView id="13125:17854" onPress={() => onAction("CTA", "/(tabs)/profile")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
               <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: "#4a0830", fontFamily: "Poppins_600SemiBold", flexShrink: 0, fontSize: 11.5 }}>
                 {"Build profile"}
               </T>
@@ -357,7 +361,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               {"Discover paid collaborations, grow your audience and make every post count with Digitag."}
             </MotionText>
             {/* CTA */}
-            <MotionView id="13125:17917" onPress={() => onAction("CTA")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
+            <MotionView id="13125:17917" onPress={() => onAction("CTA", "/brand-posts")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
               <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: "#4a0830", fontFamily: "Poppins_600SemiBold", flexShrink: 0, fontSize: 11.5 }}>
                 {"Explore deals"}
               </T>
@@ -373,7 +377,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
             {/* New Badge */}
             <MotionView id="13125:17922" style={{ position: "absolute", backgroundColor: "#ed2a91", alignItems: "center", left: 330, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 9, top: 31, flexDirection: "row" }}>
               <T style={{ fontFamily: "Poppins_700Bold", flexShrink: 0, fontSize: 8, color: "#ffffff" }}>
-                {"3 new"}
+                {hero.liveLabel}
               </T>
             </MotionView>
             {/* Offer/Glowly Skincare */}
@@ -384,14 +388,14 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               </View>
               <View style={{ position: "absolute", flexDirection: "column", justifyContent: "center", left: 8, width: 24, height: 24, top: 7 }}>
                 <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: "Poppins_700Bold", fontSize: 11, textAlign: "center", color: "#ffffff" }}>
-                  {"G"}
+                  {o1.initial}
                 </T>
               </View>
-              <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 1000 }}>
-                {"Glowly Skincare"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 82 }}>
+                {o1.name}
               </T>
-              <T style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 1000 }}>
-                {"Reel · ₹25,000"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 82 }}>
+                {o1.line}
               </T>
               {/* Check */}
               <View style={{ position: "absolute", left: 126, width: 16, height: 16, top: 11 }}>
@@ -412,14 +416,14 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               </View>
               <View style={{ position: "absolute", flexDirection: "column", justifyContent: "center", left: 8, width: 24, height: 24, top: 7 }}>
                 <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: "Poppins_700Bold", fontSize: 11, textAlign: "center", color: "#ffffff" }}>
-                  {"F"}
+                  {o2.initial}
                 </T>
               </View>
-              <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 1000 }}>
-                {"FitNest"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 82 }}>
+                {o2.name}
               </T>
-              <T style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 1000 }}>
-                {"Story pack · ₹12,000"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 82 }}>
+                {o2.line}
               </T>
               {/* Check */}
               <View style={{ position: "absolute", left: 126, width: 16, height: 16, top: 11 }}>
@@ -440,14 +444,14 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               </View>
               <View style={{ position: "absolute", flexDirection: "column", justifyContent: "center", left: 8, width: 24, height: 24, top: 7 }}>
                 <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: "Poppins_700Bold", fontSize: 11, textAlign: "center", color: "#ffffff" }}>
-                  {"U"}
+                  {o3.initial}
                 </T>
               </View>
-              <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 1000 }}>
-                {"Urban Thread"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 40, color: "#1b1020", fontSize: 9, top: 6, width: 82 }}>
+                {o3.name}
               </T>
-              <T style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 1000 }}>
-                {"Try-on reel · ₹18,500"}
+              <T numberOfLines={1} style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 40, color: "#ed2a91", fontSize: 8, top: 19, width: 82 }}>
+                {o3.line}
               </T>
               {/* Check */}
               <View style={{ position: "absolute", left: 126, width: 16, height: 16, top: 11 }}>
@@ -512,7 +516,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
               {"Discover paid collaborations, grow your audience, and make every post count with Digitag."}
             </MotionText>
             {/* CTA */}
-            <MotionView id="13125:17957" onPress={() => onAction("CTA")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
+            <MotionView id="13125:17957" onPress={() => onAction("CTA", "/brand-posts")} style={{ position: "absolute", backgroundColor: "#ffc21a", gap: 6, alignItems: "center", left: 20, overflow: "hidden", paddingLeft: 16, paddingRight: 14, paddingVertical: 8, borderRadius: 18, top: 150, flexDirection: "row" }}>
               <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: "#4a0830", fontFamily: "Poppins_600SemiBold", flexShrink: 0, fontSize: 11.5 }}>
                 {"Start earning"}
               </T>
@@ -547,10 +551,10 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                       {/* Amount Block */}
                       <MotionView id="13125:17969" style={{ position: "absolute", height: 26, left: 0, top: 60, width: 78 }}>
                         <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ textAlign: "center", position: "absolute", fontFamily: "Poppins_800ExtraBold", height: 20, left: 0, color: "#1b1020", fontSize: 15, top: 0, width: 78 }}>
-                          {"₹48,250"}
+                          {hero.weekBudget}
                         </T>
                         <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ textAlign: "center", position: "absolute", fontFamily: "Poppins_500Medium", height: 8, left: 0, color: "#22a04b", fontSize: 6, top: 18, width: 78 }}>
-                          {"credited · just now"}
+                          {"open this week"}
                         </T>
                       </MotionView>
                       {/* Row/Glowly Skincare */}
@@ -560,10 +564,10 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                           <Image source={A.imgLogo3} resizeMode="stretch" style={FILL} />
                         </View>
                         <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 17, color: "#1b1020", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"Glowly"}
+                          {o1.short}
                         </T>
                         <T style={{ position: "absolute", fontFamily: "Poppins_700Bold", left: 40, color: "#22a04b", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"+₹25,000"}
+                          {o1.amount}
                         </T>
                       </MotionView>
                       {/* Row/FitNest */}
@@ -573,10 +577,10 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                           <Image source={A.imgLogo4} resizeMode="stretch" style={FILL} />
                         </View>
                         <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 17, color: "#1b1020", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"FitNest"}
+                          {o2.short}
                         </T>
                         <T style={{ position: "absolute", fontFamily: "Poppins_700Bold", left: 41, color: "#22a04b", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"+₹12,000"}
+                          {o2.amount}
                         </T>
                       </MotionView>
                       {/* Row/Urban Thread */}
@@ -586,10 +590,10 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                           <Image source={A.imgLogo5} resizeMode="stretch" style={FILL} />
                         </View>
                         <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 17, color: "#1b1020", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"Thread"}
+                          {o3.short}
                         </T>
                         <T style={{ position: "absolute", fontFamily: "Poppins_700Bold", left: 43, color: "#22a04b", fontSize: 5.5, top: 5, width: 1000 }}>
-                          {"+₹11,250"}
+                          {o3.amount}
                         </T>
                       </MotionView>
                     </View>
@@ -643,7 +647,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                   {/* Chip +25K */}
                   <View style={{ backgroundColor: "#c8ff0a", borderWidth: 2.5, borderColor: "#ffffff", alignItems: "flex-start", overflow: "hidden", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, boxShadow: "2px 3px 0px 0px rgba(26,0,26,0.45)", flexDirection: "row" }}>
                     <T style={{ fontFamily: "Poppins_700Bold", flexShrink: 0, color: "#1b1020", fontSize: 10 }}>
-                      {"+₹25K"}
+                      {o1.amount}
                     </T>
                   </View>
                 </View>
@@ -653,7 +657,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
                   {/* Chip +12K */}
                   <View style={{ backgroundColor: "#ffc21a", borderWidth: 2.5, borderColor: "#ffffff", alignItems: "flex-start", overflow: "hidden", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, boxShadow: "2px 3px 0px 0px rgba(26,0,26,0.45)", flexDirection: "row" }}>
                     <T style={{ fontFamily: "Poppins_700Bold", flexShrink: 0, color: "#1b1020", fontSize: 10 }}>
-                      {"+₹12K"}
+                      {o2.amount}
                     </T>
                   </View>
                 </View>

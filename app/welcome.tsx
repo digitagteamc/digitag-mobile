@@ -23,7 +23,7 @@ import HeroPanel from '../Components/welcome/HeroPanel';
 import { MotionClock, SectionClock, ViewportContext } from '../Components/welcome/keyframes';
 import PostButton from '../Components/welcome/PostButton';
 import PostsSection from '../Components/welcome/PostsSection';
-import { DESIGN_WIDTH, WelcomeCanvas } from '../Components/welcome/primitives';
+import { DESIGN_WIDTH, WelcomeCanvas, type WelcomeRoute } from '../Components/welcome/primitives';
 import SpotlightCard from '../Components/welcome/SpotlightCard';
 import WelcomeHeader, { ROLE_TABS, RoleTab } from '../Components/welcome/WelcomeHeader';
 
@@ -95,6 +95,54 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     Channel: '/youtube-channels',
     'Star Creator': '/celebrities',
     'View All creators': '/All-creators',
+    'See all': '/(tabs)/explore',
+    WhatsApp: '/help-support',
+    Call: '/help-support',
+    'Chip/Video edit': '/create-post',
+    'Chip/Thumbnail': '/create-post',
+    'Chip/Script': '/create-post',
+};
+
+// Category tile label (as drawn in Figma) → backend Category slug (GET /categories).
+const CATEGORY_SLUGS: Record<string, string> = {
+    // Freelancer services ("Freelancers by Category")
+    Photography: 'photography',
+    Editors: 'editors',
+    Videography: 'videography',
+    'Script Writers': 'script-writers',
+    'Voice Over': 'voice-over',
+    'Social Media': 'social-media-management',
+    'Styling & Makeup': 'styling-makeup',
+    'Fashion Design': 'fashion-designers',
+    Models: 'models',
+    'Property Rental': 'property-rental',
+    'Growth Specialist': 'growth-specialist',
+    // Creator niches ("Creators by category")
+    Arts: 'arts',
+    Automotive: 'automotive',
+    Beauty: 'beauty',
+    'Business & Startups': 'business-and-startups',
+    'Comedy & Memes': 'comedy-and-memes',
+    'Community Pages': 'community-pages',
+    Education: 'education',
+    Entertainment: 'entertainment',
+    'Family, Kids & Pets': 'family-kids-and-pets',
+    Fashion: 'fashion',
+    'Finance & Investments': 'finance-and-investments',
+    Fitness: 'fitness',
+    Food: 'food',
+    'Gaming & Anime': 'gaming-and-anime',
+    Health: 'health',
+    'Home & Decor': 'home-and-decor',
+    'Law, Rights & Activism': 'law-rights-and-activism',
+    Learning: 'learning',
+    'Lifestyle & Living': 'lifestyle-living',
+    'News, Media & Magazins': 'news-media-and-magazines',
+    'Pets & Animals': 'pets-and-animals',
+    Politics: 'politics',
+    Sports: 'sports',
+    Tech: 'tech',
+    Travel: 'travel',
 };
 
 /**
@@ -132,7 +180,7 @@ export default function WelcomeScreen() {
         return () => sub.remove();
     }, [router, isLoggedIn]);
 
-    const onAction = useCallback((name: string) => {
+    const onAction = useCallback((name: string, route?: WelcomeRoute) => {
         if (name.startsWith('Tab/')) {
             setActiveTab(name.slice(4) as RoleTab);
             return;
@@ -144,6 +192,18 @@ export default function WelcomeScreen() {
             return;
         }
         if (isLoggedIn) {
+            if (route) {
+                router.push(route as any);
+                return;
+            }
+            if (name.startsWith('Category/')) {
+                const label = name.slice(9);
+                const slug = CATEGORY_SLUGS[label];
+                router.push((slug
+                    ? { pathname: '/category-results', params: { slug, label } }
+                    : '/(tabs)/explore') as any);
+                return;
+            }
             router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)') as any);
             return;
         }

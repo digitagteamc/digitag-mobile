@@ -1,10 +1,14 @@
 // Creator: Figma "Home – Creator v3 (Illustrations)" (node 13125:16338), "Creator Spotlight Card v2".
 // Freelancer: Figma "Freelancer Spotlight Card" (node 13431:47523): same layout, orange palette,
 // and a shine that sweeps across the CTA every 1.5s (keyframes in motionDataFreelancer.ts).
+// Live: the percent, ring, step bars, avatar and "Next:" line come from the signed-in user's own profile
+// (useProfileCompletion); logged-out viewers and other roles see an invitation without a score.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useProfileCompletion } from './liveData';
 import { A } from './assets';
 import { MotionView } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
@@ -41,7 +45,7 @@ const CREATOR: SpotlightVariant = {
   stepColor: '#ff5cb2',
   ctaShadow: 'rgba(255,35,151,0.35)',
   eyebrow: 'CREATOR SPOTLIGHT',
-  title: 'Get discovered by 120+ brands',
+  title: 'Get discovered by brands',
 };
 
 const FREELANCER: SpotlightVariant = {
@@ -57,7 +61,7 @@ const FREELANCER: SpotlightVariant = {
   stepColor: '#fd8e5e',
   ctaShadow: 'rgba(252,102,38,0.35)',
   eyebrow: 'FREELANCER SPOTLIGHT',
-  title: 'Get hired by 120+ brands',
+  title: 'Get hired by brands',
   shine: ['13431:47545', '13431:47546'],
 };
 
@@ -83,6 +87,21 @@ function Shine({ id, left, width, height, stripWidth, opacity }: { id?: string; 
 
 export default function SpotlightCard({ onAction, variant = 'creator' }: SectionProps & { variant?: keyof typeof SPOTLIGHT_VARIANTS }) {
   const v = SPOTLIGHT_VARIANTS[variant];
+  const { data: me } = useProfileCompletion();
+  // Only score the card when it's the viewer's own role's tab.
+  const mine = me && me.role === (variant === 'freelancer' ? 'FREELANCER' : 'CREATOR') ? me : null;
+  const percent = mine?.percent ?? 0;
+  const complete = Boolean(mine && !mine.next);
+  const editRoute = variant === 'freelancer' ? '/signup/freelancer' : '/signup/creator';
+  const subtitle = !mine
+    ? `${variant === 'freelancer' ? 'Freelancers' : 'Creators'} with complete profiles get brand invites`
+    : complete ? 'Your profile is complete. Brands can find you.' : 'Finish your profile to get brand invites';
+  const nextLine = !mine ? 'Build your profile on Digitag' : complete ? 'All set: keep posting' : `Next: ${mine.next}`;
+  const cta = complete ? 'View profile' : 'Complete profile';
+  const ctaRoute = complete ? '/(tabs)/profile' : editRoute;
+  const filledSteps = Math.round((percent / 100) * 5);
+  // Progress ring: r 33 on the 76pt ring, starting at 12 o'clock.
+  const ringLength = 2 * Math.PI * 33;
   return (
     <>
     {/* Spotlight Card */}
@@ -96,21 +115,23 @@ export default function SpotlightCard({ onAction, variant = 'creator' }: Section
         <Image source={v.ringTrack} resizeMode="stretch" style={FILL} />
       </View>
       {/* Ring Progress */}
-      <View style={{ position: "absolute", left: 19, width: 76, height: 76, top: 19 }}>
-        <View style={{ position: "absolute", top: "-10.53%", right: "-10.53%", bottom: "-10.53%", left: "-9.64%" }}>
-          <Image source={v.ringProgress} resizeMode="stretch" style={{ width: "100%", height: "100%" }} />
-        </View>
-      </View>
+      {mine && (
+        <Svg width={76} height={76} viewBox="0 0 76 76" style={{ position: "absolute", left: 19, top: 19, transform: [{ rotate: '-90deg' }] }}>
+          <Circle cx={38} cy={38} r={33} stroke={v.accent} strokeWidth={4} strokeLinecap="round" fill="none" strokeDasharray={`${(ringLength * percent) / 100} ${ringLength}`} />
+        </Svg>
+      )}
       {/* Avatar */}
       <View style={{ position: "absolute", left: 29, width: 56, height: 56, top: 29 }}>
-        <Image source={v.avatar} resizeMode="stretch" style={FILL} />
+        <Image source={mine?.photo ? { uri: mine.photo } : v.avatar} resizeMode={mine?.photo ? "cover" : "stretch"} style={[FILL, { borderRadius: 28 }]} />
       </View>
       {/* Percent Badge */}
-      <View style={{ position: "absolute", backgroundColor: v.accent, borderWidth: 2, borderColor: v.bg, alignItems: "flex-start", left: 39, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 100, top: 85.5, flexDirection: "row" }}>
-        <T style={{ fontFamily: "Poppins_700Bold", flexShrink: 0, fontSize: 10, color: "#ffffff" }}>
-          {"72%"}
-        </T>
-      </View>
+      {mine && (
+        <View style={{ position: "absolute", backgroundColor: v.accent, borderWidth: 2, borderColor: v.bg, alignItems: "flex-start", left: 39, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 100, top: 85.5, flexDirection: "row" }}>
+          <T style={{ fontFamily: "Poppins_700Bold", flexShrink: 0, fontSize: 10, color: "#ffffff" }}>
+            {`${percent}%`}
+          </T>
+        </View>
+      )}
       <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 113, color: v.eyebrowColor, fontSize: 9.5, top: 23, letterSpacing: 1.14, width: 1000 }}>
         {v.eyebrow}
       </T>
@@ -118,25 +139,25 @@ export default function SpotlightCard({ onAction, variant = 'creator' }: Section
         {v.title}
       </T>
       <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_400Regular", lineHeight: 16, left: 113, color: "#8a90a0", fontSize: 11.5, top: 69, width: 266 }}>
-        {"Finish your profile to get brand invites"}
+        {subtitle}
       </T>
       {/* Divider */}
       <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.07)", height: 1, left: 19, top: 117, width: 360 }} />
       {/* Steps */}
       <View style={{ position: "absolute", gap: 4, alignItems: "flex-start", left: 19, overflow: "hidden", top: 135, flexDirection: "row" }}>
-        <View style={{ backgroundColor: v.stepColor, height: 4, borderRadius: 2, flexShrink: 0, width: 18 }} />
-        <View style={{ backgroundColor: v.stepColor, height: 4, borderRadius: 2, flexShrink: 0, width: 18 }} />
-        <View style={{ backgroundColor: v.stepColor, height: 4, borderRadius: 2, flexShrink: 0, width: 18 }} />
-        <View style={{ backgroundColor: "rgba(255,255,255,0.14)", height: 4, borderRadius: 2, flexShrink: 0, width: 10 }} />
-        <View style={{ backgroundColor: "rgba(255,255,255,0.14)", height: 4, borderRadius: 2, flexShrink: 0, width: 10 }} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={i < filledSteps
+            ? { backgroundColor: v.stepColor, height: 4, borderRadius: 2, flexShrink: 0, width: 18 }
+            : { backgroundColor: "rgba(255,255,255,0.14)", height: 4, borderRadius: 2, flexShrink: 0, width: 10 }} />
+        ))}
       </View>
       <T style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 19, color: "#e6e7eb", fontSize: 12, top: 145, width: 1000 }}>
-        {"Next: Add your portfolio"}
+        {nextLine}
       </T>
       {/* CTA */}
-      <Pressable onPress={() => onAction("CTA")} style={{ position: "absolute", backgroundColor: v.accent, gap: 6, height: 36, alignItems: "center", left: 226, overflow: "hidden", paddingLeft: 16, paddingRight: 14, borderRadius: 100, boxShadow: `0px 4px 12px 0px ${v.ctaShadow}`, top: 133, flexDirection: "row" }}>
+      <Pressable onPress={() => onAction("CTA", mine ? ctaRoute : undefined)} style={{ position: "absolute", backgroundColor: v.accent, gap: 6, height: 36, alignItems: "center", left: 226, overflow: "hidden", paddingLeft: 16, paddingRight: 14, borderRadius: 100, boxShadow: `0px 4px 12px 0px ${v.ctaShadow}`, top: 133, flexDirection: "row" }}>
         <T style={{ fontFamily: "Poppins_600SemiBold", flexShrink: 0, fontSize: 12, color: "#ffffff" }}>
-          {"Complete profile"}
+          {cta}
         </T>
         {/* Arrow */}
         <View style={{ flexShrink: 0, width: 14, height: 14 }}>

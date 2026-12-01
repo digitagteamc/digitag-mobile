@@ -310,7 +310,9 @@ function FilterRadioRow({ label, selected, onPress }: { label: string; selected:
 export default function CategoryResultsScreen() {
     const router = useRouter();
     const { token, userRole } = useAuth();
-    const params = useLocalSearchParams<{ category?: string; label?: string }>();
+    // `slug` (backend Category slug) is passed directly by the new home's
+    // category tiles; older callers pass a local tab id in `category`.
+    const params = useLocalSearchParams<{ category?: string; label?: string; slug?: string }>();
     const categoryId = params.category || '';
     const categoryLabel = (params.label || 'Results').replace(/\n/g, ' ');
     // Fixed width instead of flex — a lone last-row card (odd item count)
@@ -323,9 +325,9 @@ export default function CategoryResultsScreen() {
     // load() (server-side filtering) and the `profiles` memo below (the
     // feed side still isn't filtered server-side, see load()) use the same
     // value.
-    const categorySlug = userRole === 'FREELANCER'
+    const categorySlug = params.slug || (userRole === 'FREELANCER'
         ? FREELANCER_CATEGORY_SLUG_MAP[categoryId]
-        : CATEGORY_SLUG_MAP[categoryId];
+        : CATEGORY_SLUG_MAP[categoryId]);
 
     const [posts, setPosts] = useState<any[]>([]);
     // Every user actually assigned to this category, not just people who

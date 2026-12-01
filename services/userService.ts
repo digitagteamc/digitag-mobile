@@ -1645,6 +1645,42 @@ export const getUsersByCategory = async (
     }
 };
 
+/** GET /follows/top — most-followed users of a role (new home's Top / Star
+ *  Creators). `featured` puts premium / verified users first. Guest-browsable. */
+export const getTopUsers = async (
+    token: string | null,
+    opts: { role?: 'CREATOR' | 'FREELANCER'; featured?: boolean; limit?: number } = {},
+) => {
+    try {
+        const qs = new URLSearchParams();
+        if (opts.role) qs.set('role', opts.role);
+        if (opts.featured) qs.set('featured', 'true');
+        if (opts.limit) qs.set('limit', String(opts.limit));
+        const body = await request(`/follows/top?${qs}`, { method: 'GET', headers: optionalAuthHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as any[] };
+    }
+};
+
+/** GET /follows/cities — users per city plus the viewer's own city (`near`).
+ *  Guest-browsable. */
+export const getUserCities = async (
+    token: string | null,
+    opts: { role?: 'CREATOR' | 'FREELANCER'; limit?: number } = {},
+) => {
+    type City = { city: string; count: number; categoryCount: number };
+    try {
+        const qs = new URLSearchParams();
+        if (opts.role) qs.set('role', opts.role);
+        if (opts.limit) qs.set('limit', String(opts.limit));
+        const body = await request(`/follows/cities?${qs}`, { method: 'GET', headers: optionalAuthHeaders(token) });
+        return { success: true, data: (body?.data ?? { total: 0, near: null, cities: [] }) as { total: number; near: City | null; cities: City[] } };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: { total: 0, near: null, cities: [] } as { total: number; near: City | null; cities: City[] } };
+    }
+};
+
 /* ───────────────────────── SEARCH ─────────────────────────── */
 
 /** GET /search?q=<query>&limit=20 */

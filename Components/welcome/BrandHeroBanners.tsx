@@ -1,7 +1,8 @@
 // Brand hero carousel: Figma "Home – Brand v3" → "Hero Panel" (node 13506:19692) → "Banner Track" + "Carousel Dots".
 // Four banners slide by every 4.5s on the shared 18s clock (keyframes in motionDataBrand.ts):
 // 1 Finish your brand profile · 2 Meet creators who fit you · 3 Brief to live in 3 steps · 4 Track ROI in real time.
-// Copy is static from Figma for now (real data comes later).
+// Live: the profile ring and task chips (the brand's own profile), the match card (most-followed creator) and the
+// campaign card (views / pitches / hires across the brand's own requirements) come from liveData.ts.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
@@ -9,11 +10,11 @@ import { Image, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { MotionView, useTrackValue } from './keyframes';
-import { FILL, T, type SectionProps } from './primitives';
+import { compact, useBrandHome, useTopCreators, type BrandHomeStats, type TopUser } from './liveData';
+import { PA } from './postsAssets';
+import { FILL, T, type SectionProps, type WelcomeRoute } from './primitives';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-const imgPhoto = require('../../assets/welcome/brand/hero/bhPhoto.png');
 
 // Figma gradient transforms converted to start/end points.
 const BANNER_DIR = { start: { x: -0.03, y: 0.32 }, end: { x: 0.9, y: 0.73 } };
@@ -58,7 +59,8 @@ function Halo() {
   );
 }
 
-type BannerCopy = { chipId: string; chip: string; chipW: number; headId: string; head: string; headW: number; subId: string; sub: string; ctaId: string; cta: string };
+type BannerCopy = { chipId: string; chip: string; chipW: number; headId: string; head: string; headW: number; subId: string; sub: string; ctaId: string; cta: string; route: WelcomeRoute };
+type BannerProps = SectionProps & { stats: BrandHomeStats | null; topCreator?: TopUser };
 
 /** Left half of every banner: step chip, heading, sub line and CTA, each with its own entrance. */
 function BannerCopyBlock({ c, onAction }: { c: BannerCopy; onAction: SectionProps['onAction'] }) {
@@ -74,7 +76,7 @@ function BannerCopyBlock({ c, onAction }: { c: BannerCopy; onAction: SectionProp
       <MotionView id={c.subId} style={{ position: 'absolute', left: 20, top: 96, width: 176 }}>
         <T numberOfLines={2} style={{ fontFamily: 'Poppins_500Medium', fontSize: 11, lineHeight: 17, color: '#c9d6f2' }}>{c.sub}</T>
       </MotionView>
-      <MotionView id={c.ctaId} onPress={() => onAction('CTA')} style={{ position: 'absolute', left: 20, top: 149, borderRadius: 100, boxShadow: '0px 4px 8px rgba(26,140,255,0.5)' }}>
+      <MotionView id={c.ctaId} onPress={() => onAction('CTA', c.route)} style={{ position: 'absolute', left: 20, top: 149, borderRadius: 100, boxShadow: '0px 4px 8px rgba(26,140,255,0.5)' }}>
         {/* Gradient is the pill itself so it always fills the auto-sized button */}
         <LinearGradient colors={BLUE_VIOLET} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ height: 33, borderRadius: 100, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 14, paddingRight: 12 }}>
           <T numberOfLines={1} style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 11.5, lineHeight: 17, color: '#ffffff' }}>{c.cta}</T>
@@ -98,13 +100,15 @@ function BannerFrame({ left, colors, children }: { left: number; colors: readonl
 
 // ---------- Banner 1 · Finish your brand profile ----------
 
-const RING_ARC = 'M 60 52 C 67.18 52 74.25 53.76 80.59 57.11 C 86.93 60.47 92.36 65.33 96.39 71.27 C 100.43 77.2 102.95 84.04 103.73 91.17 C 104.52 98.31 103.55 105.52 100.91 112.2 C 98.27 118.87 94.03 124.8 88.58 129.46 C 83.12 134.12 76.6 137.37 69.6 138.94 C 62.59 140.51 55.31 140.33 48.39 138.44 C 41.47 136.55 35.11 132.99 29.88 128.07';
-const RING_LEN = 172; // 62% of a r=44 circle
+// Full r=44 circle from 12 o'clock, clockwise; the drawn length is the brand's real completion.
+const RING_ARC = 'M 60 52 A 44 44 0 1 1 60 140 A 44 44 0 1 1 60 52';
+const RING_CIRCUMFERENCE = 2 * Math.PI * 44;
 
-function RingProgress() {
+function RingProgress({ percent }: { percent: number }) {
+  const len = (RING_CIRCUMFERENCE * Math.max(0, Math.min(100, percent))) / 100;
   const pe = useTrackValue('13506:19716', 'pe');
-  const anim = useAnimatedProps(() => ({ strokeDashoffset: RING_LEN * (1 - pe.value), strokeOpacity: pe.value > 0.005 ? 1 : 0 }));
-  const glow = useAnimatedProps(() => ({ strokeDashoffset: RING_LEN * (1 - pe.value), strokeOpacity: pe.value > 0.005 ? 0.25 : 0 }));
+  const anim = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - pe.value), strokeOpacity: len > 0 && pe.value > 0.005 ? 1 : 0 }));
+  const glow = useAnimatedProps(() => ({ strokeDashoffset: len * (1 - pe.value), strokeOpacity: len > 0 && pe.value > 0.005 ? 0.25 : 0 }));
   return (
     <Svg pointerEvents="none" width={196} height={200} style={{ position: 'absolute', left: -8, top: 0 }}>
       <Defs>
@@ -116,8 +120,8 @@ function RingProgress() {
       {/* Ring Track */}
       <Circle cx={60} cy={96} r={44} stroke="rgba(255,255,255,0.1)" strokeWidth={10} fill="none" />
       {/* Ring Progress: soft glow under the stroke stands in for Figma's blue drop shadow */}
-      <AnimatedPath d={RING_ARC} stroke="#3b82ff" strokeWidth={18} strokeLinecap="round" fill="none" strokeDasharray={[RING_LEN, 400]} animatedProps={glow} />
-      <AnimatedPath d={RING_ARC} stroke="url(#bhRing)" strokeWidth={10} strokeLinecap="round" fill="none" strokeDasharray={[RING_LEN, 400]} animatedProps={anim} />
+      <AnimatedPath d={RING_ARC} stroke="#3b82ff" strokeWidth={18} strokeLinecap="round" fill="none" strokeDasharray={[len, 400]} animatedProps={glow} />
+      <AnimatedPath d={RING_ARC} stroke="url(#bhRing)" strokeWidth={10} strokeLinecap="round" fill="none" strokeDasharray={[len, 400]} animatedProps={anim} />
     </Svg>
   );
 }
@@ -140,22 +144,22 @@ function TaskChip({ id, top, width, label, done }: { id: string; top: number; wi
   );
 }
 
-function BannerProfile({ onAction }: SectionProps) {
+function BannerProfile({ onAction, stats }: BannerProps) {
   return (
     <BannerFrame left={0} colors={['#071028', '#0e2a7a', '#1a8cff']}>
       {/* Brand Art */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 204, top: 0, width: 196, height: 200 }}>
         <Halo />
-        <RingProgress />
-        <T style={{ position: 'absolute', left: 22, top: 78, width: 60, textAlign: 'center', fontFamily: 'Poppins_800ExtraBold', fontSize: 22, lineHeight: 33, color: '#ffffff' }}>62%</T>
+        <RingProgress percent={stats?.percent ?? 0} />
+        <T style={{ position: 'absolute', left: 22, top: 78, width: 60, textAlign: 'center', fontFamily: 'Poppins_800ExtraBold', fontSize: 22, lineHeight: 33, color: '#ffffff' }}>{stats ? `${stats.percent}%` : '—'}</T>
         <T style={{ position: 'absolute', left: 22, top: 104, width: 60, textAlign: 'center', fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: '#afc3ec' }}>complete</T>
-        <TaskChip id="13506:19719" top={52} width={70} label="Logo" done />
-        <TaskChip id="13506:19724" top={86} width={84} label="Category" done />
-        <TaskChip id="13506:19729" top={120} width={73} label="Budget" done={false} />
+        <TaskChip id="13506:19719" top={52} width={70} label="Logo" done={Boolean(stats?.hasLogo)} />
+        <TaskChip id="13506:19724" top={86} width={84} label="Category" done={Boolean(stats?.hasCategory)} />
+        <TaskChip id="13506:19729" top={120} width={73} label="City" done={Boolean(stats?.hasCity)} />
       </View>
       <BannerCopyBlock
         onAction={onAction}
-        c={{ chipId: '13506:19732', chip: 'STEP 1 · SET UP', chipW: 104, headId: '13506:19735', head: 'FINISH YOUR\nBRAND PROFILE', headW: 126, subId: '13506:19736', sub: 'Complete profiles get 3x more creator replies.', ctaId: '13506:19737', cta: 'Finish in 2 min' }}
+        c={{ chipId: '13506:19732', chip: 'STEP 1 · SET UP', chipW: 104, headId: '13506:19735', head: 'FINISH YOUR\nBRAND PROFILE', headW: 126, subId: '13506:19736', sub: 'Complete profiles get more creator replies.', ctaId: '13506:19737', cta: 'Finish in 2 min', route: '/Brands-completeprofile' }}
       />
     </BannerFrame>
   );
@@ -171,7 +175,8 @@ function BackCard({ left, top, deg }: { left: number; top: number; deg: number }
   );
 }
 
-function BannerMatch({ onAction }: SectionProps) {
+function BannerMatch({ onAction, topCreator }: BannerProps) {
+  const niche = topCreator?.categoryNames?.[0] || 'Creator';
   return (
     <BannerFrame left={412} colors={['#0b0a2e', '#2a1f7a', '#6c47ff']}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 204, top: 0, width: 196, height: 200 }}>
@@ -182,12 +187,12 @@ function BannerMatch({ onAction }: SectionProps) {
         {/* Match Card: gentle bob + sway */}
         <MotionView id="13506:19746" style={[glass(18), { position: 'absolute', left: 46, top: 22, width: 112, height: 156, overflow: 'hidden' }]}>
           <Sheen radius={17} />
-          <Image source={imgPhoto} resizeMode="cover" style={{ position: 'absolute', left: -1, top: -1, width: 112, height: 92 }} />
+          <Image source={topCreator?.profilePicture ? { uri: topCreator.profilePicture } : PA.defaultAvatar} resizeMode="cover" style={{ position: 'absolute', left: -1, top: -1, width: 112, height: 92 }} />
           <LinearGradient colors={['rgba(10,18,54,0)', 'rgba(10,18,54,0.9)']} style={{ position: 'absolute', left: -1, top: 51, width: 112, height: 40 }} />
-          <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 95, fontFamily: 'Poppins_700Bold', fontSize: 11.5, lineHeight: 17, color: '#ffffff' }}>Kriti Shetty</T>
-          <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 111, fontFamily: 'Poppins_500Medium', fontSize: 9.5, lineHeight: 14, color: '#afc3ec' }}>Beauty · 1.2M</T>
+          <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 95, fontFamily: 'Poppins_700Bold', fontSize: 11.5, lineHeight: 17, color: '#ffffff' }}>{topCreator?.name || 'Top creators'}</T>
+          <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 111, fontFamily: 'Poppins_500Medium', fontSize: 9.5, lineHeight: 14, color: '#afc3ec' }}>{topCreator ? `${niche} · ${compact(topCreator.followerCount)}` : 'on Digitag'}</T>
           <MotionView id="13506:19751" style={{ position: 'absolute', left: 9, top: 129, width: 66, height: 18, borderRadius: 9, backgroundColor: '#c8ff0a', alignItems: 'center', justifyContent: 'center' }}>
-            <T numberOfLines={1} style={{ fontFamily: 'Poppins_700Bold', fontSize: 9, lineHeight: 14, color: '#0a1236' }}>96% match</T>
+            <T numberOfLines={1} style={{ fontFamily: 'Poppins_700Bold', fontSize: 9, lineHeight: 14, color: '#0a1236' }}>Top creator</T>
           </MotionView>
         </MotionView>
         {/* Like */}
@@ -200,7 +205,7 @@ function BannerMatch({ onAction }: SectionProps) {
       </View>
       <BannerCopyBlock
         onAction={onAction}
-        c={{ chipId: '13506:19756', chip: 'STEP 2 · DISCOVER', chipW: 123, headId: '13506:19759', head: 'MEET CREATORS\nWHO FIT YOU', headW: 133, subId: '13506:19760', sub: 'AI matches you with verified creators in your niche.', ctaId: '13506:19761', cta: 'Find creators' }}
+        c={{ chipId: '13506:19756', chip: 'STEP 2 · DISCOVER', chipW: 123, headId: '13506:19759', head: 'MEET CREATORS\nWHO FIT YOU', headW: 133, subId: '13506:19760', sub: 'Discover the most-followed creators in your niche.', ctaId: '13506:19761', cta: 'Find creators', route: '/All-creators' }}
       />
     </BannerFrame>
   );
@@ -262,7 +267,7 @@ function BannerSteps({ onAction }: SectionProps) {
       </View>
       <BannerCopyBlock
         onAction={onAction}
-        c={{ chipId: '13506:19795', chip: 'STEP 3 · LAUNCH', chipW: 113, headId: '13506:19798', head: 'BRIEF TO LIVE\nIN 3 STEPS', headW: 107, subId: '13506:19799', sub: 'Post a brief, shortlist creators and go live fast.', ctaId: '13506:19800', cta: 'Start campaign' }}
+        c={{ chipId: '13506:19795', chip: 'STEP 3 · LAUNCH', chipW: 113, headId: '13506:19798', head: 'BRIEF TO LIVE\nIN 3 STEPS', headW: 107, subId: '13506:19799', sub: 'Post a brief, shortlist creators and go live fast.', ctaId: '13506:19800', cta: 'Start campaign', route: '/Brand-Create-Campaign' }}
       />
     </BannerFrame>
   );
@@ -293,17 +298,17 @@ function Ticker({ id, left, width, dotId, dot, label }: { id: string; left: numb
   );
 }
 
-function BannerRoi({ onAction }: SectionProps) {
+function BannerRoi({ onAction, stats }: BannerProps) {
   return (
     <BannerFrame left={1236} colors={['#060b22', '#0e1f66', '#2b5cff']}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 204, top: 0, width: 196, height: 200 }}>
         <Halo />
         <MotionView id="13506:19807" style={[ROI_CARD, { position: 'absolute', left: 20, top: 34, width: 160, height: 112, borderRadius: 20 }]}>
           <LinearGradient colors={ROI_FILL} {...GLASS_DIR} style={[FILL, { borderRadius: 19 }]} />
-          <T numberOfLines={1} style={{ position: 'absolute', left: 13, top: 11, fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: '#9fb6e8' }}>Campaign ROI</T>
-          <T numberOfLines={1} style={{ position: 'absolute', left: 13, top: 25, fontFamily: 'Poppins_800ExtraBold', fontSize: 34, lineHeight: 51, color: '#ffffff' }}>4.2x</T>
+          <T numberOfLines={1} style={{ position: 'absolute', left: 13, top: 11, fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: '#9fb6e8' }}>Campaign views</T>
+          <T numberOfLines={1} style={{ position: 'absolute', left: 13, top: 25, fontFamily: 'Poppins_800ExtraBold', fontSize: 34, lineHeight: 51, color: '#ffffff' }}>{compact(stats?.views ?? 0)}</T>
           <View style={{ position: 'absolute', left: 99, top: 9, width: 48, height: 20, borderRadius: 10, backgroundColor: 'rgba(200,255,10,0.16)', alignItems: 'center', justifyContent: 'center' }}>
-            <T numberOfLines={1} style={{ fontFamily: 'Poppins_700Bold', fontSize: 9.5, lineHeight: 14, color: '#c8ff0a' }}>▲ 24%</T>
+            <T numberOfLines={1} style={{ fontFamily: 'Poppins_700Bold', fontSize: 9.5, lineHeight: 14, color: '#c8ff0a' }}>{`${stats?.hired ?? 0} hired`}</T>
           </View>
           {BARS.map(([id, left, top, height]) => (
             <MotionView key={id} id={id} style={{ position: 'absolute', left: left - 1, top: top - 1, width: 12, height, borderRadius: 4, overflow: 'hidden' }}>
@@ -314,12 +319,12 @@ function BannerRoi({ onAction }: SectionProps) {
             <LinearGradient colors={['#e2ff6b', '#c8ff0a']} style={[FILL, { borderRadius: 4 }]} />
           </MotionView>
         </MotionView>
-        <Ticker id="13506:19819" left={6} width={92} dotId="13506:19820" dot="#22c55e" label="+2,140 sales" />
-        <Ticker id="13506:19822" left={104} width={84} dot="#5daeff" label="1.8M reach" />
+        <Ticker id="13506:19819" left={6} width={92} dotId="13506:19820" dot="#22c55e" label={`${stats?.pitches ?? 0} pitches`} />
+        <Ticker id="13506:19822" left={104} width={84} dot="#5daeff" label={`${stats?.live ?? 0} live`} />
       </View>
       <BannerCopyBlock
         onAction={onAction}
-        c={{ chipId: '13506:19825', chip: 'STEP 4 · GROW', chipW: 104, headId: '13506:19828', head: 'TRACK ROI\nIN REAL TIME', headW: 102, subId: '13506:19829', sub: 'See reach, engagement and sales from every collab.', ctaId: '13506:19830', cta: 'View insights' }}
+        c={{ chipId: '13506:19825', chip: 'STEP 4 · GROW', chipW: 104, headId: '13506:19828', head: 'TRACK YOUR\nCAMPAIGNS', headW: 102, subId: '13506:19829', sub: 'See views, pitches and hires from every campaign.', ctaId: '13506:19830', cta: 'View insights', route: '/analytics-brand' }}
       />
     </BannerFrame>
   );
@@ -327,12 +332,15 @@ function BannerRoi({ onAction }: SectionProps) {
 
 /** The sliding banner track; place inside the hero's 400×200 "Banner Viewport". */
 export function BrandBannerTrack({ onAction }: SectionProps) {
+  const { data: stats } = useBrandHome();
+  const { data: top } = useTopCreators(false, 1);
+  const props = { onAction, stats, topCreator: top[0] };
   return (
     <MotionView id="13506:19709" style={{ position: 'absolute', left: -1, top: -1, width: 1636, height: 200 }}>
-      <BannerProfile onAction={onAction} />
-      <BannerMatch onAction={onAction} />
+      <BannerProfile {...props} />
+      <BannerMatch {...props} />
       <BannerSteps onAction={onAction} />
-      <BannerRoi onAction={onAction} />
+      <BannerRoi {...props} />
     </MotionView>
   );
 }

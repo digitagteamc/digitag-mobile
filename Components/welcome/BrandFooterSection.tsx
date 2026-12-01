@@ -2,12 +2,14 @@
 // Dark panel with glows + flow curves (pre-rendered), a breathing orbit ring, three floating glass icon tiles,
 // "Bharat First / Creator Collabs / For Your Brand", an avatar stack, "Start a Campaign" with a sweeping sheen,
 // chat + call buttons and the Instagram follow line. Everything enters in a stagger (keyframes in motionDataBrand.ts).
+// The creator count is live (GET /follows/cities total).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, View } from 'react-native';
 import { MotionText, MotionView } from './keyframes';
+import { useCreatorCities } from './liveData';
 import { FILL, T, type SectionProps } from './primitives';
 
 const img = (name: string) => IMG[name as keyof typeof IMG];
@@ -47,6 +49,8 @@ const AVATARS = [
 const HEADLINE = { fontFamily: 'Poppins_700Bold', fontSize: 34, lineHeight: 44 } as const;
 
 export default function BrandFooterSection({ onAction, top }: SectionProps & { top: number }) {
+  const { data: cities, loading } = useCreatorCities(1);
+  const creatorsLine = loading ? 'Creators on Digitag' : `${cities.total.toLocaleString('en-IN')} creator${cities.total === 1 ? '' : 's'} on Digitag`;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 480, overflow: 'hidden' }}>
       <Image source={IMG.bg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 480 }} />
@@ -88,7 +92,7 @@ export default function BrandFooterSection({ onAction, top }: SectionProps & { t
           </React.Fragment>
         ))}
       </View>
-      <MotionText id="13506:32638" style={{ position: 'absolute', left: 168, top: 304, fontFamily: 'Poppins_600SemiBold', fontSize: 13, lineHeight: 20, color: '#ffffff' }}>12K+ verified creators</MotionText>
+      <MotionText id="13506:32638" style={{ position: 'absolute', left: 168, top: 304, fontFamily: 'Poppins_600SemiBold', fontSize: 13, lineHeight: 20, color: '#ffffff' }}>{creatorsLine}</MotionText>
       <MotionText id="13506:32639" style={{ position: 'absolute', left: 168, top: 324, fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 17, color: '#aeb9d6' }}>Ready to collaborate with brands</MotionText>
       {/* Start a Campaign */}
       <MotionView id="13506:32640" onPress={() => onAction('Start a Campaign')} style={{ position: 'absolute', left: 20, top: 367, width: 276, height: 52, borderRadius: 16, boxShadow: '0px 8px 9px -4px rgba(26,140,255,0.4)' }}>

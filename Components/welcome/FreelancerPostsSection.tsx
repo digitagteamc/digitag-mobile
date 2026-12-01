@@ -10,7 +10,8 @@ import { Image, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MotionView } from './keyframes';
 import { PA } from './postsAssets';
-import { Avatar, formatBudgetK, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard } from './PostsSection';
+import { creatorRoute } from './liveData';
+import { Avatar, formatBudgetK, postRoute, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
 const PINK = '#ed2a91';
@@ -73,7 +74,7 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
         </T>
       </View>
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark')} hitSlop={8} style={{ position: 'absolute', left: 252.98, top: 18.07, width: 36.05, height: 36.05 }}>
+      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', left: 252.98, top: 18.07, width: 36.05, height: 36.05 }}>
         <Image source={IMG.bookmark} resizeMode="stretch" style={FILL} />
       </Pressable>
       {/* Avatar */}
@@ -119,7 +120,7 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
         <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, lineHeight: 18, letterSpacing: -0.5, color: '#ff4da6' }}>{budgetText(post)}</T>
       </View>
       {/* CTA / See Portfolio */}
-      <Pressable onPress={() => onAction('See Portfolio')} style={{ position: 'absolute', left: 18, top: 194, width: 272, height: 40, borderRadius: 99, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 9px rgba(237,42,145,0.5)' }}>
+      <Pressable onPress={() => onAction('See Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', left: 18, top: 194, width: 272, height: 40, borderRadius: 99, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 9px rgba(237,42,145,0.5)' }}>
         <LinearGradient colors={['#ff4fa8', PINK, '#c41578']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 99 }]} />
         <View pointerEvents="none" style={[FILL, { borderRadius: 99, boxShadow: 'inset 0px 1px 0px 0px rgba(255,255,255,0.35)' }]} />
         <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: '#ffffff' }}>See Portfolio</T>
@@ -132,11 +133,11 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
       </View>
       {/* Actions Row */}
       <View style={{ position: 'absolute', left: 66, top: 402, width: 176, height: 46 }}>
-        <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => onAction('Chat')} />
+        <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => onAction('Chat', creatorRoute(post.ownerId))} />
         <View style={{ position: 'absolute', left: 52, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => onAction('Call')} />
+        <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => onAction('Call', creatorRoute(post.ownerId))} />
         <View style={{ position: 'absolute', left: 124, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => onAction('Share')} />
+        <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => onAction('Share', postRoute(post.id))} />
       </View>
     </>
   );
@@ -241,7 +242,7 @@ export default function FreelancerPostsSection({ onAction, top = 0 }: SectionPro
         </MotionView>
       </MaskedView>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
-      <Pressable onPress={() => onAction('Explore now')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 30px rgba(252,131,79,0.4)' }}>
+      <Pressable onPress={() => onAction('Explore now', '/(tabs)')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 30px rgba(252,131,79,0.4)' }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}
         <MotionView id="13431:47626" pointerEvents="none" style={[FILL, { borderRadius: 29, boxShadow: '0px 10px 46px rgba(252,131,79,0.4)' }]} />
         <LinearGradient colors={['rgb(255, 178, 124)', 'rgb(255, 138, 76)', 'rgb(242, 105, 48)']} locations={[0, 0.37, 0.74]} start={{ x: 0.35, y: 0 }} end={{ x: 0.65, y: 1 }} style={[FILL, { borderRadius: 29 }]} />

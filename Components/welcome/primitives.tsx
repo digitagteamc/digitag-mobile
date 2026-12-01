@@ -1,12 +1,19 @@
 import React from 'react';
 import { Text, TextProps, useWindowDimensions, View } from 'react-native';
 
+/** A screen a live card opens: a path, or a path with params. */
+export type WelcomeRoute = string | { pathname: string; params?: Record<string, string> };
+
 /** Width of the Figma frame every welcome section is drawn in. */
 export const DESIGN_WIDTH = 440;
 
 export type SectionProps = {
-    /** Called with the Figma layer name of whatever was tapped. */
-    onAction: (name: string) => void;
+    /**
+     * Called with the Figma layer name of whatever was tapped. Live cards also pass
+     * the screen they open (`route`); the page decides whether to go there or, when
+     * logged out, to Role Selection.
+     */
+    onAction: (name: string, route?: WelcomeRoute) => void;
     /** Selected role tab (0 Creator, 1 Freelancer, 2 Brand, 3 Agency) for role-specific layers. */
     roleIndex?: number;
 };
