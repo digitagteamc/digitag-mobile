@@ -44,9 +44,12 @@ function friendlyOtpError(error: any): string {
     return 'Invalid OTP. Please try again.';
 }
 
+// Dev-build test accounts, one per role (OTP 123456; the backend must list them in TEST_PHONE_NUMBERS).
+const DEV_TEST_PHONES: Record<string, string> = { BRAND: '9991112228', CREATOR: '9991112229', FREELANCER: '9991112230' };
+
 export default function LoginScreen() {
     const router = useRouter();
-    const params = useLocalSearchParams<{ role?: string }>();
+    const params = useLocalSearchParams<{ role?: string; autoTest?: string }>();
     const paramRole = params.role?.toUpperCase();
     const role: SignupRole = paramRole === 'FREELANCER' ? 'FREELANCER' : paramRole === 'BRAND' ? 'BRAND' : 'CREATOR';
 
@@ -253,13 +256,15 @@ export default function LoginScreen() {
     const handleSkipBrandLogin = async () => {
         setSkippingBrand(true);
         try {
-            const testPhone = '9991112228';
-            const sendRes = await requestOtp(testPhone, 'BRAND' as any);
+            // Dev builds: a test account per role (backend TEST_PHONE_NUMBERS). Release: Brand only, as before.
+            const testPhone = __DEV__ ? DEV_TEST_PHONES[role] : '9991112228';
+            const testRole = __DEV__ ? role : 'BRAND';
+            const sendRes = await requestOtp(testPhone, testRole as any);
             if (!sendRes.success) {
                 showStatus('Error', sendRes.error || 'Test login failed.');
                 return;
             }
-            const res = await verifyOtp(testPhone, '123456', 'BRAND' as any);
+            const res = await verifyOtp(testPhone, '123456', testRole as any);
             if (!res.success) {
                 showStatus('Error', res.error || 'Test login failed.');
                 return;
@@ -268,7 +273,7 @@ export default function LoginScreen() {
                 phone: testPhone,
                 token: res.token,
                 refreshToken: res.refreshToken,
-                role: (res.user?.role as string) ?? 'BRAND',
+                role: (res.user?.role as string) ?? testRole,
                 id: res.user?.id,
                 isProfileCompleted: Boolean(res.isProfileCompleted),
                 profiles: res.profiles as any,
@@ -280,6 +285,13 @@ export default function LoginScreen() {
             setSkippingBrand(false);
         }
     };
+
+    // Dev builds only: digitag://login?role=CREATOR&autoTest=1 runs the test login without a tap
+    // (lets a connected PC log the phone in over adb, which can open links but not tap on MIUI).
+    useEffect(() => {
+        if (__DEV__ && params.autoTest === '1') handleSkipBrandLogin();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [params.autoTest]);
 
     const handleVerifyOtp = async () => {
         if (!otp.trim()) { setOtpError('Please enter the OTP.'); return; }
@@ -484,7 +496,7 @@ export default function LoginScreen() {
                             )}
 
                             {/* TEMPORARY — Brand-testing only, see handleSkipBrandLogin above. */}
-                            {role === 'BRAND' && (
+                            {(role === 'BRAND' || __DEV__) && (
                                 <TouchableOpacity
                                     className="items-center mb-4"
                                     onPress={handleSkipBrandLogin}
@@ -494,7 +506,7 @@ export default function LoginScreen() {
                                         <ActivityIndicator color="#214EE7" />
                                     ) : (
                                         <Text className="text-[#214EE7] font-poppins-semibold text-[14px]">
-                                            Skip — Test Mode (Brand)
+                                            {`Skip — Test Mode (${role === 'BRAND' ? 'Brand' : role === 'FREELANCER' ? 'Freelancer' : 'Creator'})`}
                                         </Text>
                                     )}
                                 </TouchableOpacity>
