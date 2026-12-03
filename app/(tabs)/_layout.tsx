@@ -1,13 +1,26 @@
 import { Tabs, useRouter } from 'expo-router';
 import React, { useCallback } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppBottomNav, { APP_TABS } from '../../Components/ui/AppBottomNav';
 import BrandBottomNav from '../../Components/ui/BrandBottomNav';
+import WelcomeBottomNav, { type BottomNavKey } from '../../Components/welcome/BottomNav';
+import PostButton from '../../Components/welcome/PostButton';
+import { DESIGN_WIDTH, WelcomeCanvas } from '../../Components/welcome/primitives';
 import { useAuth } from '../../context/AuthContext';
 import { useProfileGate } from '../../context/ProfileGateContext';
 
 export const NAV_BAR_HEIGHT = Platform.OS === 'ios' ? 90 : 70;
+
+/**
+ * The welcome page is now the home screen and these tabs are opened from its
+ * nav, so they show the same (new) bottom nav. Set to false to bring back the
+ * old AppBottomNav / BrandBottomNav below, which are kept unchanged.
+ */
+const USE_WELCOME_NAV = true;
+// Same numbers the welcome page uses for its nav (design units, 440pt canvas).
+const WELCOME_NAV_HEIGHT = 124;
+const WELCOME_NAV_BOTTOM_PAD = 14;
 
 /**
  * Persistent bottom-nav layout. We mount expo-router's <Tabs /> with a custom
@@ -21,6 +34,13 @@ export default function TabsLayout() {
     const insets = useSafeAreaInsets();
     const sceneBottomPad = NAV_BAR_HEIGHT + (insets.bottom > 0 ? insets.bottom : 0);
     const isBrand = userRole === 'BRAND';
+    const isFreelancer = userRole === 'FREELANCER';
+    // Same lift the welcome page gives its nav above the Android system buttons.
+    const { width } = useWindowDimensions();
+    const welcomeNavLift = Math.max(
+        0,
+        (Platform.OS === 'android' ? insets.bottom : 0) - WELCOME_NAV_BOTTOM_PAD * (width / DESIGN_WIDTH),
+    );
 
     const isNavigating = React.useRef(false);
 
@@ -35,6 +55,33 @@ export default function TabsLayout() {
 
     const renderTabBar = useCallback((props: any) => {
         const activeRouteName = props.state.routes[props.state.index]?.name ?? 'index';
+
+        if (USE_WELCOME_NAV) {
+            const variant = isFreelancer ? 'freelancer' : 'creator';
+            const onAction = (name: string) => {
+                switch (name) {
+                    // Home is the welcome page: go back to it (or open it if it isn't in history).
+                    case 'Hit/Home': router.dismissTo('/welcome' as any); return;
+                    case 'Hit/Explore': navigateTab(props, 'explore'); return;
+                    case 'Hit/Messages': navigateTab(props, 'messages'); return;
+                    case 'Hit/Profile': navigateTab(props, 'profile'); return;
+                    case 'Post FAB':
+                        if (!requireProfile('create a post')) return;
+                        router.push('/create-post' as any);
+                        return;
+                }
+            };
+            return (
+                <View pointerEvents="box-none" style={[styles.welcomeNav, { paddingBottom: welcomeNavLift }]}>
+                    {/* Bar colour under the Android system nav buttons, as on the welcome page */}
+                    <View pointerEvents="none" style={[styles.welcomeNavInset, { height: welcomeNavLift }]} />
+                    <WelcomeCanvas height={WELCOME_NAV_HEIGHT}>
+                        <WelcomeBottomNav onAction={onAction} variant={variant} activeKey={routeToTabKey(activeRouteName) as BottomNavKey} />
+                        <PostButton onAction={onAction} variant={variant} />
+                    </WelcomeCanvas>
+                </View>
+            );
+        }
 
         if (isBrand) {
             const activeKey = routeToBrandTabKey(activeRouteName);
@@ -67,7 +114,7 @@ export default function TabsLayout() {
                 }}
             />
         );
-    }, [router, isBrand, requireProfile]);
+    }, [router, isBrand, isFreelancer, welcomeNavLift, requireProfile]);
 
     return (
         <Tabs
@@ -132,6 +179,12 @@ function brandTabKeyToRoute(key: string): string {
         default: return 'index';
     }
 }
+
+const styles = StyleSheet.create({
+    welcomeNav: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    // bottom-edge colour of the welcome nav bar image
+    welcomeNavInset: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,14,24,0.96)' },
+});
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _APP_TABS = APP_TABS; // keep import referenced for future use

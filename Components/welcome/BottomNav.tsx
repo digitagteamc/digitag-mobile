@@ -19,8 +19,25 @@ const NAV_VARIANTS = {
   },
 } as const;
 
-export default function BottomNav({ onAction, variant = 'creator' }: SectionProps & { variant?: keyof typeof NAV_VARIANTS }) {
+export type BottomNavKey = 'home' | 'explore' | 'messages' | 'profile';
+
+const INACTIVE = '#8a90a0';
+// Icon x of each tab, for the active dot (drawn 10pt in from the icon's left edge).
+const ICON_LEFT: Record<BottomNavKey, number> = { home: 32, explore: 120, messages: 296, profile: 384 };
+
+/**
+ * `activeKey` highlights a tab (default Home, as on the welcome page). The icon images are
+ * drawn in their Figma state (Home in the accent colour, the rest grey), so they are only
+ * tinted when a tab's state differs from that, leaving the default render untouched.
+ */
+export default function BottomNav({ onAction, variant = 'creator', activeKey = 'home' }: SectionProps & { variant?: keyof typeof NAV_VARIANTS; activeKey?: BottomNavKey }) {
   const v = NAV_VARIANTS[variant];
+  const label = (key: BottomNavKey) => (key === activeKey ? v.active : INACTIVE);
+  const tint = (key: BottomNavKey) => {
+    const active = key === activeKey;
+    if (key === 'home') return active ? undefined : { tintColor: INACTIVE };
+    return active ? { tintColor: v.active } : undefined;
+  };
   return (
     <>
     <View style={{ position: "absolute", bottom: 0, height: 124, left: "50%", width: 440, marginLeft: -220 }}>
@@ -32,34 +49,34 @@ export default function BottomNav({ onAction, variant = 'creator' }: SectionProp
       </View>
       {/* icon/home */}
       <View style={{ position: "absolute", left: 32, width: 24, height: 24, top: 60 }}>
-        <Image source={v.home} resizeMode="stretch" style={FILL} />
+        <Image source={v.home} resizeMode="stretch" style={[FILL, tint('home')]} />
       </View>
-      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 27, fontSize: 11, top: 88, color: v.active, width: 1000 }}>
+      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 27, fontSize: 11, top: 88, color: label('home'), width: 1000 }}>
         {"Home"}
       </T>
       {/* Active Dot */}
-      <View style={{ position: "absolute", width: 4, height: 4, top: 106, left: 42 }}>
+      <View style={{ position: "absolute", width: 4, height: 4, top: 106, left: ICON_LEFT[activeKey] + 10 }}>
         <Image source={v.dot} resizeMode="stretch" style={FILL} />
       </View>
       {/* icon/compass */}
       <View style={{ position: "absolute", left: 120, width: 24, height: 24, top: 60 }}>
-        <Image source={v.compass} resizeMode="stretch" style={FILL} />
+        <Image source={v.compass} resizeMode="stretch" style={[FILL, tint('explore')]} />
       </View>
-      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 111.5, fontSize: 11, top: 88, color: "#8a90a0", width: 1000 }}>
+      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 111.5, fontSize: 11, top: 88, color: label('explore'), width: 1000 }}>
         {"Explore"}
       </T>
       {/* icon/chat */}
       <View style={{ position: "absolute", left: 296, width: 24, height: 24, top: 60 }}>
-        <Image source={v.chat} resizeMode="stretch" style={FILL} />
+        <Image source={v.chat} resizeMode="stretch" style={[FILL, tint('messages')]} />
       </View>
-      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 279.5, fontSize: 11, top: 88, color: "#8a90a0", width: 1000 }}>
+      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 279.5, fontSize: 11, top: 88, color: label('messages'), width: 1000 }}>
         {"Messages"}
       </T>
       {/* icon/user */}
       <View style={{ position: "absolute", left: 384, width: 24, height: 24, top: 60 }}>
-        <Image source={v.user} resizeMode="stretch" style={FILL} />
+        <Image source={v.user} resizeMode="stretch" style={[FILL, tint('profile')]} />
       </View>
-      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 378.5, fontSize: 11, top: 88, color: "#8a90a0", width: 1000 }}>
+      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 378.5, fontSize: 11, top: 88, color: label('profile'), width: 1000 }}>
         {"Profile"}
       </T>
       {/* Hit/Home */}
