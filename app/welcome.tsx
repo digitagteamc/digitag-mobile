@@ -5,6 +5,7 @@ import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View }
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import BottomNav from '../Components/welcome/BottomNav';
 import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
 import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
@@ -103,6 +104,10 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     'Chip/Script': '/create-post',
 };
 
+// Signed in by number but no role yet: these only move around the app (tabs) and stay open;
+// every other action asks them to sign up first (pop-up → Role Selection → Complete Profile).
+const BROWSE_ONLY_ACTIONS = new Set(['Hit/Explore', 'Hit/Messages', 'Hit/Profile', 'Log in']);
+
 // Category tile label (as drawn in Figma) → backend Category slug (GET /categories).
 const CATEGORY_SLUGS: Record<string, string> = {
     // Freelancer services ("Freelancers by Category")
@@ -157,7 +162,8 @@ export default function WelcomeScreen() {
     const insets = useSafeAreaInsets();
     const { width, height } = useWindowDimensions();
     const scale = width / DESIGN_WIDTH;
-    const { token, userRole } = useAuth();
+    const { token, userRole, needsRoleSelection } = useAuth();
+    const { requireProfile } = useProfileGate();
     const isLoggedIn = Boolean(token);
     const [activeTab, setActiveTab] = useState<RoleTab>(() => TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator');
     const isFreelancer = activeTab === 'Freelancer';
@@ -191,6 +197,11 @@ export default function WelcomeScreen() {
             Linking.openURL(INSTAGRAM_URL).catch(() => {});
             return;
         }
+        if (isLoggedIn && needsRoleSelection) {
+            if (BROWSE_ONLY_ACTIONS.has(name)) router.push(LOGGED_IN_ROUTES[name] as any);
+            else requireProfile('continue');
+            return;
+        }
         if (isLoggedIn) {
             if (route) {
                 router.push(route as any);
@@ -207,8 +218,8 @@ export default function WelcomeScreen() {
             router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)') as any);
             return;
         }
-        router.replace('/role-selection');
-    }, [router, isLoggedIn]);
+        router.replace(name === 'Log in' ? '/login' : '/role-selection');
+    }, [router, isLoggedIn, needsRoleSelection, requireProfile]);
 
     // Push the canvas below the real status bar when the notch is taller than the design's.
     const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);
@@ -298,7 +309,7 @@ export default function WelcomeScreen() {
                     </View>
                     )}
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
-                        <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={activeTab === 'Brand' ? 'brand' : 'creator'} />
+                        <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={activeTab === 'Brand' ? 'brand' : isFreelancer ? 'freelancer' : 'creator'} />
                     </SectionClock>
                 </WelcomeCanvas>
             </Animated.ScrollView>

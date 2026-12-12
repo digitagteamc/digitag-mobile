@@ -104,7 +104,7 @@ const PROFILE_REQUIRED_ITEMS = new Set(['my_profile', 'saved', 'my_posts', 'my_c
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { token, isGuest, userPhone, userRole, userId, logout, setProfiles, isProfileCompleted } = useAuth();
+  const { token, isGuest, userPhone, userRole, userId, logout, setProfiles, isProfileCompleted, needsRoleSelection } = useAuth();
   const { requireProfile } = useProfileGate();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
   const insets = useSafeAreaInsets();
@@ -874,8 +874,13 @@ export default function ProfileScreen() {
               numberOfLines={1}
               ellipsizeMode="tail"
             >
-              Hi, {profile?.name || userPhone || 'there'}!
+              Hi, {needsRoleSelection ? 'User' : profile?.name || userPhone || 'there'}!
             </Text>
+            {needsRoleSelection && userPhone ? (
+              <Text className="text-[#B8B8C6] text-sm text-center mb-4" style={{ fontFamily: 'Poppins_400Regular' }}>
+                +91 {userPhone}
+              </Text>
+            ) : null}
             <Text
               className="text-[#fff] text-sm text-center mb-7"
               style={{ fontFamily: 'Poppins_400Regular', lineHeight: 20 }}
@@ -891,7 +896,14 @@ export default function ProfileScreen() {
             />
 
             <TouchableOpacity
-              onPress={() => router.push((userRole?.toUpperCase() === 'BRAND' ? '/Brands-completeprofile' : userRole?.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any)}
+              onPress={() => {
+                // Signed in by number, no role yet: pick a role first, then that role's profile screens.
+                if (needsRoleSelection) {
+                  router.push('/role-selection' as any);
+                  return;
+                }
+                router.push((userRole?.toUpperCase() === 'BRAND' ? '/Brands-completeprofile' : userRole?.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+              }}
               activeOpacity={0.85}
               style={{ width: '100%', borderRadius: 99, shadowColor: theme.primary, shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
             >
@@ -963,7 +975,7 @@ export default function ProfileScreen() {
             <View className="flex-row justify-between items-center px-6" style={{ marginTop: Math.max(insets.top, statusBarHeight) + 8 }}>
               <TouchableOpacity onPress={() => {
                 if (viewMode === 'details') setViewMode('main');
-                else router.back();
+                else router.dismissTo('/welcome' as any);
               }}>
                 <Ionicons name="arrow-back" size={24} color="#fff" />
               </TouchableOpacity>

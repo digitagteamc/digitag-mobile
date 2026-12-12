@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getFeed } from '../../services/userService';
 import { creatorRoute } from './liveData';
 import { MotionView } from './keyframes';
+import { useSectionActive } from './motion';
 import { PA } from './postsAssets';
 import { DESIGN_WIDTH, FILL, T, type SectionProps } from './primitives';
 
@@ -418,12 +419,14 @@ export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREA
     pos.value = withTiming(target, { duration: SLIDE_MS, easing: SLIDE_EASE });
   }, [pos]);
 
-  // Autoplay, like the Figma carousel (paused while the user is dragging).
+  // Autoplay, like the Figma carousel (paused while the user is dragging, while the section is
+  // scrolled off screen and while another screen is on top; it resumes from the same card).
+  const active = useSectionActive();
   useEffect(() => {
-    if (n < 2) return;
+    if (n < 2 || !active) return;
     const t = setInterval(() => { if (!dragging.current) goTo(index.current + 1); }, AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [n, goTo]);
+  }, [n, goTo, active]);
 
   const setDragging = useCallback((v: boolean) => { dragging.current = v; }, []);
   const settle = useCallback((target: number) => { dragging.current = false; goTo(target); }, [goTo]);

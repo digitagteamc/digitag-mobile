@@ -1,9 +1,11 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { InteractionManager, Pressable, TextProps, ViewProps } from 'react-native';
-import Animated, { cancelAnimation, Easing, makeMutable, SharedValue, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, makeMutable, SharedValue, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming } from 'react-native-reanimated';
 import { EASES as CREATOR_EASES, MOTION as CREATOR_MOTION, MOTION_DURATION, Track } from './motionData';
 import { B_EASES, buildBrandMotion } from './motionDataBrand';
 import { buildFreelancerMotion, F_EASES } from './motionDataFreelancer';
+import { SectionVisibleContext } from './motion';
 
 // One ease table and one layer map for every role page; all run on the same 18s clock.
 const F_BASE = CREATOR_EASES.length;
@@ -25,22 +27,34 @@ export const ClockContext = createContext<SharedValue<number> | null>(null);
 // entrance isn't spent while Android is still laying out / decoding images.
 const START_DELAY_MS = 350;
 
+// Longest step the clock takes in one frame, so a dropped frame / resume doesn't jump the timeline.
+const MAX_FRAME_STEP_MS = 100;
+
 export function MotionClock({ children }: { children: React.ReactNode }) {
     const clock = useSharedValue(0);
+    // Screens pushed on top (Explore, Messages, Profile…) leave this page mounted underneath:
+    // the clock only ticks while the page is focused, so hidden animations cost nothing.
+    const focused = useIsFocused();
+    const [started, setStarted] = useState(false);
+    const frame = useFrameCallback((info) => {
+        'worklet';
+        const dt = Math.min(info.timeSincePreviousFrame ?? 0, MAX_FRAME_STEP_MS);
+        clock.value = (clock.value + dt) % MOTION_DURATION;
+    }, false);
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const task = InteractionManager.runAfterInteractions(() => {
-            timer = setTimeout(() => {
-                clock.value = 0;
-                clock.value = withRepeat(withTiming(MOTION_DURATION, { duration: MOTION_DURATION, easing: Easing.linear }), -1, false);
-            }, START_DELAY_MS);
+            timer = setTimeout(() => setStarted(true), START_DELAY_MS);
         });
         return () => {
             task.cancel();
             if (timer) clearTimeout(timer);
-            cancelAnimation(clock);
         };
-    }, [clock]);
+    }, []);
+    useEffect(() => {
+        frame.setActive(started && focused);
+        return () => frame.setActive(false);
+    }, [frame, started, focused]);
     return <ClockContext.Provider value={clock}>{children}</ClockContext.Provider>;
 }
 
@@ -59,6 +73,8 @@ export function SectionClock({ top, bottom, children }: { top: number; bottom: n
     const clock = useContext(ClockContext);
     const viewport = useContext(ViewportContext);
     const local = useSharedValue(0);
+    // For timers / loops that don't run on the page clock (see useSectionActive in motion.ts).
+    const visible = useSharedValue(true);
     useAnimatedReaction(
         () => {
             if (!clock) return -1;
@@ -69,10 +85,16 @@ export function SectionClock({ top, bottom, children }: { top: number; bottom: n
         },
         (t) => {
             if (t >= 0) local.value = t;
+            const onScreen = t >= 0;
+            if (visible.value !== onScreen) visible.value = onScreen;
         },
         [clock, viewport, top, bottom],
     );
-    return <ClockContext.Provider value={local}>{children}</ClockContext.Provider>;
+    return (
+        <SectionVisibleContext.Provider value={visible}>
+            <ClockContext.Provider value={local}>{children}</ClockContext.Provider>
+        </SectionVisibleContext.Provider>
+    );
 }
 
 const FROZEN_AT_START = makeMutable(0);
@@ -82,36 +104,53 @@ export function FrozenClock({ children }: { children: React.ReactNode }) {
     return <ClockContext.Provider value={FROZEN_AT_START}>{children}</ClockContext.Provider>;
 }
 
-function cubicBezier(x1: number, y1: number, x2: number, y2: number, x: number) {
-    'worklet';
-    // Solve bezierX(s) = x for s (Newton, then bisection fallback), return bezierY(s).
+/** cubic-bezier solved to full precision (tight Newton, bisection fallback). Only used to build EASE_TABLES. */
+function preciseBezier(x1: number, y1: number, x2: number, y2: number, x: number) {
     const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
     const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
     let s = x;
-    for (let i = 0; i < 8; i++) {
+    let solved = false;
+    for (let i = 0; i < 12; i++) {
         const fx = ((ax * s + bx) * s + cx) * s - x;
+        if (Math.abs(fx) < 1e-10) { solved = s >= 0 && s <= 1; break; }
         const d = (3 * ax * s + 2 * bx) * s + cx;
-        if (Math.abs(fx) < 1e-5) break;
-        if (Math.abs(d) < 1e-6) break;
+        if (Math.abs(d) < 1e-9) break;
         s -= fx / d;
     }
-    if (s < 0 || s > 1 || Math.abs(((ax * s + bx) * s + cx) * s - x) > 1e-3) {
+    if (!solved) {
         let lo = 0, hi = 1;
-        s = x;
-        for (let i = 0; i < 20; i++) {
-            const fx = ((ax * s + bx) * s + cx) * s;
-            if (fx > x) hi = s; else lo = s;
+        for (let i = 0; i < 40; i++) {
             s = (lo + hi) / 2;
+            if (((ax * s + bx) * s + cx) * s > x) hi = s; else lo = s;
         }
     }
     return ((ay * s + by) * s + cy) * s;
 }
 
+// Each cubic-bezier ease is solved once at load (EASE_STEPS + 1 evenly spaced samples) instead
+// of on every frame for every animated layer; frames read the table and interpolate between
+// neighbouring samples. Checked against every track: within 0.001pt of the exact curve
+// (the per-frame solver it replaces was within 0.03pt).
+const EASE_STEPS = 2048;
+const EASE_TABLES: number[][] = EASES.map((e) => {
+    if (e[0] !== 1) return [];
+    const table: number[] = [];
+    for (let i = 0; i <= EASE_STEPS; i++) table.push(preciseBezier(e[1], e[2], e[3], e[4], i / EASE_STEPS));
+    return table;
+});
+
 function ease(id: number, u: number) {
     'worklet';
     const e = EASES[id];
     switch (e[0]) {
-        case 1: return cubicBezier(e[1], e[2], e[3], e[4], u);
+        case 1: {
+            if (u <= 0) return EASE_TABLES[id][0];
+            if (u >= 1) return EASE_TABLES[id][EASE_STEPS];
+            const tbl = EASE_TABLES[id];
+            const f = u * EASE_STEPS;
+            const i = Math.floor(f);
+            return tbl[i] + (tbl[i + 1] - tbl[i]) * (f - i);
+        }
         case 2: { // CSS linear(): evenly spaced samples
             const n = e.length - 1;
             const f = u * (n - 1);
@@ -130,8 +169,13 @@ export function sampleTrack(track: Track, t: number) {
     const last = times.length - 1;
     if (t <= times[0]) return values[0];
     if (t >= times[last]) return values[last];
-    let k = 0;
-    while (k < last && times[k + 1] <= t) k++;
+    // Binary search for the last keyframe at or before t (same result as a scan from the start).
+    let lo = 0, hi = last;
+    while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (times[mid] <= t) lo = mid; else hi = mid;
+    }
+    const k = lo;
     const span = times[k + 1] - times[k];
     const u = span > 0 ? (t - times[k]) / span : 1;
     return values[k] + (values[k + 1] - values[k]) * ease(eases[k], u);

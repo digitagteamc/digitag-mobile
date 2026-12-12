@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Image, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Alert, BackHandler, Image, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, Stop, LinearGradient as SvgLinearGradient } from 'react-native-svg';
 
@@ -259,7 +259,14 @@ function FigmaConicBorder({
 
 export default function RoleSelectionScreen() {
     const router = useRouter();
-    const { markOnboarded, loginAsGuest } = useAuth();
+    const { markOnboarded, loginAsGuest, needsRoleSelection, completeSignupRole } = useAuth();
+    const [savingRole, setSavingRole] = useState(false);
+    // Signed in by number but no role yet: this screen was opened from the sign-up pop-up,
+    // so leaving it goes back to the app instead of to the logged-out welcome page.
+    const leaveSignup = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/welcome');
+    };
     const [selectedRole, setSelectedRole] = useState<string | null>(null);
     const [cardSizes, setCardSizes] = useState<Record<string, { width: number; height: number }>>({});
     const { width: screenWidth } = useWindowDimensions();
@@ -272,12 +279,14 @@ export default function RoleSelectionScreen() {
 
     useEffect(() => {
         const backAction = () => {
-            router.replace('/welcome');
+            if (needsRoleSelection) leaveSignup();
+            else router.replace('/welcome');
             return true;
         };
         const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
         return () => backHandler.remove();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [needsRoleSelection]);
 
     const handleNext = async () => {
         if (!selectedRole) return;
@@ -287,10 +296,28 @@ export default function RoleSelectionScreen() {
             router.push('/agency-coming-soon');
             return;
         }
+        if (needsRoleSelection) {
+            // Already signed in: switch the account to this role, then its Complete Profile screens.
+            if (savingRole) return;
+            const role = selectedRole.toUpperCase() as 'CREATOR' | 'FREELANCER' | 'BRAND';
+            setSavingRole(true);
+            const ok = await completeSignupRole(role);
+            setSavingRole(false);
+            if (!ok) {
+                Alert.alert('Could not continue', 'Please check your connection and try again.');
+                return;
+            }
+            router.replace((role === 'BRAND' ? '/Brands-completeprofile' : role === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+            return;
+        }
         router.replace({ pathname: '/login', params: { role: selectedRole.toUpperCase() } });
     };
 
     const handleBrowseAsGuest = async () => {
+        if (needsRoleSelection) {
+            leaveSignup();
+            return;
+        }
         await markOnboarded();
         loginAsGuest();
         router.replace('/(tabs)/explore');
@@ -462,7 +489,7 @@ export default function RoleSelectionScreen() {
             {/* Bottom Actions */}
             <View className="px-5 pb-[14px] pt-2 bg-[#0A0A10]">
                 {selectedRole ? (
-                    <GradientButton title="Next" onPress={handleNext} />
+                    <GradientButton title={savingRole ? 'Please wait…' : 'Next'} onPress={handleNext} />
                 ) : (
                     <TouchableOpacity
                         activeOpacity={1}
@@ -477,7 +504,7 @@ export default function RoleSelectionScreen() {
                     className="w-full flex-row items-center justify-center gap-1 mt-4"
                 >
                     <Text className="text-[#88889D] font-poppins-medium text-[14px]">
-                        Just browsing? Explore without an account
+                        {needsRoleSelection ? 'Not now? Keep browsing' : 'Just browsing? Explore without an account'}
                     </Text>
                     <Ionicons name="arrow-forward" size={14} color="#88889D" />
                 </TouchableOpacity>

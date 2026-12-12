@@ -16,7 +16,7 @@ const ProfileGateContext = createContext<ProfileGateCtx>({
 
 export function ProfileGateProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const { isProfileCompleted, userRole, token, isGuest } = useAuth();
+    const { isProfileCompleted, userRole, token, isGuest, needsRoleSelection } = useAuth();
 
     const [modalVisible, setModalVisible] = useState(false);
     const [pendingAction, setPendingAction] = useState('');
@@ -24,6 +24,11 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
     const [pendingGuestAction, setPendingGuestAction] = useState('');
 
     const requireProfile = useCallback((action: string): boolean => {
+        if (needsRoleSelection) {
+            setPendingGuestAction(action);
+            setGuestGateVisible(true);
+            return false;
+        }
         if (isGuest || !token) {
             setPendingGuestAction(action);
             setGuestGateVisible(true);
@@ -34,7 +39,7 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
         setPendingAction(action);
         setModalVisible(true);
         return false;
-    }, [isGuest, token, isProfileCompleted]);
+    }, [isGuest, token, isProfileCompleted, needsRoleSelection]);
 
     const handleGuestGateConfirm = useCallback(() => {
         setGuestGateVisible(false);
@@ -72,9 +77,11 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
             />
             <ConfirmActionModal
                 visible={guestGateVisible}
-                title="Login or sign up to continue"
-                message={pendingGuestAction ? `Create an account or log in to ${pendingGuestAction}.` : 'Create an account or log in to continue.'}
-                confirmLabel="Login / Sign Up"
+                title={needsRoleSelection ? 'Sign up to continue' : 'Login or sign up to continue'}
+                message={pendingGuestAction
+                    ? `${needsRoleSelection ? 'Choose a profile type to sign up and' : 'Create an account or log in to'} ${pendingGuestAction}.`
+                    : needsRoleSelection ? 'Choose a profile type to finish signing up.' : 'Create an account or log in to continue.'}
+                confirmLabel={needsRoleSelection ? 'Sign Up' : 'Login / Sign Up'}
                 confirmColor="#ED2A91"
                 onConfirm={handleGuestGateConfirm}
                 onDismiss={handleGuestGateDismiss}

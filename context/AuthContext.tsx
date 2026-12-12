@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { logoutSession, refreshToken as apiRefreshToken, resetAccountSuspendedGuard, setAccountSuspendedCallback, setRefreshTokenCallback } from '../services/userService';
+import { logoutSession, refreshToken as apiRefreshToken, resetAccountSuspendedGuard, setAccountSuspendedCallback, setRefreshTokenCallback, switchRole as apiSwitchRole } from '../services/userService';
 
 // Role is deliberately CREATOR|FREELANCER only — it's setActiveRole's type,
 // used for switching between a user's dual Creator/Freelancer profiles
@@ -29,6 +29,12 @@ interface AuthContextType {
     isLoading: boolean;
     /** true once the user has seen onboarding at least once */
     hasOnboarded: boolean;
+    /**
+     * Signed in by phone number (no role chosen before login) but no profile in any role yet.
+     * The app shows the common home; actions ask them to sign up, which leads to Role
+     * Selection and then that role's Complete Profile screens.
+     */
+    needsRoleSelection: boolean;
     login: (args: {
         phone: string;
         token?: string;
@@ -37,7 +43,9 @@ interface AuthContextType {
         id?: string;
         isProfileCompleted?: boolean;
         profiles?: Partial<ProfileMap>;
+        needsRoleSelection?: boolean;
     }) => void;
+    completeSignupRole: (role: 'CREATOR' | 'FREELANCER' | 'BRAND') => Promise<boolean>;
     setProfileCompleted: (v: boolean) => void;
     setProfiles: (next: Partial<ProfileMap>) => void;
     setActiveRole: (role: Role) => void;
@@ -55,6 +63,7 @@ const STORAGE_KEYS = {
     IS_PROFILE_COMPLETED: '@auth_profile_completed',
     PROFILES: '@auth_profiles',
     HAS_ONBOARDED: '@has_onboarded',
+    NEEDS_ROLE_SELECTION: '@needs_role_selection',
 };
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -72,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [isGuest, setIsGuest] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [hasOnboarded, setHasOnboarded] = useState<boolean>(false);
+    const [needsRoleSelection, setNeedsRoleSelection] = useState(false);
 
     // Restore session from AsyncStorage on app start
     useEffect(() => {
@@ -174,6 +184,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 storedProfileDone,
                 storedProfiles,
                 storedOnboarded,
+                storedNeedsRoleSelection,
             ] = await AsyncStorage.multiGet([
                 STORAGE_KEYS.TOKEN,
                 STORAGE_KEYS.REFRESH_TOKEN,
@@ -183,11 +194,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 STORAGE_KEYS.IS_PROFILE_COMPLETED,
                 STORAGE_KEYS.PROFILES,
                 STORAGE_KEYS.HAS_ONBOARDED,
+                STORAGE_KEYS.NEEDS_ROLE_SELECTION,
             ]);
 
             const rToken = storedRefresh[1];
             const hasOnboardedFlag = storedOnboarded[1] === 'true';
             setHasOnboarded(hasOnboardedFlag);
+            setNeedsRoleSelection(storedNeedsRoleSelection[1] === 'true');
 
             if (rToken) {
                 // Try to get a fresh access token using the stored refresh token
@@ -246,10 +259,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             STORAGE_KEYS.USER_ROLE,
             STORAGE_KEYS.IS_PROFILE_COMPLETED,
             STORAGE_KEYS.PROFILES,
+            STORAGE_KEYS.NEEDS_ROLE_SELECTION,
         ]);
     }
 
-    const login: AuthContextType['login'] = async ({ phone, token: tk, refreshToken: rTk, role, id, isProfileCompleted: ipc, profiles: incomingProfiles }) => {
+    const login: AuthContextType['login'] = async ({ phone, token: tk, refreshToken: rTk, role, id, isProfileCompleted: ipc, profiles: incomingProfiles, needsRoleSelection: needsRole }) => {
         resetAccountSuspendedGuard();
         setIsGuest(false);
         setUserPhone(phone);
@@ -258,6 +272,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (role) setUserRole(role);
         if (id) setUserId(id);
         setIsProfileCompleted(Boolean(ipc));
+        setNeedsRoleSelection(Boolean(needsRole));
         const mergedProfiles = { ...EMPTY_PROFILES, ...incomingProfiles };
         if (incomingProfiles) setProfilesState(mergedProfiles);
 
@@ -267,6 +282,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             [STORAGE_KEYS.IS_PROFILE_COMPLETED, String(Boolean(ipc))],
             [STORAGE_KEYS.PROFILES, JSON.stringify(mergedProfiles)],
             [STORAGE_KEYS.HAS_ONBOARDED, 'true'],
+            [STORAGE_KEYS.NEEDS_ROLE_SELECTION, String(Boolean(needsRole))],
         ];
         if (tk) pairs.push([STORAGE_KEYS.TOKEN, tk]);
         if (rTk) pairs.push([STORAGE_KEYS.REFRESH_TOKEN, rTk]);
@@ -275,6 +291,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setHasOnboarded(true);
         await AsyncStorage.multiSet(pairs);
+    };
+
+    const completeSignupRole: AuthContextType['completeSignupRole'] = async (role) => {
+        if (!token) return false;
+        const res = await apiSwitchRole(token, role);
+        const data = res.data;
+        if (!res.success || !data?.tokens?.accessToken) return false;
+        const nextToken = data.tokens.accessToken as string;
+        const nextRefresh = data.tokens.refreshToken as string;
+        const nextProfiles = { ...EMPTY_PROFILES, ...(data.profiles || {}) };
+        setToken(nextToken);
+        setRefreshTokenState(nextRefresh);
+        setUserRole(role);
+        setUserId(data.user?.id || userId);
+        setProfilesState(nextProfiles);
+        setIsProfileCompleted(Boolean(data.isProfileCompleted));
+        setNeedsRoleSelection(false);
+        await AsyncStorage.multiSet([
+            [STORAGE_KEYS.TOKEN, nextToken],
+            [STORAGE_KEYS.REFRESH_TOKEN, nextRefresh],
+            [STORAGE_KEYS.USER_ROLE, role],
+            [STORAGE_KEYS.USER_ID, String(data.user?.id || userId || '')],
+            [STORAGE_KEYS.PROFILES, JSON.stringify(nextProfiles)],
+            [STORAGE_KEYS.IS_PROFILE_COMPLETED, String(Boolean(data.isProfileCompleted))],
+            [STORAGE_KEYS.NEEDS_ROLE_SELECTION, 'false'],
+        ]);
+        return true;
     };
 
     const setProfileCompletedPersist = (v: boolean) => {
@@ -305,6 +348,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserRole(null);
         setIsProfileCompleted(false);
         setProfilesState(EMPTY_PROFILES);
+        setNeedsRoleSelection(false);
     };
 
     const logout = async () => {
@@ -334,6 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserRole(null);
         setIsProfileCompleted(false);
         setProfilesState(EMPTY_PROFILES);
+        setNeedsRoleSelection(false);
         await clearStorage();
     };
 
@@ -355,7 +400,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isGuest,
                 isLoading,
                 hasOnboarded,
+                needsRoleSelection: needsRoleSelection && Boolean(token),
                 login,
+                completeSignupRole,
                 setProfileCompleted: setProfileCompletedPersist,
                 setProfiles,
                 setActiveRole,

@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../../Components/ui/GlassSearchBar';
 import { useAuth } from '../../context/AuthContext';
+import { useProfileGate } from '../../context/ProfileGateContext';
 import { listConversations, openConversationWith, searchProfiles } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
 
@@ -33,7 +34,8 @@ function formatTime(dateStr: string | null | undefined) {
 
 export default function MessagesTab() {
     const router = useRouter();
-    const { token, isGuest, userRole } = useAuth();
+    const { token, isGuest, userRole, needsRoleSelection } = useAuth();
+    const { requireProfile } = useProfileGate();
 
     const [conversations, setConversations] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -85,6 +87,7 @@ export default function MessagesTab() {
     });
 
     const handleOpen = (conv: any) => {
+        if (needsRoleSelection && !requireProfile('open this conversation')) return;
         router.push({ pathname: '/chat/[id]', params: { id: conv.id } } as any);
     };
 
@@ -98,7 +101,7 @@ export default function MessagesTab() {
             <View style={styles.header}>
                 <TouchableOpacity
                     style={styles.headerIconBtn}
-                    onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+                    onPress={() => router.dismissTo('/welcome' as any)}
                 >
                     <Ionicons name="arrow-back" size={20} color="#fff" />
                 </TouchableOpacity>
@@ -138,6 +141,7 @@ export default function MessagesTab() {
                                     style={styles.profileResultItem}
                                     activeOpacity={0.75}
                                     onPress={async () => {
+                                        if (needsRoleSelection && !requireProfile('message this person')) return;
                                         if (!token) { router.push('/role-selection' as any); return; }
                                         setSearch('');
                                         const res = await openConversationWith(token, item.userId);

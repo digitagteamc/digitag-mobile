@@ -2,9 +2,12 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 // Motion: Figma keyframes for Tab/Creator (13125:16380), play arrow (13125:16393/16394), Shine (13125:16396).
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { useAuth } from '../../context/AuthContext';
+import { getFullProfile } from '../../services/userService';
 import { A } from './assets';
 import { EASE, useLoop } from './motion';
 import { FILL, T, type SectionProps } from './primitives';
@@ -166,6 +169,32 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
   const highlightStyle = useAnimatedStyle(() => ({ left: highlightLeft.value }));
   const theme = ROLE_THEMES[activeTab];
 
+  // Logged-in user's photo + name (same source as the old home header). Refetched on focus
+  // so a profile edit shows up when coming back here.
+  const { token } = useAuth();
+  const [userName, setUserName] = useState('');
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) {
+        setUserName('');
+        setUserAvatar(null);
+        return;
+      }
+      let active = true;
+      getFullProfile(token)
+        .then((res: any) => {
+          const p = res?.success ? res.data?.profile : null;
+          if (!active || !p) return;
+          setUserName(p.name || '');
+          setUserAvatar(p.profilePicture || null);
+        })
+        .catch(() => {});
+      return () => { active = false; };
+    }, [token])
+  );
+  const isLoggedIn = Boolean(token);
+
   return (
     <>
       {/* Ambient Glow Clip (pink for Creator, warm orange for Freelancer) */}
@@ -176,21 +205,27 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
       <View style={{ position: 'absolute', left: 20, width: 48, height: 48, top: 56 }}>
         <Image source={A.imgAvatarRing2} resizeMode="stretch" style={FILL} />
       </View>
-      {/* Avatar — guest: generic avatar instead of the signed-in user's photo */}
+      {/* Avatar — signed-in user's photo, or the generic avatar for guests / no photo */}
       <View style={{ position: 'absolute', left: 24, width: 40, height: 40, top: 60 }}>
-        <Image source={require('../../assets/defaultavatar.png')} resizeMode="cover" style={[FILL, { borderRadius: 20 }]} />
+        <Image source={userAvatar ? { uri: userAvatar } : require('../../assets/defaultavatar.png')} resizeMode="cover" style={[FILL, { borderRadius: 20 }]} />
       </View>
       <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 80, color: '#9aa0ae', fontSize: 12, top: 59, width: 1000 }}>
         Good evening
       </T>
-      <T style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: 1000 }}>
-        Welcome to Digitag
+      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 330 : 1000 }}>
+        {isLoggedIn && userName ? userName : 'Welcome to Digitag'}
       </T>
+      {/* Logged in: tapping the avatar / name opens the user's profile */}
+      {isLoggedIn && (
+        <Pressable onPress={() => onAction('Hit/Profile')} style={{ position: 'absolute', left: 20, top: 56, width: 390, height: 48 }} />
+      )}
       {/* Guest: Log in pill replaces the design's coins pill + bell (no account yet) */}
-      <Pressable onPress={() => onAction('Log in')} style={{ position: 'absolute', height: 40, left: 318, borderRadius: 20, top: 60, width: 100, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 6px 16px ${theme.loginShadow}` }}>
-        <ThemeFade theme={theme} render={(t) => <LinearGradient colors={t.loginGradient} locations={[0, 0.71]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />} />
-        <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#ffffff', fontSize: 13 }}>Log in</T>
-      </Pressable>
+      {!isLoggedIn && (
+        <Pressable onPress={() => onAction('Log in')} style={{ position: 'absolute', height: 40, left: 318, borderRadius: 20, top: 60, width: 100, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 6px 16px ${theme.loginShadow}` }}>
+          <ThemeFade theme={theme} render={(t) => <LinearGradient colors={t.loginGradient} locations={[0, 0.71]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />} />
+          <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#ffffff', fontSize: 13 }}>Log in</T>
+        </Pressable>
+      )}
       {/* Search */}
       <Pressable onPress={() => onAction('Search')} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', height: 52, left: 20, borderRadius: 18, top: 118, width: 400 }}>
         <View style={{ position: 'absolute', left: 15, width: 20, height: 20, top: 15 }}>

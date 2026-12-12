@@ -279,7 +279,7 @@ export const verifyFirebaseToken = async (
 };
 
 /** POST /auth/switch-role — change the active role for the current account. */
-export const switchRole = async (token: string, role: 'CREATOR' | 'FREELANCER') => {
+export const switchRole = async (token: string, role: 'CREATOR' | 'FREELANCER' | 'BRAND') => {
     try {
         const body = await request('/auth/switch-role', {
             method: 'POST',

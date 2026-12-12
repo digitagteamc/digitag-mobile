@@ -26,7 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomAlert from '../Components/ui/CustomAlert';
 import GradientButton from '../Components/ui/GradientButton';
 import { useAuth } from '../context/AuthContext';
-import { verifyFirebaseToken, requestOtp, verifyOtp } from '../services/userService';
+import { verifyFirebaseToken, requestOtp, verifyOtp, switchRole } from '../services/userService';
 
 type SignupRole = 'CREATOR' | 'FREELANCER' | 'BRAND';
 
@@ -41,17 +41,34 @@ function friendlyOtpError(error: any): string {
     if (code.includes('session-expired') || code.includes('invalid-verification-id')) return 'Session expired. Please request a new OTP.';
     if (code.includes('too-many-requests')) return 'Too many attempts. Please try again later.';
     if (code.includes('network')) return 'Network error. Please check your connection and try again.';
+    if (!code && /timed out/i.test(error?.message || '')) return error.message;
     return 'Invalid OTP. Please try again.';
 }
 
 // Dev-build test accounts, one per role (OTP 123456; the backend must list them in TEST_PHONE_NUMBERS).
 const DEV_TEST_PHONES: Record<string, string> = { BRAND: '9991112228', CREATOR: '9991112229', FREELANCER: '9991112230' };
 
+// Fictional numbers listed in Firebase Console → Authentication → Phone → "Phone numbers for testing".
+// For these, Firebase's app-verification step (Play Integrity / reCAPTCHA) is skipped, so the
+// fixed code is accepted instantly instead of signInWithPhoneNumber stalling on verification.
+const FIREBASE_TEST_PHONES = new Set(['9444444499']);
+
+// signInWithPhoneNumber / confirm() can hang forever when verification stalls; fail instead of spinning.
+const FIREBASE_TIMEOUT_MS = 30000;
+function withTimeout<T>(p: Promise<T>, message: string): Promise<T> {
+    return Promise.race([
+        p,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(message)), FIREBASE_TIMEOUT_MS)),
+    ]);
+}
+
 export default function LoginScreen() {
     const router = useRouter();
     const params = useLocalSearchParams<{ role?: string; autoTest?: string }>();
     const paramRole = params.role?.toUpperCase();
     const role: SignupRole = paramRole === 'FREELANCER' ? 'FREELANCER' : paramRole === 'BRAND' ? 'BRAND' : 'CREATOR';
+    // Opened from Get Started (no role chosen yet) vs from Role Selection (role chosen before login).
+    const roleChosen = Boolean(paramRole);
 
     const { login } = useAuth();
 
@@ -137,13 +154,56 @@ export default function LoginScreen() {
                 animatedSetStep(1);
                 return true;
             } else {
-                router.replace('/role-selection');
+                router.replace(roleChosen ? '/role-selection' : '/onboarding/splash1?step=4');
                 return true;
             }
         };
         const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
         return () => backHandler.remove();
-    }, [step, screenHeight]);
+    }, [step, screenHeight, roleChosen]);
+
+    /**
+     * After the backend accepts the OTP: save the session and open the home screen.
+     * With no role chosen before login the backend signs in as Creator, so:
+     *  - a returning user with a profile in another role is moved to that role;
+     *  - a user with no profile in any role is marked as still needing Role Selection
+     *    (common home, sign-up pop-up on actions).
+     * With a role chosen first (Role Selection → Login), behaviour is unchanged.
+     */
+    const finishLogin = async (res: Awaited<ReturnType<typeof verifyFirebaseToken>>, cleanPhone: string) => {
+        let session = {
+            token: res.token as string | undefined,
+            refreshToken: res.refreshToken as string | undefined,
+            role: ((res.user?.role as string | undefined) ?? role) as string,
+            id: res.user?.id as string | undefined,
+            isProfileCompleted: Boolean(res.isProfileCompleted),
+            profiles: res.profiles as any,
+        };
+        let needsRoleSelection = false;
+
+        if (!roleChosen && !session.isProfileCompleted) {
+            const available = res.availableRoles ?? [];
+            if (available.length && session.token) {
+                const switched = await switchRole(session.token, available[0]);
+                const d = switched.data;
+                if (switched.success && d?.tokens?.accessToken) {
+                    session = {
+                        token: d.tokens.accessToken,
+                        refreshToken: d.tokens.refreshToken,
+                        role: d.user?.role ?? available[0],
+                        id: d.user?.id ?? session.id,
+                        isProfileCompleted: Boolean(d.isProfileCompleted),
+                        profiles: d.profiles ?? session.profiles,
+                    };
+                }
+            } else if (!available.length) {
+                needsRoleSelection = true;
+            }
+        }
+
+        login({ phone: cleanPhone, ...session, needsRoleSelection });
+        router.replace('/welcome');
+    };
 
     // Listen to Firebase Auth state for automatic SMS verification (Android auto-retrieval)
     useEffect(() => {
@@ -164,21 +224,7 @@ export default function LoginScreen() {
                         return;
                     }
 
-                    const verifiedRole = (res.user?.role as string | undefined) ?? role;
-                    const userIdFromBackend = res.user?.id;
-                    const profileDone = Boolean(res.isProfileCompleted);
-
-                    login({
-                        phone: cleanPhone,
-                        token: res.token,
-                        refreshToken: res.refreshToken,
-                        role: verifiedRole,
-                        id: userIdFromBackend,
-                        isProfileCompleted: profileDone,
-                        profiles: res.profiles as any,
-                    });
-
-                    router.replace('/welcome');
+                    await finishLogin(res, cleanPhone);
                 } catch (error: any) {
                     setOtpError(friendlyOtpError(error));
                 } finally {
@@ -189,6 +235,7 @@ export default function LoginScreen() {
         });
 
         return () => unsubscribe();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [step, phoneNumber, role]);
 
     // ── Validation ──
@@ -221,7 +268,11 @@ export default function LoginScreen() {
             const cleanPhone = phoneNumber.replace(/\s+/g, '');
             console.log("=== START OTP ===");
             console.log("PHONE:", cleanPhone);
-            const confirmation = await auth().signInWithPhoneNumber(`+91${cleanPhone}`);
+            auth().settings.appVerificationDisabledForTesting = FIREBASE_TEST_PHONES.has(cleanPhone);
+            const confirmation = await withTimeout(
+                auth().signInWithPhoneNumber(`+91${cleanPhone}`),
+                'Sending OTP timed out. Please check your connection and try again.',
+            );
             console.log("CONFIRMATION:", confirmation);
             setConfirm(confirmation);
             setCountdown(60);
@@ -316,7 +367,7 @@ export default function LoginScreen() {
                     setOtpError('Session expired. Request OTP again.');
                     return;
                 }
-                await confirm.confirm(otp);
+                await withTimeout(confirm.confirm(otp), 'Verification timed out. Please try again.');
                 currentUser = auth().currentUser;
             }
 
@@ -330,21 +381,7 @@ export default function LoginScreen() {
                 return;
             }
 
-            const verifiedRole = (res.user?.role as string | undefined) ?? role;
-            const userIdFromBackend = res.user?.id;
-            const profileDone = Boolean(res.isProfileCompleted);
-
-            login({
-                phone: cleanPhone,
-                token: res.token,
-                refreshToken: res.refreshToken,
-                role: verifiedRole,
-                id: userIdFromBackend,
-                isProfileCompleted: profileDone,
-                profiles: res.profiles as any,
-            });
-
-            router.replace('/welcome');
+            await finishLogin(res, cleanPhone);
         } catch (error: any) {
             setOtpError(friendlyOtpError(error));
         } finally {

@@ -1470,7 +1470,7 @@ export default function ExploreTab() {
         <View style={s.headerTopRow}>
           <View style={s.headerTitleRow}>
             <TouchableOpacity
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+              onPress={() => router.dismissTo('/welcome' as any)}
               style={s.headerBackBtn}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >

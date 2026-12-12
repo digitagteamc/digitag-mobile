@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { Easing, SharedValue, useSharedValue, withRepeat } from 'react-native-reanimated';
+import { useIsFocused } from '@react-navigation/native';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { cancelAnimation, Easing, SharedValue, useAnimatedReaction, useSharedValue, withRepeat } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 /**
  * Easing curves used by the Figma prototype (Figma motion export names in comments).
@@ -24,14 +26,45 @@ export const EASE = {
 };
 
 /**
- * Shared value that runs `cycle` (one pass of an animation) forever, starting on mount.
+ * Whether the enclosing SectionClock's section is on (or near) screen. Set by SectionClock in
+ * keyframes.tsx; outside one (e.g. the nav bar) there is no provider and the section counts as visible.
+ */
+export const SectionVisibleContext = createContext<SharedValue<boolean> | null>(null);
+
+/**
+ * True while this screen is focused and the enclosing section is on screen. Changes only when
+ * the section crosses the screen edge, so it costs nothing per frame on the JS side.
+ */
+export function useSectionActive(): boolean {
+    const focused = useIsFocused();
+    const sectionVisible = useContext(SectionVisibleContext);
+    const [visible, setVisible] = useState(true);
+    useAnimatedReaction(
+        () => (sectionVisible ? sectionVisible.value : true),
+        (v, prev) => {
+            if (v !== prev) scheduleOnRN(setVisible, v);
+        },
+        [sectionVisible],
+    );
+    return focused && visible;
+}
+
+/**
+ * Shared value that runs `cycle` (one pass of an animation) forever while the screen is
+ * focused and its section is on screen; it stops (and resets) otherwise.
  */
 export function useLoop(initial: number, cycle: () => number): SharedValue<number> {
     const v = useSharedValue(initial);
+    const active = useSectionActive();
     useEffect(() => {
+        if (!active) return;
         v.value = withRepeat(cycle(), -1, false);
+        return () => {
+            cancelAnimation(v);
+            v.value = initial;
+        };
         // cycle is a fixed recipe per call site
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [active]);
     return v;
 }
