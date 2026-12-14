@@ -8,7 +8,6 @@ import {
     KeyboardAvoidingView,
     Modal,
     Platform,
-    SafeAreaView,
     ScrollView,
     StatusBar,
     Text,
@@ -17,6 +16,7 @@ import {
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ProfileTypeDropdown from '../Components/ui/ProfileTypeDropdown';
 import { useAuth } from '../context/AuthContext';
 import { createBrandProfile, getMyBrandProfile, updateBrandProfile } from '../services/userService';
@@ -163,7 +163,7 @@ export default function BrandsCompleteProfile() {
     const languageChoice = secondaryLanguage || primaryLanguage;
 
     return (
-        <SafeAreaView className="flex-1 bg-[#060606]">
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#060606' }}>
             <StatusBar barStyle="light-content" backgroundColor="#060606" />
 
             {/* Header */}
@@ -183,7 +183,7 @@ export default function BrandsCompleteProfile() {
 
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                className="flex-1"
+                style={{ flex: 1 }}
             >
                 <ScrollView
                     contentContainerClassName="px-4 pb-10 gap-4"
