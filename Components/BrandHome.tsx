@@ -1093,6 +1093,7 @@ export default function BrandHome() {
                                             onPress={() => router.push({
                                                 pathname: '/celebrity-profile',
                                                 params: {
+                                                    id: c.id,
                                                     name: c.name,
                                                     role: c.role,
                                                     followerCount: String(c.followerCount ?? 0),

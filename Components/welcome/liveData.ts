@@ -274,6 +274,7 @@ export function celebrityRoute(c: Celebrity & Record<string, any>) {
     return {
         pathname: '/celebrity-profile',
         params: {
+            id: c.id,
             name: c.name,
             role: c.role ?? '',
             followerCount: String(c.followerCount ?? 0),

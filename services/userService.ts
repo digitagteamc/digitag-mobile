@@ -669,6 +669,68 @@ export const getCelebrities = async (token: string) => {
     }
 };
 
+export type CelebrityRequestStatus = 'PENDING' | 'CONTACTED' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+export interface CelebrityRequest {
+    id: string;
+    kind: 'COLLAB' | 'MESSAGE';
+    status: CelebrityRequestStatus;
+    message: string;
+    campaignName: string | null;
+    budget: number | null;
+    adminNote: string | null;
+    createdAt: string;
+    celebrity: { id: string; name: string; photoUrl: string | null };
+}
+
+/** GET /celebrities/:id/follow — { isFollowing, followers } (followers = app users) */
+export const getCelebrityFollow = async (token: string, celebrityId: string) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/follow`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as { isFollowing: boolean; followers: number } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST / DELETE /celebrities/:id/follow */
+export const setCelebrityFollow = async (token: string, celebrityId: string, follow: boolean) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/follow`, { method: follow ? 'POST' : 'DELETE', headers: authHeaders(token) });
+        return { success: true, data: body?.data as { isFollowing: boolean; followers: number } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST /celebrities/:id/requests — handled by the Digitag team */
+export const sendCelebrityRequest = async (
+    token: string,
+    celebrityId: string,
+    data: { kind: 'COLLAB' | 'MESSAGE'; message: string; campaignName?: string; budget?: number | null },
+) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/requests`, {
+            method: 'POST',
+            headers: authHeaders(token),
+            body: JSON.stringify(data),
+        });
+        return { success: true, data: body?.data as CelebrityRequest };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /celebrities/requests/mine (optionally for one celebrity) */
+export const getMyCelebrityRequests = async (token: string, celebrityId?: string) => {
+    try {
+        const q = celebrityId ? `?celebrityId=${celebrityId}` : '';
+        const body = await request(`/celebrities/requests/mine${q}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as CelebrityRequest[] };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
 /** POST /brand-requirements — a Brand's "Who are you looking for?" post */
 export const createBrandRequirement = async (data: {
     targetType?: 'CREATORS' | 'AGENCIES';
