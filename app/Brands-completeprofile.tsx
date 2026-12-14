@@ -17,6 +17,7 @@ import {
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import ProfileTypeDropdown from '../Components/ui/ProfileTypeDropdown';
 import { useAuth } from '../context/AuthContext';
 import { createBrandProfile, getMyBrandProfile, updateBrandProfile } from '../services/userService';
 
@@ -189,6 +190,9 @@ export default function BrandsCompleteProfile() {
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
                 >
+                    {/* Profile type (replaces the separate role-selection screen) */}
+                    <ProfileTypeDropdown current="BRAND" />
+
                     {/* First Name * */}
                     <View className="gap-2">
                         <Text className="text-white text-sm">

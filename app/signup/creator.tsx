@@ -26,6 +26,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import EmailVerifyModal from '../../Components/EmailVerifyModal';
+import ProfileTypeDropdown from '../../Components/ui/ProfileTypeDropdown';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationSuggestions } from '../../hooks/useLocationSuggestions';
 import { prepareImageForUpload } from '../../services/imageResize';
@@ -1506,6 +1507,9 @@ export default function CreatorSignup() {
                             </Text>
                         </View>
                     </View>
+
+                    {/* Profile type (replaces the separate role-selection screen) */}
+                    {step === 1 && mode === 'create' && <ProfileTypeDropdown current="CREATOR" />}
 
                     {step === 1 ? (
                         <>

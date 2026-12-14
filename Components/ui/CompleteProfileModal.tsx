@@ -88,13 +88,13 @@ export default function CompleteProfileModal({ visible, role, action, onComplete
                                 end={{ x: 1, y: 0 }}
                                 style={styles.primaryBtn}
                             >
-                                <Text style={styles.primaryBtnText}>Next</Text>
+                                <Text style={styles.primaryBtnText}>Complete Profile</Text>
                             </LinearGradient>
                         </TouchableOpacity>
 
                         <TouchableOpacity style={styles.laterBtn} onPress={onDismiss} activeOpacity={0.7}>
                             <BlurView intensity={10} tint="light" style={styles.laterBtnInner}>
-                                <Text style={styles.laterBtnText}>Later</Text>
+                                <Text style={styles.laterBtnText}>Cancel</Text>
                             </BlurView>
                         </TouchableOpacity>
                     </View>

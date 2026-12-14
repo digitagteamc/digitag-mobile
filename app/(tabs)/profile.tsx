@@ -105,7 +105,7 @@ const PROFILE_REQUIRED_ITEMS = new Set(['my_profile', 'saved', 'my_posts', 'my_c
 export default function ProfileScreen() {
   const router = useRouter();
   const { token, isGuest, userPhone, userRole, userId, logout, setProfiles, isProfileCompleted, needsRoleSelection } = useAuth();
-  const { requireProfile } = useProfileGate();
+  const { requireProfile, openCompleteProfile } = useProfileGate();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
   const insets = useSafeAreaInsets();
 
@@ -897,12 +897,8 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               onPress={() => {
-                // Signed in by number, no role yet: pick a role first, then that role's profile screens.
-                if (needsRoleSelection) {
-                  router.push('/role-selection' as any);
-                  return;
-                }
-                router.push((userRole?.toUpperCase() === 'BRAND' ? '/Brands-completeprofile' : userRole?.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+                // Straight to the form; the profile type is picked in its dropdown.
+                openCompleteProfile();
               }}
               activeOpacity={0.85}
               style={{ width: '100%', borderRadius: 99, shadowColor: theme.primary, shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
