@@ -66,6 +66,11 @@ export default function TabsLayout() {
                     case 'Hit/Messages': navigateTab(props, 'messages'); return;
                     case 'Hit/Profile': navigateTab(props, 'profile'); return;
                     case 'Post FAB':
+                        if (isBrand) {
+                            if (!requireProfile('create a campaign')) return;
+                            router.push('/Brand-Create-Campaign' as any);
+                            return;
+                        }
                         if (!requireProfile('create a post')) return;
                         router.push('/create-post' as any);
                         return;

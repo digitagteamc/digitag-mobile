@@ -25,11 +25,6 @@ const BRAND_PRIMARY = '#4F46E5';
 
 const YT_FILTER_CHIPS = ['All', 'Podcast', 'Tech', 'Education', 'Others'];
 
-const DUMMY_YOUTUBE_CHANNELS = [
-    { id: 'yt-1', name: 'Suman Tv', subscriberCount: 4200000, category: 'News', logoUrl: null },
-    { id: 'yt-2', name: 'TV 9', subscriberCount: 2200000, category: 'News', logoUrl: null },
-    { id: 'yt-3', name: 'Aha', subscriberCount: 6200000, category: 'Entertainment', logoUrl: null },
-];
 
 function formatCount(n?: number | null) {
     if (!n) return '0';
@@ -69,7 +64,7 @@ export default function YoutubeChannelsScreen() {
     const router = useRouter();
     const { token } = useAuth();
 
-    const [channels, setChannels] = useState<any[]>(DUMMY_YOUTUBE_CHANNELS);
+    const [channels, setChannels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [query, setQuery] = useState('');
@@ -77,11 +72,7 @@ export default function YoutubeChannelsScreen() {
     const load = useCallback(async () => {
         if (!token) { setLoading(false); return; }
         const res = await getYoutubeChannels(token);
-        if (res.success && res.data && res.data.length > 0) {
-            setChannels(res.data);
-        } else {
-            setChannels(DUMMY_YOUTUBE_CHANNELS);
-        }
+        if (res.success) setChannels(res.data || []);
         setLoading(false);
     }, [token]);
 

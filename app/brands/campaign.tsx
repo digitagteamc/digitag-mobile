@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
     FlatList,
     Image,
     ListRenderItemInfo,
@@ -27,7 +28,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BrandBottomNav from '../../Components/ui/BrandBottomNav';
 import { useAuth } from '../../context/AuthContext';
-import { getMyBrandRequirements } from '../../services/userService';
+import { deletePost, getMyBrandRequirements, updatePostStatus } from '../../services/userService';
 import { fonts, palette } from '../../theme/colors';
 
 const BLUE = '#1A8CFF';
@@ -57,28 +58,30 @@ interface Campaign {
     pitchCount?: number;
 }
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+const DEFAULT_AVATAR = require('../../assets/defaultavatar.png');
 
 function formatCampaign(raw: any): Campaign {
+    const min = raw.creatorCountMin;
+    const max = raw.creatorCountMax;
+    const who = [raw.genderPreference && !/^any$/i.test(raw.genderPreference) ? raw.genderPreference : null, raw.targetType === 'AGENCIES' ? 'Agencies' : 'Creators']
+        .filter(Boolean).join(' ');
+    const count = min && max && min !== max ? `${min} - ${max}` : (max ?? min ?? null);
     return {
-        id: raw.id ?? String(Math.random()),
-        receiverId: raw.receiverId ?? raw.brandUser?.id ?? raw.brandId ?? raw.userId ?? raw.id,
-        brandName: raw.brandUser?.brandProfile?.name ?? raw.brandName ?? raw.brand?.name ?? raw.user?.name ?? 'Rohit',
-        brandAvatar: raw.brandUser?.brandProfile?.profilePicture ?? raw.brandAvatar ?? raw.brand?.avatar ?? raw.user?.avatar ?? undefined,
-        jobTitle: raw.title ?? raw.jobTitle ?? raw.brand?.jobTitle ?? 'Junior Influencer Executive Manager',
+        id: raw.id,
+        receiverId: raw.brandUser?.id ?? raw.brandUserId,
+        brandName: raw.brandUser?.brandProfile?.name ?? 'Your brand',
+        brandAvatar: raw.brandUser?.brandProfile?.profilePicture ?? undefined,
+        jobTitle: raw.title ?? undefined,
         status: raw.status ?? 'ACTIVE',
-        viewCount: raw.viewCount ?? 56,
-        category: raw.category ?? 'Beauty, lifestyle & living',
+        viewCount: raw.viewCount ?? 0,
+        category: raw.category ?? undefined,
         targetType: raw.targetType ?? 'CREATORS',
-        brandCollabWith: raw.freelancersCanSee || raw.visibility === 'PUBLIC'
+        brandCollabWith: raw.freelancersCanSee
             ? 'Visible to creators & freelancers'
-            : 'Visible Only to creators',
-        noOfCreators:
-            raw.creatorCountMin && raw.creatorCountMax
-                ? `${raw.creatorCountMin} - ${raw.creatorCountMax} ${raw.genderPreference ?? 'Female'} Creators`
-                : '15 - 25 Female Creators',
-        deliverables: raw.deliverables ?? '1 Non Collab reel + Story',
-        message: raw.message ?? "we have an exciting collaboration opportunity with L'Oreal paris for the launch of the collagen lifter...",
+            : 'Visible only to creators',
+        noOfCreators: count != null ? `${count} ${who}` : undefined,
+        deliverables: raw.deliverables ?? undefined,
+        message: raw.message ?? undefined,
         pitchCount: raw.pitchCount ?? 0,
     };
 }
@@ -178,15 +181,20 @@ const gcStyles = StyleSheet.create({
 });
 
 /* ── Campaign Card ── */
-function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewResponses: (id: string) => void }) {
-    const isActive = (item.status ?? 'ACTIVE') !== 'CLOSED';
+function CampaignCard({ item, onViewResponses, onManage }: {
+    item: Campaign;
+    onViewResponses: (id: string) => void;
+    onManage: (item: Campaign, action: 'close' | 'reopen' | 'complete' | 'delete') => void;
+}) {
+    const isActive = (item.status ?? 'ACTIVE') === 'ACTIVE';
+    const statusLabel = isActive ? 'Actively Reviewing' : item.status === 'COMPLETED' ? 'Completed' : 'Closed';
 
     return (
         <View style={cardStyles.card}>
             {/* ── Top row: avatar + name + views ── */}
             <View style={cardStyles.topRow}>
                 <Image
-                    source={{ uri: item.brandAvatar ?? DEFAULT_AVATAR }}
+                    source={item.brandAvatar ? { uri: item.brandAvatar } : DEFAULT_AVATAR}
                     style={cardStyles.avatar}
                 />
                 <View style={cardStyles.brandInfo}>
@@ -196,7 +204,7 @@ function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewRespons
                     </View>
                     <View style={cardStyles.jobRow}>
                         <Ionicons name="briefcase-outline" size={12} color="#A1A2A4" />
-                        <Text style={cardStyles.jobTitle} numberOfLines={1}>{item.jobTitle}</Text>
+                        <Text style={cardStyles.jobTitle} numberOfLines={1}>{item.jobTitle || 'Untitled campaign'}</Text>
                     </View>
                 </View>
                 <View style={cardStyles.viewsCol}>
@@ -210,7 +218,7 @@ function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewRespons
                 <View style={[cardStyles.statusBadge, !isActive && cardStyles.statusBadgeClosed]}>
                     <Ionicons name="headset-outline" size={13} color={isActive ? '#00A401' : palette.textMuted} />
                     <Text style={[cardStyles.statusText, !isActive && cardStyles.statusTextClosed]}>
-                        {isActive ? 'Actively Reviewing' : 'Closed'}
+                        {statusLabel}
                     </Text>
                 </View>
             </View>
@@ -220,19 +228,19 @@ function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewRespons
                 <Text style={cardStyles.lookingLabel}>Looking for</Text>
                 <View style={cardStyles.categoryPill}>
                     <Ionicons name="shapes-outline" size={16} color="#FFFFFF" />
-                    <Text style={cardStyles.categoryText}>{item.category}</Text>
+                    <Text style={cardStyles.categoryText}>{item.category || 'Any category'}</Text>
                 </View>
             </View>
 
             {/* ── 2×2 Info grid ── */}
             <View style={cardStyles.grid}>
                 <View style={[cardStyles.gridRow, cardStyles.gridRowDivider]}>
-                    <GridCell title="Brand Collab with" value={item.brandCollabWith ?? 'Visible Only to creators'} />
-                    <GridCell title="Category" value={item.category ?? 'Beauty, lifestyle & living'} last />
+                    <GridCell title="Brand Collab with" value={item.brandCollabWith ?? '—'} />
+                    <GridCell title="Category" value={item.category ?? 'Any'} last />
                 </View>
                 <View style={cardStyles.gridRow}>
-                    <GridCell title="No.of Creators" value={item.noOfCreators ?? '15 - 25 Female Creators'} />
-                    <GridCell title="Deliverables" value={item.deliverables ?? '1 Non Collab reel + Story'} last />
+                    <GridCell title="No.of Creators" value={item.noOfCreators ?? 'Not set'} />
+                    <GridCell title="Deliverables" value={item.deliverables ?? 'Not set'} last />
                 </View>
             </View>
 
@@ -245,6 +253,31 @@ function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewRespons
                     </Text>
                 </View>
             )}
+
+            {/* ── Manage ── */}
+            <View style={cardStyles.manageRow}>
+                {isActive ? (
+                    <>
+                        <TouchableOpacity style={cardStyles.manageBtn} activeOpacity={0.8} onPress={() => onManage(item, 'complete')}>
+                            <Ionicons name="checkmark-done-outline" size={15} color="#FFFFFF" />
+                            <Text style={cardStyles.manageText}>Mark done</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={cardStyles.manageBtn} activeOpacity={0.8} onPress={() => onManage(item, 'close')}>
+                            <Ionicons name="pause-circle-outline" size={15} color="#FFFFFF" />
+                            <Text style={cardStyles.manageText}>Close</Text>
+                        </TouchableOpacity>
+                    </>
+                ) : (
+                    <TouchableOpacity style={cardStyles.manageBtn} activeOpacity={0.8} onPress={() => onManage(item, 'reopen')}>
+                        <Ionicons name="play-circle-outline" size={15} color="#FFFFFF" />
+                        <Text style={cardStyles.manageText}>Reopen</Text>
+                    </TouchableOpacity>
+                )}
+                <TouchableOpacity style={[cardStyles.manageBtn, cardStyles.manageDanger]} activeOpacity={0.8} onPress={() => onManage(item, 'delete')}>
+                    <Ionicons name="trash-outline" size={15} color="#FF5A5A" />
+                    <Text style={[cardStyles.manageText, { color: '#FF5A5A' }]}>Delete</Text>
+                </TouchableOpacity>
+            </View>
 
             {/* ── CTA ── */}
             <TouchableOpacity
@@ -268,6 +301,32 @@ function CampaignCard({ item, onViewResponses }: { item: Campaign; onViewRespons
 }
 
 const cardStyles = StyleSheet.create({
+    manageRow: {
+        flexDirection: 'row',
+        gap: 8,
+        marginTop: 14,
+    },
+    manageBtn: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: GRID_CELL_BG,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.08)',
+    },
+    manageDanger: {
+        borderColor: 'rgba(255,90,90,0.35)',
+        backgroundColor: 'rgba(255,90,90,0.08)',
+    },
+    manageText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontFamily: fonts.medium,
+    },
     card: {
         backgroundColor: CARD_BG,
         borderRadius: 16,
@@ -499,12 +558,7 @@ export default function CampaignScreen() {
 
     const load = useCallback(async (silent = false) => {
         if (!token) {
-            // Provide fallback dummy data if unauthenticated/offline for preview
-            setCampaigns([
-                formatCampaign({ id: 'dummy-1', targetType: 'CREATORS' }),
-                formatCampaign({ id: 'dummy-2', targetType: 'CREATORS' }),
-                formatCampaign({ id: 'dummy-3', targetType: 'CREATORS' }),
-            ]);
+            setCampaigns([]);
             setLoading(false);
             return;
         }
@@ -535,9 +589,33 @@ export default function CampaignScreen() {
         router.push({ pathname: '/requirement-responses', params: { requirementId: id } } as any);
     }, [router]);
 
+    const handleManage = useCallback((item: Campaign, action: 'close' | 'reopen' | 'complete' | 'delete') => {
+        if (!token) return;
+        const run = async () => {
+            const res = action === 'delete'
+                ? await deletePost(item.id, token)
+                : await updatePostStatus(token, item.id, action === 'reopen' ? 'OPEN' : action === 'complete' ? 'COMPLETED' : 'CLOSED');
+            if (!res.success) {
+                Alert.alert('Could not update campaign', res.error || 'Please try again.');
+                return;
+            }
+            load(true);
+        };
+        const copy = {
+            close: ['Close this campaign?', 'Creators will stop seeing it and can no longer respond. You can reopen it later.', 'Close'],
+            complete: ['Mark campaign as done?', 'It moves to your past campaigns and stops taking new responses.', 'Mark done'],
+            delete: ['Delete this campaign?', 'It will be removed for everyone. Responses you already accepted stay in your chats.', 'Delete'],
+            reopen: ['Reopen this campaign?', 'Creators will be able to see it and respond again.', 'Reopen'],
+        }[action];
+        Alert.alert(copy[0], copy[1], [
+            { text: 'Cancel', style: 'cancel' },
+            { text: copy[2], style: action === 'delete' ? 'destructive' : 'default', onPress: run },
+        ]);
+    }, [token, load]);
+
     const renderItem = useCallback(({ item }: ListRenderItemInfo<Campaign>) => (
-        <CampaignCard item={item} onViewResponses={handleViewResponses} />
-    ), [handleViewResponses]);
+        <CampaignCard item={item} onViewResponses={handleViewResponses} onManage={handleManage} />
+    ), [handleViewResponses, handleManage]);
 
     const handleTabPress = useCallback((key: string) => {
         if (key === 'campaign') return;

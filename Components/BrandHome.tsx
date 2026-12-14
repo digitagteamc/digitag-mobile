@@ -26,6 +26,7 @@ import {
     getCelebrities,
     getFollowSuggestions,
     getMyBrandProfile,
+    getTopUsers,
     getYoutubeChannels,
     listChannels,
 } from '../services/userService';
@@ -349,53 +350,8 @@ function PaginationDots({ total, active }: { total: number; active: number }) {
     );
 }
 
-const DUMMY_YOUTUBE_CHANNELS = [
-    { id: 'yt-1', name: 'Suman Tv', subscriberCount: 4200000, category: 'News', logoUrl: null },
-    { id: 'yt-2', name: 'TV 9', subscriberCount: 2200000, category: 'News', logoUrl: null },
-    { id: 'yt-3', name: 'Aha', subscriberCount: 6200000, category: 'Entertainment', logoUrl: null },
-    { id: 'yt-4', name: 'IDream', subscriberCount: 4240000, category: 'Entertainment', logoUrl: null },
-    { id: 'yt-5', name: 'NTV', subscriberCount: 6200000, category: 'News', logoUrl: null },
-];
-
-const DUMMY_TOP_CREATORS = [
-    { id: 'c-1', name: 'Priya Sharma', categoryNames: ['Fashion', 'Beauty'], profilePicture: null },
-    { id: 'c-2', name: 'FreshBrew Co.', categoryNames: ['Entertainment'], profilePicture: null },
-    { id: 'c-3', name: 'Aadhya Sharma', categoryNames: ['Beauty'], profilePicture: null },
-    { id: 'c-4', name: 'Keshav Reddy', categoryNames: ['News'], profilePicture: null },
-    { id: 'c-5', name: 'Rohit Nair', categoryNames: ['Podcast'], profilePicture: null },
-    { id: 'c-6', name: 'Rudrakshika', categoryNames: ['Beauty'], profilePicture: null },
-];
-
-const DUMMY_STAR_CREATORS = [
-    {
-        id: 'sc-1',
-        name: 'Elina Best',
-        category: 'Entertainment',
-        ringColor: '#B4F000',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-    },
-    {
-        id: 'sc-2',
-        name: 'Wilder Conley',
-        category: 'Beauty',
-        ringColor: '#00A3FF',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-    },
-    {
-        id: 'sc-3',
-        name: 'Meghan Vance',
-        category: 'News',
-        ringColor: '#FF5500',
-        avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
-    },
-    {
-        id: 'sc-4',
-        name: 'Alex Rivera',
-        category: 'Gaming',
-        ringColor: '#A855F7',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
-    },
-];
+// Star creator ring colours, cycled across the real featured creators.
+const STAR_RINGS = ['#B4F000', '#FF5FA2', '#1A8CFF', '#F5C344', '#00E5C3'];
 
 // Same Digitag contact points the Creator/Freelancer home's "Bharat First"
 // footer already links to (app/(tabs)/index.tsx), so both roles reach the
@@ -679,13 +635,13 @@ export default function BrandHome() {
     const [brandName, setBrandName] = useState('');
     const [brandAvatar, setBrandAvatar] = useState<string | null>(null);
 
-    const [channels, setChannels] = useState<any[]>(DUMMY_YOUTUBE_CHANNELS);
+    const [channels, setChannels] = useState<any[]>([]);
     const [channelFilter, setChannelFilter] = useState('All');
     // TV channels (admin-managed MediaChannel rows of type TV) — real data only.
     const [tvChannels, setTvChannels] = useState<any[]>([]);
-    const [topCreators, setTopCreators] = useState<any[]>(DUMMY_TOP_CREATORS);
+    const [topCreators, setTopCreators] = useState<any[]>([]);
     const [celebrities, setCelebrities] = useState<any[]>([]);
-    const [starCreators, setStarCreators] = useState<any[]>(DUMMY_STAR_CREATORS);
+    const [starCreators, setStarCreators] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     // Top Creators carousel page tracking — dots reflect actual horizontal
@@ -718,28 +674,30 @@ export default function BrandHome() {
 
     const load = useCallback(async () => {
         if (!token) { setLoading(false); return; }
-        const [profileRes, channelsRes, creatorsRes, celebsRes, tvRes] = await Promise.all([
+        const [profileRes, channelsRes, creatorsRes, celebsRes, tvRes, starsRes] = await Promise.all([
             getMyBrandProfile(token),
             getYoutubeChannels(token),
             getFollowSuggestions(token, { limit: 12, role: 'CREATOR' }),
             getCelebrities(token),
             listChannels(token, { type: 'TV', limit: 10 }),
+            getTopUsers(token, { role: 'CREATOR', featured: true, limit: 8 }),
         ]);
+        if (starsRes.success) {
+            setStarCreators(starsRes.data.map((u: any, i: number) => ({
+                id: u.id,
+                name: u.name || 'Creator',
+                category: u.categoryNames?.[0] || 'Creator',
+                ringColor: STAR_RINGS[i % STAR_RINGS.length],
+                avatar: u.profilePicture || null,
+            })));
+        }
         if (tvRes.success) setTvChannels(tvRes.data || []);
         if (profileRes.success && profileRes.data) {
             setBrandName(profileRes.data.name || '');
             setBrandAvatar(profileRes.data.profilePicture || null);
         }
-        if (channelsRes.success && channelsRes.data && channelsRes.data.length > 0) {
-            setChannels(channelsRes.data);
-        } else {
-            setChannels(DUMMY_YOUTUBE_CHANNELS);
-        }
-        if (creatorsRes.success && creatorsRes.data && creatorsRes.data.length > 0) {
-            setTopCreators(creatorsRes.data);
-        } else {
-            setTopCreators(DUMMY_TOP_CREATORS);
-        }
+        if (channelsRes.success) setChannels(channelsRes.data || []);
+        if (creatorsRes.success) setTopCreators(creatorsRes.data || []);
         if (celebsRes.success) setCelebrities(celebsRes.data || []);
         setLoading(false);
     }, [token]);

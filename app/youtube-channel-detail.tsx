@@ -80,18 +80,18 @@ export default function YoutubeChannelDetailScreen() {
     }, [token, params.channelId]);
 
     const isTv = channel?.type === 'TV';
-    const channelName = channel?.name || params.name || 'TechTalks';
-    const channelCategory = channel?.category || params.category || 'Tech';
-    const rawSubs = channel ? String(channel.subscriberCount ?? 0) : params.subscriberCount || '4.2M';
+    const channelName = channel?.name || params.name || 'Channel';
+    const channelCategory = channel?.category || params.category || '';
+    const rawSubs = channel ? String(channel.subscriberCount ?? 0) : params.subscriberCount || '—';
     const formattedSubs = isNaN(Number(rawSubs)) ? rawSubs : formatNumber(Number(rawSubs));
     const channelHandle = channel
         ? [isTv ? 'TV channel' : channel.type === 'YOUTUBE' ? 'YouTube channel' : 'Media channel', channel.isVerified ? 'Verified' : null, channel.category].filter(Boolean).join(' · ')
-        : params.handle || `@${channelName.toLowerCase().replace(/\s+/g, '')}_official`;
-    const videoCount = channel ? String(channel.adTypes?.length ?? 0) : params.videoCount || '1.8K';
-    const viewCount = channel ? formatPrice(channel.startingPrice) || '—' : params.viewCount || '320M';
-    const description = channel?.description || params.description || `We cover the latest in tech, gadgets, AI & software. From in-depth reviews to beginner tutorials, ${channelName} is your go-to tech hub.`;
-    const location = channel ? channel.region || 'India' : params.location || 'Mumbai, India';
-    const joinedDate = channel ? (channel.languages?.length ? channel.languages.join(', ') : 'All languages') : params.joinedDate || 'Joined Jan 2018';
+        : params.handle || '';
+    const videoCount = channel ? String(channel.adTypes?.length ?? 0) : params.videoCount || '—';
+    const viewCount = channel ? formatPrice(channel.startingPrice) || '—' : params.viewCount || '—';
+    const description = channel?.description || params.description || '';
+    const location = channel ? channel.region || 'India' : params.location || '';
+    const joinedDate = channel ? (channel.languages?.length ? channel.languages.join(', ') : 'All languages') : params.joinedDate || '';
     const logoUrl = channel?.logoUrl || params.logoUrl || null;
 
     const pastCollabs: any[] = channel?.pastCollaborations || [];

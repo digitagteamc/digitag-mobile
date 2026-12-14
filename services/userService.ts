@@ -761,10 +761,53 @@ export const createBrandRequirement = async (data: {
 /** GET /brand-requirements/mine */
 export const getMyBrandRequirements = async (token: string) => {
     try {
-        const body = await request('/brand-requirements/mine', { method: 'GET', headers: authHeaders(token) });
+        const body = await request('/brand-requirements/mine?limit=100', { method: 'GET', headers: authHeaders(token) });
         return { success: true, data: body?.data ?? [] };
     } catch (error: any) {
         return { success: false, error: error.message };
+    }
+};
+
+export type BrandAnalytics = {
+    window: number;
+    campaigns: { total: number; active: number; completed: number; closed: number };
+    campaignViews: number;
+    responses: {
+        total: number;
+        byStatus: Record<string, number>;
+        accepted: number;
+        responseRate: number;
+        acceptRate: number;
+        inWindow: number;
+        previousWindow: number;
+        byRole: Record<string, number>;
+    };
+    creatorsPartnered: number;
+    followers: { total: number; newInWindow: number };
+    profileViews: { total: number; inWindow: number };
+    adRequests: Record<string, number>;
+    celebrityRequests: Record<string, number>;
+    daily: { responses: { date: string; count: number }[]; profileViews: { date: string; count: number }[] };
+    topCampaigns: { id: string; title: string | null; status: string; viewCount: number; responses: number; createdAt: string }[];
+};
+
+/** GET /brands/analytics — the brand's real campaign / response / reach numbers. */
+export const getBrandAnalytics = async (token: string, days: 7 | 30 = 7) => {
+    try {
+        const body = await request(`/brands/analytics?days=${days}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as BrandAnalytics };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /follows/:userId/similar — same-role profiles sharing a category. */
+export const getSimilarProfiles = async (token: string, userId: string, limit = 6) => {
+    try {
+        const body = await request(`/follows/${userId}/similar?limit=${limit}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as any[] };
     }
 };
 
