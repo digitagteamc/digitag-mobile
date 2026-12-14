@@ -92,6 +92,7 @@ interface ProfileData {
 
 export const MENU_ITEMS = [
   { id: 'my_profile', icon: 'person-outline' as const, label: 'My Profile', imgSrc: require('../../assets/myprofile-icon.png') },
+  { id: 'switch_profile', icon: 'swap-horizontal-outline' as const, label: 'Switch / Add Profile', imgSrc: null },
   { id: 'profile_views', icon: 'eye-outline' as const, label: 'Who Viewed My Profile', imgSrc: null },
   { id: 'saved', icon: 'heart-outline' as const, label: 'Saved Posts', imgSrc: require('../../assets/savedposts.png') },
   { id: 'settings', icon: 'settings-outline' as const, label: 'Settings', imgSrc: require('../../assets/setting.png') },
@@ -373,6 +374,7 @@ export default function ProfileScreen() {
 
   const MENU_ACTION_LABELS: Record<string, string> = {
     my_profile: 'view your profile',
+    switch_profile: 'switch or add profiles',
     saved: 'view your saved items',
     my_posts: 'view your posts',
     my_collabs: 'view your collaborations',
@@ -395,6 +397,11 @@ export default function ProfileScreen() {
       router.push(editPath as any);
     }
     if (id === 'my_profile') setViewMode('details');
+    // Needs an account, not a finished profile: someone stuck on one profile can still switch.
+    if (id === 'switch_profile') {
+      if (isGuest || !token) { requireProfile('switch or add profiles'); return; }
+      router.push('/switch-role' as any);
+    }
     if (id === 'my_posts') router.push('/my-posts');
     if (id === 'my_collabs') router.push('/my-collabs');
     if (id === 'profile_views') router.push('/profile-viewers' as any);

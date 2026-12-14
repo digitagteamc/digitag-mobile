@@ -285,6 +285,18 @@ export default function BrandProfileScreen() {
             <TouchableOpacity
               style={styles.dropdownItem}
               activeOpacity={0.7}
+              onPress={() => {
+                setShowDropdown(false);
+                router.push('/switch-role' as any);
+              }}
+            >
+              <Ionicons name="swap-horizontal-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
+              <Text style={styles.dropdownText}>Switch / Add Profile</Text>
+            </TouchableOpacity>
+            <View style={styles.dropdownDivider} />
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              activeOpacity={0.7}
               onPress={async () => {
                 setShowDropdown(false);
                 try {
