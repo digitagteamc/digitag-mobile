@@ -1426,8 +1426,11 @@ export default function Homepage() {
   // run unconditionally, so this only branches the render output, not the
   // hook call order (an early return above the hooks broke
   // react-hooks/rules-of-hooks — this is the fix).
+  // The new home (/welcome, Brand tab) replaced the old BrandHome dashboard. Anything that
+  // lands Brand users on this tab (Back after switching profile, screens that fall back to
+  // '/(tabs)', etc.) is sent to the new home instead.
   if (userRole === 'BRAND') {
-    return <BrandHome />;
+    return USE_NEW_BRAND_HOME ? <ToNewHome /> : <BrandHome />;
   }
 
   return (
@@ -2853,3 +2856,17 @@ BlinkingStar.displayName = 'BlinkingStar';
 BlinkingDot.displayName = 'BlinkingDot';
 Sparkles.displayName = 'Sparkles';
 CarouselCard.displayName = 'CarouselCard';
+
+// Set to false to bring back the old BrandHome dashboard on the Home tab.
+const USE_NEW_BRAND_HOME = true;
+
+/** Goes back to /welcome (or opens it if it isn't in history) whenever this tab is focused. */
+function ToNewHome() {
+  const router = useRouter();
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo('/welcome' as any);
+    }, [router])
+  );
+  return <View style={{ flex: 1, backgroundColor: '#0A0A10' }} />;
+}
