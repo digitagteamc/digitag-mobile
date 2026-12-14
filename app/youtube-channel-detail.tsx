@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { getChannelById } from '../services/userService';
 import { fonts } from '../theme/colors';
 
@@ -42,6 +43,7 @@ function formatNumber(val: any): string {
 
 export default function YoutubeChannelDetailScreen() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
     const params = useLocalSearchParams<{
         channelId?: string;
         name?: string;
@@ -102,6 +104,7 @@ export default function YoutubeChannelDetailScreen() {
     }, []);
 
     const openQuote = (adTypeId?: string) => {
+        if (!requireProfile('request an ad')) return;
         if (!channel) {
             // Home falls back to built-in sample channels when the server has
             // none — those have no rate card to request a quote from.
@@ -117,6 +120,7 @@ export default function YoutubeChannelDetailScreen() {
     };
 
     const openAdTypes = (adType?: string) => {
+        if (!requireProfile('request an ad')) return;
         router.push({ pathname: '/select-ad-types', params: { channelId: channel?.id ?? '', channelName: channel?.name ?? '', adType: adType ?? '' } } as any);
     };
 

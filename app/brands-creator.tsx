@@ -22,6 +22,7 @@ import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
 import CustomAlert from '../Components/ui/CustomAlert';
 import ReportModal from '../Components/ui/ReportModal';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { useCall } from '../context/CallContext';
 import { instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import {
@@ -82,6 +83,7 @@ const AdPrefIcon = ({ type }: { type: 'stripe' | 'photo' | 'video' }) => {
 
 export default function BrandsCreatorScreen() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
     const { width: screenWidth } = useWindowDimensions();
 
     const { token, userId: myId } = useAuth();
@@ -184,6 +186,7 @@ export default function BrandsCreatorScreen() {
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const handleFollow = async () => {
+        if (!requireProfile('follow creators')) return;
         if (!token || !resolvedUserId || followBusy) return;
         setFollowBusy(true);
         try {
@@ -227,6 +230,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const openChat = async () => {
+        if (!requireProfile('message creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to message this creator.');
             return;
@@ -240,6 +244,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const handleCollab = async () => {
+        if (!requireProfile('collaborate with creators')) return;
         if (isConnected) { openChat(); return; }
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Log in to collaborate with this creator.');
@@ -265,6 +270,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const handleCall = async () => {
+        if (!requireProfile('call creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to call this creator.');
             return;

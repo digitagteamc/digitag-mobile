@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
+    Alert,
     Image,
     Linking,
     Platform,
@@ -13,6 +14,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { palette, fonts } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
@@ -51,6 +53,7 @@ type Tab = 'Posts' | 'Collabs';
 
 export default function CelebrityProfile() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
     const {
         name,
         role,
@@ -85,6 +88,22 @@ export default function CelebrityProfile() {
     const [isFollowing, setIsFollowing] = useState(false);
 
     const displayName = name || 'Celebrity';
+
+    // Celebrities aren't app accounts (the Digitag team lists them), so there is no in-app chat or
+    // request for them yet: the team arranges it. Message / Collaborate open WhatsApp to the team
+    // with the celebrity named, after the usual sign-up / complete-profile check.
+    const requestCelebrity = (kind: 'message' | 'collaborate') => {
+        if (!requireProfile(kind === 'message' ? 'message celebrities' : 'collaborate with celebrities')) return;
+        const text = `Hi Digitag team, I'd like to ${kind === 'message' ? 'get in touch with' : 'collaborate with'} ${displayName}.`;
+        Alert.alert(
+            kind === 'message' ? `Message ${displayName}` : `Collaborate with ${displayName}`,
+            'Celebrity collaborations are arranged by the Digitag team. Send us a WhatsApp message and we will connect you.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'WhatsApp us', onPress: () => Linking.openURL(`https://wa.me/917680805720?text=${encodeURIComponent(text)}`).catch(() => {}) },
+            ],
+        );
+    };
 
     const verified = isVerified !== 'false';
     const followers = followerCount ? Number(followerCount) : 0;
@@ -196,7 +215,7 @@ export default function CelebrityProfile() {
                     <TouchableOpacity
                         style={[styles.followBtn, isFollowing && styles.followBtnFollowing]}
                         activeOpacity={0.85}
-                        onPress={() => setIsFollowing(f => !f)}
+                        onPress={() => { if (requireProfile('follow celebrities')) setIsFollowing(f => !f); }}
                     >
                         <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextFollowing]}>
                             {isFollowing ? 'Following' : 'Follow'}
@@ -359,7 +378,7 @@ export default function CelebrityProfile() {
 
             {/* ── Bottom Action Bar (fixed) ── */}
             <View style={styles.bottomBar}>
-                <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85}>
+                <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85} onPress={() => requestCelebrity('message')}>
                     <Ionicons name="send-outline" size={16} color="#fff" />
                     <Text style={styles.messageBtnText}>Message</Text>
                 </TouchableOpacity>
@@ -370,7 +389,7 @@ export default function CelebrityProfile() {
                     end={{ x: 1, y: 0 }}
                     style={styles.collabGradient}
                 >
-                    <TouchableOpacity style={styles.collabBtn} activeOpacity={0.85}>
+                    <TouchableOpacity style={styles.collabBtn} activeOpacity={0.85} onPress={() => requestCelebrity('collaborate')}>
                         <Ionicons name="people-outline" size={16} color="#fff" />
                         <Text style={styles.collabBtnText}>Collaborate</Text>
                     </TouchableOpacity>
