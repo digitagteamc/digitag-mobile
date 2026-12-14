@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useAuth } from '../../context/AuthContext';
+import { useNotificationCount } from '../../context/NotificationCountContext';
 import { getFullProfile } from '../../services/userService';
 import { A } from './assets';
 import { EASE, useLoop } from './motion';
@@ -194,6 +195,9 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
     }, [token])
   );
   const isLoggedIn = Boolean(token);
+  const { unreadCount, refreshUnreadCount } = useNotificationCount();
+  // Re-check the badge whenever the home page comes back into view (e.g. after reading them).
+  useFocusEffect(useCallback(() => { refreshUnreadCount(); }, [refreshUnreadCount]));
 
   return (
     <>
@@ -212,12 +216,26 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
       <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 80, color: '#9aa0ae', fontSize: 12, top: 59, width: 1000 }}>
         Good evening
       </T>
-      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 330 : 1000 }}>
+      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 285 : 1000 }}>
         {isLoggedIn && userName ? userName : 'Welcome to Digitag'}
       </T>
       {/* Logged in: tapping the avatar / name opens the user's profile */}
       {isLoggedIn && (
-        <Pressable onPress={() => onAction('Hit/Profile')} style={{ position: 'absolute', left: 20, top: 56, width: 390, height: 48 }} />
+        <Pressable onPress={() => onAction('Hit/Profile')} style={{ position: 'absolute', left: 20, top: 56, width: 345, height: 48 }} />
+      )}
+      {/* Logged in: notifications bell (where the guest Log in pill sits), dot when there are unread ones */}
+      {isLoggedIn && (
+        <Pressable
+          onPress={() => onAction('Notifications', '/notifications')}
+          accessibilityRole="button"
+          accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          style={{ position: 'absolute', left: 376, top: 60, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Image source={A.imgIconBell} resizeMode="stretch" style={{ width: 20, height: 20 }} />
+          {unreadCount > 0 && (
+            <Image source={A.imgNotifPulse} resizeMode="stretch" style={{ position: 'absolute', top: 7, right: 8, width: 13, height: 13 }} />
+          )}
+        </Pressable>
       )}
       {/* Guest: Log in pill replaces the design's coins pill + bell (no account yet) */}
       {!isLoggedIn && (
@@ -234,10 +252,6 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
         <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 45, color: '#7c8291', fontSize: 13, top: 14, width: 1000 }}>
           Search editors, brands, campaigns…
         </T>
-        <View style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.1)', height: 24, left: 353, top: 13, width: 1 }} />
-        <View style={{ position: 'absolute', left: 365, width: 20, height: 20, top: 15 }}>
-          <ThemeFade theme={theme} render={(t) => <Image source={t.img.mic} resizeMode="stretch" style={FILL} />} />
-        </View>
       </Pressable>
       {/* Tab Highlight */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', height: 94, top: 186, width: 128 }, highlightStyle]}>
