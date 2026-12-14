@@ -23,6 +23,7 @@ import { ClockContext, sampleTrack } from './keyframes';
 import { useSectionActive } from './motion';
 import { MOTION, MOTION_DURATION } from './motionData';
 import type { SectionProps, WelcomeRoute } from './primitives';
+import { repairVideoCacheOnce } from '../../services/videoCacheRepair';
 
 const S3 = 'https://digitag-media.s3.ap-south-1.amazonaws.com/';
 const S3_WEB = 'https://digitag-web-media.s3.ap-south-1.amazonaws.com/';
@@ -229,7 +230,11 @@ export function BrandBannerVideos({ onAction }: SectionProps) {
 }
 
 function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerVideo[]; bg: readonly [string, string] }) {
-  const source = (i: number) => ({ uri: videos[i].uri, useCaching: true });
+  // Drop broken cache entries (left by a download cut short) before the players open them.
+  repairVideoCacheOnce();
+  // Banners whose cached copy failed to play stream straight from S3 for the rest of the session.
+  const uncached = useRef(new Set<number>());
+  const source = (i: number) => ({ uri: videos[i].uri, useCaching: !uncached.current.has(i) });
   const a = useBannerPlayer(source(0));
   const b = useBannerPlayer(source(1));
   const players = [a, b];
@@ -260,6 +265,30 @@ function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerV
     },
     [swipe],
   );
+
+  // A player that fails to load (e.g. a bad cached copy) retries its banner without the cache.
+  const slideRef = useRef(0);
+  const activeRef = useRef(active);
+  slideRef.current = slide;
+  activeRef.current = active;
+  useEffect(() => {
+    const subs = players.map((p, k) =>
+      p.addListener('statusChange', ({ status }) => {
+        if (status !== 'error') return;
+        const banner = loaded.current[k];
+        if (uncached.current.has(banner)) return; // already streaming: don't loop
+        uncached.current.add(banner);
+        p.replaceAsync(source(banner))
+          .then(() => {
+            if (banner === slideRef.current && activeRef.current) p.play();
+          })
+          .catch(() => {});
+      }),
+    );
+    return () => subs.forEach((sub) => sub.remove());
+    // players are stable for the component's lifetime
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // New banner: its player (preloaded, paused on frame 0) plays; the other one, whose banner just
   // left the screen, loads the next banner (the previous one while swiping back) and waits on its first frame.
