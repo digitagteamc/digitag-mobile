@@ -38,6 +38,10 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
     if (key === 'home') return active ? undefined : { tintColor: INACTIVE };
     return active ? { tintColor: v.active } : undefined;
   };
+  // iOS keeps an image in template mode once it has had a tintColor, and dropping the tint
+  // then paints it in the system blue. Remount an icon whenever its tint changes so it
+  // always starts clean.
+  const iconKey = (key: BottomNavKey) => `${key}-${key === activeKey ? 'on' : 'off'}`;
   return (
     <>
     <View style={{ position: "absolute", bottom: 0, height: 124, left: "50%", width: 440, marginLeft: -220 }}>
@@ -49,7 +53,7 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
       </View>
       {/* icon/home */}
       <View style={{ position: "absolute", left: 32, width: 24, height: 24, top: 60 }}>
-        <Image source={v.home} resizeMode="stretch" style={[FILL, tint('home')]} />
+        <Image key={iconKey('home')} source={v.home} resizeMode="stretch" style={[FILL, tint('home')]} />
       </View>
       <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 27, fontSize: 11, top: 88, color: label('home'), width: 1000 }}>
         {"Home"}
@@ -60,21 +64,21 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
       </View>
       {/* icon/compass */}
       <View style={{ position: "absolute", left: 120, width: 24, height: 24, top: 60 }}>
-        <Image source={v.compass} resizeMode="stretch" style={[FILL, tint('explore')]} />
+        <Image key={iconKey('explore')} source={v.compass} resizeMode="stretch" style={[FILL, tint('explore')]} />
       </View>
       <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 111.5, fontSize: 11, top: 88, color: label('explore'), width: 1000 }}>
         {"Explore"}
       </T>
       {/* icon/chat */}
       <View style={{ position: "absolute", left: 296, width: 24, height: 24, top: 60 }}>
-        <Image source={v.chat} resizeMode="stretch" style={[FILL, tint('messages')]} />
+        <Image key={iconKey('messages')} source={v.chat} resizeMode="stretch" style={[FILL, tint('messages')]} />
       </View>
       <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 279.5, fontSize: 11, top: 88, color: label('messages'), width: 1000 }}>
         {"Messages"}
       </T>
       {/* icon/user */}
       <View style={{ position: "absolute", left: 384, width: 24, height: 24, top: 60 }}>
-        <Image source={v.user} resizeMode="stretch" style={[FILL, tint('profile')]} />
+        <Image key={iconKey('profile')} source={v.user} resizeMode="stretch" style={[FILL, tint('profile')]} />
       </View>
       <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 378.5, fontSize: 11, top: 88, color: label('profile'), width: 1000 }}>
         {"Profile"}
