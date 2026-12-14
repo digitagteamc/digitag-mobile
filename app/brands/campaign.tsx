@@ -26,7 +26,6 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import BrandBottomNav from '../../Components/ui/BrandBottomNav';
 import { useAuth } from '../../context/AuthContext';
 import { deletePost, getMyBrandRequirements, updatePostStatus } from '../../services/userService';
 import { fonts, palette } from '../../theme/colors';
@@ -37,7 +36,7 @@ const ACTIVE_BORDER = BLUE;
 const CARD_BG = '#1A1A1A';
 const GRID_CELL_BG = '#272728';
 const STATUS_BG = '#2E2E2D';
-const NAV_BAR_OFFSET = 90;
+const NAV_BAR_OFFSET = 24;
 
 type TabKey = 'agencies' | 'creators';
 
@@ -617,25 +616,6 @@ export default function CampaignScreen() {
         <CampaignCard item={item} onViewResponses={handleViewResponses} onManage={handleManage} />
     ), [handleViewResponses, handleManage]);
 
-    const handleTabPress = useCallback((key: string) => {
-        if (key === 'campaign') return;
-        if (key === 'create') {
-            router.push('/Brand-Create-Campaign' as any);
-            return;
-        }
-        if (key === 'home') {
-            router.replace('/(tabs)' as any);
-            return;
-        }
-        if (key === 'messages') {
-            router.replace('/(tabs)/messages' as any);
-            return;
-        }
-        if (key === 'profile') {
-            router.replace('/(tabs)/profile' as any);
-            return;
-        }
-    }, [router]);
 
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
@@ -683,7 +663,6 @@ export default function CampaignScreen() {
             )}
 
             {/* Brand Bottom Nav Bar */}
-            <BrandBottomNav activeKey="campaign" onTabPress={handleTabPress} />
         </SafeAreaView>
     );
 }
