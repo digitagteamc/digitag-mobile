@@ -669,6 +669,68 @@ export const getCelebrities = async (token: string) => {
     }
 };
 
+export type CelebrityRequestStatus = 'PENDING' | 'CONTACTED' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+export interface CelebrityRequest {
+    id: string;
+    kind: 'COLLAB' | 'MESSAGE';
+    status: CelebrityRequestStatus;
+    message: string;
+    campaignName: string | null;
+    budget: number | null;
+    adminNote: string | null;
+    createdAt: string;
+    celebrity: { id: string; name: string; photoUrl: string | null };
+}
+
+/** GET /celebrities/:id/follow — { isFollowing, followers } (followers = app users) */
+export const getCelebrityFollow = async (token: string, celebrityId: string) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/follow`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as { isFollowing: boolean; followers: number } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST / DELETE /celebrities/:id/follow */
+export const setCelebrityFollow = async (token: string, celebrityId: string, follow: boolean) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/follow`, { method: follow ? 'POST' : 'DELETE', headers: authHeaders(token) });
+        return { success: true, data: body?.data as { isFollowing: boolean; followers: number } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST /celebrities/:id/requests — handled by the Digitag team */
+export const sendCelebrityRequest = async (
+    token: string,
+    celebrityId: string,
+    data: { kind: 'COLLAB' | 'MESSAGE'; message: string; campaignName?: string; budget?: number | null },
+) => {
+    try {
+        const body = await request(`/celebrities/${celebrityId}/requests`, {
+            method: 'POST',
+            headers: authHeaders(token),
+            body: JSON.stringify(data),
+        });
+        return { success: true, data: body?.data as CelebrityRequest };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /celebrities/requests/mine (optionally for one celebrity) */
+export const getMyCelebrityRequests = async (token: string, celebrityId?: string) => {
+    try {
+        const q = celebrityId ? `?celebrityId=${celebrityId}` : '';
+        const body = await request(`/celebrities/requests/mine${q}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as CelebrityRequest[] };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
 /** POST /brand-requirements — a Brand's "Who are you looking for?" post */
 export const createBrandRequirement = async (data: {
     targetType?: 'CREATORS' | 'AGENCIES';
@@ -699,10 +761,53 @@ export const createBrandRequirement = async (data: {
 /** GET /brand-requirements/mine */
 export const getMyBrandRequirements = async (token: string) => {
     try {
-        const body = await request('/brand-requirements/mine', { method: 'GET', headers: authHeaders(token) });
+        const body = await request('/brand-requirements/mine?limit=100', { method: 'GET', headers: authHeaders(token) });
         return { success: true, data: body?.data ?? [] };
     } catch (error: any) {
         return { success: false, error: error.message };
+    }
+};
+
+export type BrandAnalytics = {
+    window: number;
+    campaigns: { total: number; active: number; completed: number; closed: number };
+    campaignViews: number;
+    responses: {
+        total: number;
+        byStatus: Record<string, number>;
+        accepted: number;
+        responseRate: number;
+        acceptRate: number;
+        inWindow: number;
+        previousWindow: number;
+        byRole: Record<string, number>;
+    };
+    creatorsPartnered: number;
+    followers: { total: number; newInWindow: number };
+    profileViews: { total: number; inWindow: number };
+    adRequests: Record<string, number>;
+    celebrityRequests: Record<string, number>;
+    daily: { responses: { date: string; count: number }[]; profileViews: { date: string; count: number }[] };
+    topCampaigns: { id: string; title: string | null; status: string; viewCount: number; responses: number; createdAt: string }[];
+};
+
+/** GET /brands/analytics — the brand's real campaign / response / reach numbers. */
+export const getBrandAnalytics = async (token: string, days: 7 | 30 = 7) => {
+    try {
+        const body = await request(`/brands/analytics?days=${days}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as BrandAnalytics };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /follows/:userId/similar — same-role profiles sharing a category. */
+export const getSimilarProfiles = async (token: string, userId: string, limit = 6) => {
+    try {
+        const body = await request(`/follows/${userId}/similar?limit=${limit}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as any[] };
     }
 };
 

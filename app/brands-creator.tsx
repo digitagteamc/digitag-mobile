@@ -22,6 +22,7 @@ import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
 import CustomAlert from '../Components/ui/CustomAlert';
 import ReportModal from '../Components/ui/ReportModal';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { useCall } from '../context/CallContext';
 import { instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import {
@@ -36,53 +37,20 @@ import {
     getUserStats,
     initiateCall,
     openConversationWith,
+    getSimilarProfiles,
     sendCollaboration,
     unblockUser,
     unfollowUser,
 } from '../services/userService';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
+import { compact } from '../Components/welcome/liveData';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
-const DUMMY_SIMILAR_PROFILES = [
-    { id: 'sim-1', name: 'FreshBrew Co.', category: 'Entertainment', followers: '50.6M', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80' },
-    { id: 'sim-2', name: 'Aadhya Sharma', category: 'Beauty', followers: '12m', avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80' },
-    { id: 'sim-3', name: 'Rohit Nair', category: 'Podcast', followers: '12m', avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=300&q=80' },
-    { id: 'sim-4', name: 'Rudrakshika', category: 'Beauty', followers: '12m', avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=300&q=80' },
-];
-
-const AdPrefIcon = ({ type }: { type: 'stripe' | 'photo' | 'video' }) => {
-    return (
-        <View
-            style={{
-                width: 28,
-                height: 34,
-                backgroundColor: '#FFFFFF',
-                borderRadius: 4,
-                borderWidth: 1,
-                borderColor: '#D0D0D5',
-                overflow: 'hidden',
-                justifyContent: 'space-between',
-            }}
-        >
-            <View style={{ height: 7, backgroundColor: '#1A8CFF', width: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 8, height: 2, backgroundColor: '#FFFFFF', borderRadius: 1 }} />
-            </View>
-
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 2 }}>
-                {type === 'stripe' && <Ionicons name="megaphone-outline" size={14} color="#1A8CFF" />}
-                {type === 'photo' && <Ionicons name="image-outline" size={14} color="#00E5C3" />}
-                {type === 'video' && <Ionicons name="videocam-outline" size={14} color="#FF4081" />}
-            </View>
-
-            <View style={{ height: 6, backgroundColor: '#FF9500', width: '100%' }} />
-        </View>
-    );
-};
-
 export default function BrandsCreatorScreen() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
     const { width: screenWidth } = useWindowDimensions();
 
     const { token, userId: myId } = useAuth();
@@ -92,6 +60,7 @@ export default function BrandsCreatorScreen() {
 
     const [profile, setProfile] = useState<any>(null);
     const [stats, setStats] = useState<any>(null);
+    const [similar, setSimilar] = useState<any[]>([]);
     const [isFollowing, setIsFollowing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [followBusy, setFollowBusy] = useState(false);
@@ -131,28 +100,14 @@ export default function BrandsCreatorScreen() {
             }
 
             if (!uid) {
-                setProfile({
-                    id: 'demo-creator-1',
-                    createdAt: '2020-03-15T00:00:00.000Z',
-                    role: 'CREATOR',
-                    creatorProfile: {
-                        name: 'Priya Sharma',
-                        categoryNames: ['Beauty'],
-                        bio: 'Creates engaging beauty content like makeup tutorials, skincare tips, and product reviews.',
-                        location: 'Banglore, India',
-                        instagramHandle: 'priyasharma',
-                        youtubeHandle: 'priyasharma_official',
-                        twitterHandle: 'priyasharma',
-                        language: 'Telugu',
-                        languages: ['Telugu'],
-                    },
-                });
+                setProfile(null);
                 setLoading(false);
                 return;
             }
             setResolvedUserId(uid);
 
             if (token) {
+                getSimilarProfiles(token, uid, 6).then((r) => setSimilar(r.success ? r.data : []));
                 const [userRes, followRes, statsRes, collabRes, blockRes, reportRes] = await Promise.all([
                     getUserById(uid, token),
                     getFollowStatus(token, uid),
@@ -185,6 +140,7 @@ export default function BrandsCreatorScreen() {
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const handleFollow = async () => {
+        if (!requireProfile('follow creators')) return;
         if (!token || !resolvedUserId || followBusy) return;
         setFollowBusy(true);
         try {
@@ -228,6 +184,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const openChat = async () => {
+        if (!requireProfile('message creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to message this creator.');
             return;
@@ -241,6 +198,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const handleCollab = async () => {
+        if (!requireProfile('collaborate with creators')) return;
         if (isConnected) { openChat(); return; }
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Log in to collaborate with this creator.');
@@ -266,6 +224,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const handleCall = async () => {
+        if (!requireProfile('call creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to call this creator.');
             return;
@@ -327,23 +286,40 @@ export default function BrandsCreatorScreen() {
         );
     }
 
+    if (!profile) {
+        return (
+            <SafeAreaView style={{ flex: 1, backgroundColor: '#070709', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+                <Ionicons name="person-circle-outline" size={56} color="#55556A" />
+                <Text style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.semibold, marginTop: 12 }}>Profile not available</Text>
+                <Text style={{ color: '#8E8E93', fontSize: 13, fontFamily: fonts.regular, marginTop: 6, textAlign: 'center' }}>
+                    This profile may have been removed or you may need to log in.
+                </Text>
+                <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome' as any))} style={{ marginTop: 18, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 20, backgroundColor: '#1A8CFF' }}>
+                    <Text style={{ color: '#FFFFFF', fontFamily: fonts.semibold }}>Go back</Text>
+                </TouchableOpacity>
+            </SafeAreaView>
+        );
+    }
+
     const p = profile?.creatorProfile || profile?.freelancerProfile || {};
-    const name = p.name || 'Priya Sharma';
-    const category = p.categoryNames?.[0] || 'Beauty';
+    const name = p.name || 'Creator';
+    const categoryNames: string[] = p.categoryNames || [];
+    const category = categoryNames[0] || '';
     const roleLabel = profile?.role === 'FREELANCER' ? 'Freelancer' : 'Creator';
-    const bio = p.bio || 'Creates engaging beauty content like makeup tutorials, skincare tips, and product reviews.';
-    const location = p.location || 'Banglore, India';
+    const bio = p.bio || '';
+    const location = p.location || '';
     const joinedLabel = profile?.createdAt
         ? `Joined ${new Date(profile.createdAt).toLocaleString('en-US', { month: 'long', year: 'numeric' })}`
-        : 'Joined March 2020';
+        : '';
     const handleUrl = p.instagramHandle
         ? `instagram.com/${p.instagramHandle.replace(/^@/, '')}`
-        : 'instagram.com/priyasharma';
+        : '';
 
-    const igHandle = p.instagramHandle || 'priyasharma';
+    const igHandle: string | null = p.instagramHandle || null;
+    const igFollowers: number | null = p.instagramFollowers ?? null;
     const ytHandle = p.youtubeHandle || null;
     const twHandle = p.twitterHandle || null;
-    const languageText = (p.languages && p.languages.length > 0) ? p.languages.join(', ') : (p.language || 'Telugu');
+    const languageText = (p.languages && p.languages.length > 0) ? p.languages.join(', ') : (p.language || '');
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#070709' }} edges={['top']}>
@@ -528,17 +504,21 @@ export default function BrandsCreatorScreen() {
                         <Text style={{ color: '#FFFFFF', fontSize: 20, fontFamily: fonts.bold }}>
                             {name}
                         </Text>
-                        <Ionicons name="checkmark-circle" size={18} color="#F43F5E" />
+                        {profile?.isVerified ? <Ionicons name="checkmark-circle" size={18} color="#F43F5E" /> : null}
                     </View>
 
                     {/* Category | Role */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
-                        <Text style={{ color: '#9E9EA5', fontSize: 13, fontFamily: fonts.regular }}>
-                            {category}
-                        </Text>
-                        <Text style={{ color: '#9E9EA5', fontSize: 13, fontFamily: fonts.regular }}>
-                            |
-                        </Text>
+                        {category ? (
+                            <>
+                                <Text style={{ color: '#9E9EA5', fontSize: 13, fontFamily: fonts.regular }}>
+                                    {category}
+                                </Text>
+                                <Text style={{ color: '#9E9EA5', fontSize: 13, fontFamily: fonts.regular }}>
+                                    |
+                                </Text>
+                            </>
+                        ) : null}
                         <Text style={{ color: '#9E9EA5', fontSize: 13, fontFamily: fonts.regular }}>
                             {roleLabel}
                         </Text>
@@ -546,23 +526,23 @@ export default function BrandsCreatorScreen() {
 
                     {/* Location & Joined Date */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginTop: 14 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        {location ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Ionicons name="location-outline" size={16} color="#A0A0AB" />
                             <Text style={{ color: '#D1D1D6', fontSize: 13.5, fontFamily: fonts.regular }}>
                                 {location}
                             </Text>
-                        </View>
+                        </View> : null}
 
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        {joinedLabel ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Ionicons name="calendar-outline" size={16} color="#A0A0AB" />
                             <Text style={{ color: '#D1D1D6', fontSize: 13.5, fontFamily: fonts.regular }}>
                                 {joinedLabel}
                             </Text>
-                        </View>
+                        </View> : null}
                     </View>
 
                     {/* Link handle */}
-                    <TouchableOpacity
+                    {igHandle ? <TouchableOpacity
                         onPress={() => openLink(instagramUrl(igHandle))}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}
                         activeOpacity={0.7}
@@ -571,7 +551,7 @@ export default function BrandsCreatorScreen() {
                         <Text style={{ color: '#D1D1D6', fontSize: 13.5, fontFamily: fonts.regular }}>
                             {handleUrl}
                         </Text>
-                    </TouchableOpacity>
+                    </TouchableOpacity> : null}
 
                     {/* About Section */}
                     <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.semibold, marginTop: 18 }}>
@@ -586,7 +566,7 @@ export default function BrandsCreatorScreen() {
                             marginTop: 6,
                         }}
                     >
-                        {bio}
+                        {bio || 'No bio added yet.'}
                     </Text>
                 </View>
 
@@ -603,7 +583,7 @@ export default function BrandsCreatorScreen() {
                     >
                         {/* Instagram Card */}
                         <TouchableOpacity
-                            onPress={() => openLink(instagramUrl(igHandle))}
+                            onPress={() => igHandle && openLink(instagramUrl(igHandle))}
                             activeOpacity={0.85}
                             style={{
                                 borderRadius: 20,
@@ -640,12 +620,25 @@ export default function BrandsCreatorScreen() {
                                         <Ionicons name="copy-outline" size={16} color="#8E8E93" />
                                     </View>
                                     <View>
-                                        <Text style={{ color: '#FFFFFF', fontSize: 20, fontFamily: fonts.bold }}>
-                                            30M
-                                        </Text>
-                                        <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            Followers
-                                        </Text>
+                                        {igFollowers != null ? (
+                                            <>
+                                                <Text style={{ color: '#FFFFFF', fontSize: 20, fontFamily: fonts.bold }}>
+                                                    {compact(igFollowers)}
+                                                </Text>
+                                                <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
+                                                    Followers
+                                                </Text>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
+                                                    Instagram
+                                                </Text>
+                                                <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }} numberOfLines={1}>
+                                                    {igHandle ? `@${igHandle.replace(/^@/, '')}` : 'Not linked'}
+                                                </Text>
+                                            </>
+                                        )}
                                     </View>
                                 </LinearGradient>
                             </LinearGradient>
@@ -756,164 +749,40 @@ export default function BrandsCreatorScreen() {
                 {/* Section Separator */}
                 <View style={{ height: 1, backgroundColor: 'rgba(255, 255, 255, 0.06)', marginTop: 24, marginBottom: 4 }} />
 
-                {/* Ad Preferences Section */}
+                {/* Collab Preference — what the creator set on their profile */}
                 <View style={{ marginTop: 20 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 20, fontFamily: fonts.bold }}>
-                        Ad Preferences
+                        Collab Preference
                     </Text>
-
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 12, marginTop: 14 }}
-                    >
-                        {/* Stripe Ad */}
-                        <View
-                            style={{
-                                borderRadius: 20,
-                                shadowColor: '#000000',
-                                shadowOffset: { width: 0, height: 6 },
-                                shadowOpacity: 0.1,
-                                shadowRadius: 10,
-                                elevation: 4,
-                            }}
-                        >
-                            <LinearGradient
-                                colors={['rgba(255, 255, 255, 0.70)', 'rgba(255, 255, 255, 0.04)', 'rgba(255, 255, 255, 0.55)']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={{
-                                    borderRadius: 20,
-                                    padding: 0.8,
-                                }}
-                            >
-                                <LinearGradient
-                                    colors={['#1F1F26', '#121216']}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 0, y: 1 }}
-                                    style={{
-                                        width: 122,
-                                        height: 134,
-                                        padding: 13,
-                                        justifyContent: 'space-between',
-                                        borderRadius: 19,
-                                    }}
-                                >
-                                    <AdPrefIcon type="stripe" />
-                                    <View>
-                                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
-                                            Stripe Ad
-                                        </Text>
-                                        <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            ₹1000-5000
-                                        </Text>
-                                    </View>
-                                </LinearGradient>
-                            </LinearGradient>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1F1F26', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                            <Ionicons name={p.preferredCollabType === 'PAID' ? 'cash-outline' : 'gift-outline'} size={16} color="#FFFFFF" />
+                            <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.medium }}>
+                                {p.preferredCollabType === 'PAID' ? 'Paid collabs' : p.preferredCollabType === 'UNPAID' ? 'Barter / unpaid collabs' : 'Open to discuss'}
+                            </Text>
                         </View>
-
-                        {/* Photo Ad */}
-                        <View
-                            style={{
-                                borderRadius: 20,
-                                shadowColor: '#000000',
-                                shadowOffset: { width: 0, height: 6 },
-                                shadowOpacity: 0.1,
-                                shadowRadius: 10,
-                                elevation: 4,
-                            }}
-                        >
-                            <LinearGradient
-                                colors={['rgba(255, 255, 255, 0.70)', 'rgba(255, 255, 255, 0.04)', 'rgba(255, 255, 255, 0.55)']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={{
-                                    borderRadius: 20,
-                                    padding: 0.8,
-                                }}
-                            >
-                                <LinearGradient
-                                    colors={['#1F1F26', '#121216']}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 0, y: 1 }}
-                                    style={{
-                                        width: 122,
-                                        height: 134,
-                                        padding: 13,
-                                        justifyContent: 'space-between',
-                                        borderRadius: 19,
-                                    }}
-                                >
-                                    <AdPrefIcon type="photo" />
-                                    <View>
-                                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
-                                            Photo Ad
-                                        </Text>
-                                        <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            ₹800-3000
-                                        </Text>
-                                    </View>
-                                </LinearGradient>
-                            </LinearGradient>
-                        </View>
-
-                        {/* Video Ad */}
-                        <View
-                            style={{
-                                borderRadius: 20,
-                                shadowColor: '#000000',
-                                shadowOffset: { width: 0, height: 6 },
-                                shadowOpacity: 0.1,
-                                shadowRadius: 10,
-                                elevation: 4,
-                            }}
-                        >
-                            <LinearGradient
-                                colors={['rgba(255, 255, 255, 0.70)', 'rgba(255, 255, 255, 0.04)', 'rgba(255, 255, 255, 0.55)']}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                                style={{
-                                    borderRadius: 20,
-                                    padding: 0.8,
-                                }}
-                            >
-                                <LinearGradient
-                                    colors={['#1F1F26', '#121216']}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 0, y: 1 }}
-                                    style={{
-                                        width: 122,
-                                        height: 134,
-                                        padding: 13,
-                                        justifyContent: 'space-between',
-                                        borderRadius: 19,
-                                    }}
-                                >
-                                    <AdPrefIcon type="video" />
-                                    <View>
-                                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
-                                            Video Ad
-                                        </Text>
-                                        <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            ₹1200-4000
-                                        </Text>
-                                    </View>
-                                </LinearGradient>
-                            </LinearGradient>
-                        </View>
-                    </ScrollView>
+                        {p.isAvailableForCollab != null ? (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1F1F26', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.isAvailableForCollab ? '#10B981' : '#8E8E93' }} />
+                                <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.medium }}>
+                                    {p.isAvailableForCollab ? 'Available for collabs' : 'Not taking collabs'}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </View>
                 </View>
 
                 {/* Section Separator */}
                 <View style={{ height: 1, backgroundColor: 'rgba(255, 255, 255, 0.06)', marginTop: 24, marginBottom: 4 }} />
 
                 {/* Content Type Section */}
-                <View style={{ marginTop: 28 }}>
+                {categoryNames.length > 0 ? <View style={{ marginTop: 28 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.medium }}>
                         Content Type
                     </Text>
-                    <View style={{ flexDirection: 'row', marginTop: 6    }}>
-                        <View
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                        {categoryNames.map((c) => <View
+                            key={c}
                             style={{
                                 backgroundColor: '#333435',
                                 borderRadius: 14,
@@ -928,14 +797,14 @@ export default function BrandsCreatorScreen() {
                         >
                             <Ionicons name="sparkles" size={16} color="#FFFFFF" />
                             <Text style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.medium }}>
-                                {category}
+                                {c}
                             </Text>
-                        </View>
+                        </View>)}
                     </View>
-                </View>
+                </View> : null}
 
                 {/* Content Language Section */}
-                <View style={{ marginTop: 24 }}>
+                {languageText ? <View style={{ marginTop: 24 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.medium }}>
                         Content Language
                     </Text>
@@ -945,7 +814,7 @@ export default function BrandsCreatorScreen() {
                             {languageText}
                         </Text>
                     </View>
-                </View>
+                </View> : null}
 
                 {/* Profile Type Section */}
                 <View style={{ marginTop: 24 }}>
@@ -967,7 +836,7 @@ export default function BrandsCreatorScreen() {
                             <Ionicons name="person" size={13} color="#FFFFFF" />
                         </View>
                         <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.medium }}>
-                            Individual Creator
+                            {profile?.role === 'FREELANCER' ? 'Freelancer' : 'Individual Creator'}
                         </Text>
                     </View>
                 </View>
@@ -976,13 +845,13 @@ export default function BrandsCreatorScreen() {
                 <View style={{ height: 1, backgroundColor: 'rgba(255, 255, 255, 0.08)', marginTop: 24, marginBottom: 4 }} />
 
                 {/* Similar Profiles Section */}
-                <View style={{ marginTop: 20 }}>
+                {similar.length > 0 ? <View style={{ marginTop: 20 }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.regular }}>
                         Similar Profiles
                     </Text>
 
                     <View style={{ marginTop: 14, gap: 12 }}>
-                        {DUMMY_SIMILAR_PROFILES.map((item) => (
+                        {similar.map((item) => (
                             <TouchableOpacity
                                 key={item.id}
                                 activeOpacity={0.85}
@@ -1019,7 +888,7 @@ export default function BrandsCreatorScreen() {
                                 >
                                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                                         <Image
-                                            source={{ uri: item.avatar }}
+                                            source={item.profilePicture ? { uri: item.profilePicture } : imgDefaultAvatar}
                                             style={{ width: 56, height: 56, borderRadius: 28 }}
                                         />
                                         <View>
@@ -1027,12 +896,12 @@ export default function BrandsCreatorScreen() {
                                                 {item.name}
                                             </Text>
                                             <Text style={{ color: '#8E8E93', fontSize: 12, fontFamily: fonts.regular, marginTop: 2 }}>
-                                                {item.category}
+                                                {item.categoryNames?.[0] || (item.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}
                                             </Text>
                                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                                                <Ionicons name="logo-instagram" size={13} color="#8E8E93" />
+                                                <Ionicons name="people-outline" size={13} color="#8E8E93" />
                                                 <Text style={{ color: '#8E8E93', fontSize: 14, fontFamily: fonts.regular }}>
-                                                    {item.followers}
+                                                    {compact(item.followerCount)} followers
                                                 </Text>
                                             </View> 
                                         </View>
@@ -1043,7 +912,7 @@ export default function BrandsCreatorScreen() {
                             </TouchableOpacity>
                         ))}
                     </View>
-                </View>
+                </View> : null}
             </ScrollView>
 
             {/* Bottom Floating Action Button */}

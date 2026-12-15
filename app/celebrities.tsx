@@ -252,6 +252,7 @@ export default function CelebritiesScreen() {
                                     onPress={() => router.push({
                                         pathname: '/celebrity-profile',
                                         params: {
+                                            id: c.id,
                                             name: c.name,
                                             role: c.role,
                                             followerCount: String(c.followerCount ?? 0),

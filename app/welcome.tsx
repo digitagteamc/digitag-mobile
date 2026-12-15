@@ -222,11 +222,16 @@ export default function WelcomeScreen() {
                     : '/(tabs)/explore') as any);
                 return;
             }
+            // Brands post campaigns, not feed posts: their + opens Create Campaign.
+            if (userRole === 'BRAND' && (name === 'Post FAB' || name === 'Create Post Button' || name === 'Composer')) {
+                if (requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any);
+                return;
+            }
             router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)/explore') as any);
             return;
         }
         router.replace(name === 'Log in' ? '/login' : '/role-selection');
-    }, [router, isLoggedIn, needsRoleSelection, requireProfile]);
+    }, [router, isLoggedIn, needsRoleSelection, requireProfile, userRole]);
 
     // Push the canvas below the real status bar when the notch is taller than the design's.
     const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);

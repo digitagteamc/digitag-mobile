@@ -1,18 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     Image,
+    KeyboardAvoidingView,
     Linking,
+    Modal,
     Platform,
+    Pressable,
     ScrollView,
     StyleSheet,
     Text,
+    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
+import {
+    CelebrityRequest,
+    getCelebrityFollow,
+    getMyCelebrityRequests,
+    sendCelebrityRequest,
+    setCelebrityFollow,
+} from '../services/userService';
 import { palette, fonts } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
@@ -51,7 +66,10 @@ type Tab = 'Posts' | 'Collabs';
 
 export default function CelebrityProfile() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
+    const { token, isProfileCompleted } = useAuth();
     const {
+        id: celebrityId,
         name,
         role,
         followerCount,
@@ -65,6 +83,7 @@ export default function CelebrityProfile() {
         youtubeChannels,
         brandIntegrations,
     } = useLocalSearchParams<{
+        id?: string;
         name?: string;
         role?: string;
         followerCount?: string;
@@ -85,6 +104,97 @@ export default function CelebrityProfile() {
     const [isFollowing, setIsFollowing] = useState(false);
 
     const displayName = name || 'Celebrity';
+
+    // Whether this user follows the celebrity, and their open request (if any).
+    const [followBusy, setFollowBusy] = useState(false);
+    const [openRequest, setOpenRequest] = useState<CelebrityRequest | null>(null);
+
+    const load = useCallback(async () => {
+        if (!token || !celebrityId) return;
+        const [f, r] = await Promise.all([
+            getCelebrityFollow(token, celebrityId),
+            isProfileCompleted ? getMyCelebrityRequests(token, celebrityId) : Promise.resolve(null),
+        ]);
+        if (f.success && f.data) {
+            setIsFollowing(f.data.isFollowing);
+        }
+        if (r && r.success && r.data) {
+            setOpenRequest(r.data.find((x) => x.status === 'PENDING' || x.status === 'CONTACTED') ?? null);
+        }
+    }, [token, celebrityId, isProfileCompleted]);
+    useEffect(() => { load(); }, [load]);
+
+    const toggleFollow = async () => {
+        if (!requireProfile('follow celebrities') || followBusy) return;
+        if (!token || !celebrityId) {
+            Alert.alert('Not available', 'This celebrity is a preview and can\'t be followed yet.');
+            return;
+        }
+        const next = !isFollowing;
+        setIsFollowing(next); // optimistic
+        setFollowBusy(true);
+        const res = await setCelebrityFollow(token, celebrityId, next);
+        setFollowBusy(false);
+        if (res.success && res.data) {
+            setIsFollowing(res.data.isFollowing);
+        } else {
+            setIsFollowing(!next);
+            Alert.alert('Could not update', res.error || 'Please try again.');
+        }
+    };
+
+    // Celebrities aren't app accounts: Message / Collaborate send a request that the Digitag team
+    // handles (they reply in Notifications). Preview celebrities without an id fall back to WhatsApp.
+    const [sheet, setSheet] = useState<'COLLAB' | 'MESSAGE' | null>(null);
+    const [reqMessage, setReqMessage] = useState('');
+    const [reqCampaign, setReqCampaign] = useState('');
+    const [reqBudget, setReqBudget] = useState('');
+    const [sending, setSending] = useState(false);
+
+    const requestCelebrity = (kind: 'message' | 'collaborate') => {
+        if (!requireProfile(kind === 'message' ? 'message celebrities' : 'collaborate with celebrities')) return;
+        if (!token || !celebrityId) {
+            const text = `Hi Digitag team, I'd like to ${kind === 'message' ? 'get in touch with' : 'collaborate with'} ${displayName}.`;
+            Linking.openURL(`https://wa.me/917680805720?text=${encodeURIComponent(text)}`).catch(() => {});
+            return;
+        }
+        if (openRequest) {
+            Alert.alert(
+                'Request already sent',
+                `Your ${openRequest.kind === 'MESSAGE' ? 'message' : 'collaboration request'} to ${displayName} is ${openRequest.status === 'CONTACTED' ? 'being handled — the Digitag team is in touch with them' : 'with the Digitag team'}. You'll get a notification when there's an update.`,
+            );
+            return;
+        }
+        setReqMessage('');
+        setReqCampaign('');
+        setReqBudget('');
+        setSheet(kind === 'message' ? 'MESSAGE' : 'COLLAB');
+    };
+
+    const submitRequest = async () => {
+        if (!sheet || !token || !celebrityId || sending) return;
+        const message = reqMessage.trim();
+        if (message.length < 10) {
+            Alert.alert('Add a few more details', 'Tell us a little about what you have in mind (at least 10 characters).');
+            return;
+        }
+        const budgetNum = reqBudget.trim() ? Number(reqBudget.replace(/[^0-9.]/g, '')) : null;
+        setSending(true);
+        const res = await sendCelebrityRequest(token, celebrityId, {
+            kind: sheet,
+            message,
+            campaignName: sheet === 'COLLAB' ? reqCampaign.trim() || undefined : undefined,
+            budget: sheet === 'COLLAB' && budgetNum != null && !Number.isNaN(budgetNum) ? budgetNum : null,
+        });
+        setSending(false);
+        if (!res.success || !res.data) {
+            Alert.alert('Could not send', res.error || 'Please try again.');
+            return;
+        }
+        setOpenRequest(res.data);
+        setSheet(null);
+        Alert.alert('Request sent', `The Digitag team will reach out to ${displayName} and update you in Notifications.`);
+    };
 
     const verified = isVerified !== 'false';
     const followers = followerCount ? Number(followerCount) : 0;
@@ -196,7 +306,8 @@ export default function CelebrityProfile() {
                     <TouchableOpacity
                         style={[styles.followBtn, isFollowing && styles.followBtnFollowing]}
                         activeOpacity={0.85}
-                        onPress={() => setIsFollowing(f => !f)}
+                        onPress={toggleFollow}
+                        disabled={followBusy}
                     >
                         <Text style={[styles.followBtnText, isFollowing && styles.followBtnTextFollowing]}>
                             {isFollowing ? 'Following' : 'Follow'}
@@ -359,7 +470,7 @@ export default function CelebrityProfile() {
 
             {/* ── Bottom Action Bar (fixed) ── */}
             <View style={styles.bottomBar}>
-                <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85}>
+                <TouchableOpacity style={styles.messageBtn} activeOpacity={0.85} onPress={() => requestCelebrity('message')}>
                     <Ionicons name="send-outline" size={16} color="#fff" />
                     <Text style={styles.messageBtnText}>Message</Text>
                 </TouchableOpacity>
@@ -370,12 +481,67 @@ export default function CelebrityProfile() {
                     end={{ x: 1, y: 0 }}
                     style={styles.collabGradient}
                 >
-                    <TouchableOpacity style={styles.collabBtn} activeOpacity={0.85}>
+                    <TouchableOpacity style={styles.collabBtn} activeOpacity={0.85} onPress={() => requestCelebrity('collaborate')}>
                         <Ionicons name="people-outline" size={16} color="#fff" />
-                        <Text style={styles.collabBtnText}>Collaborate</Text>
+                        <Text style={styles.collabBtnText}>{openRequest ? 'Request sent' : 'Collaborate'}</Text>
                     </TouchableOpacity>
                 </LinearGradient>
             </View>
+
+            {/* ── Message / Collaborate request sheet ── */}
+            <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+                    <Pressable style={StyleSheet.absoluteFill} onPress={() => !sending && setSheet(null)}>
+                        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} />
+                    </Pressable>
+                    <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
+                        <Text style={styles.sheetTitle}>
+                            {sheet === 'MESSAGE' ? `Message ${displayName}` : `Collaborate with ${displayName}`}
+                        </Text>
+                        <Text style={styles.sheetSub}>
+                            The Digitag team passes this on to {displayName} and keeps you posted in Notifications.
+                        </Text>
+                        {sheet === 'COLLAB' && (
+                            <TextInput
+                                style={styles.sheetInput}
+                                placeholder="Campaign name (optional)"
+                                placeholderTextColor="#6E7180"
+                                value={reqCampaign}
+                                onChangeText={setReqCampaign}
+                                maxLength={120}
+                            />
+                        )}
+                        <TextInput
+                            style={[styles.sheetInput, { height: 110, textAlignVertical: 'top', paddingTop: 12 }]}
+                            placeholder={sheet === 'MESSAGE' ? 'Your message' : 'What do you have in mind? Product, deliverables, dates…'}
+                            placeholderTextColor="#6E7180"
+                            value={reqMessage}
+                            onChangeText={setReqMessage}
+                            multiline
+                            maxLength={1000}
+                        />
+                        {sheet === 'COLLAB' && (
+                            <TextInput
+                                style={styles.sheetInput}
+                                placeholder="Budget in ₹ (optional)"
+                                placeholderTextColor="#6E7180"
+                                value={reqBudget}
+                                onChangeText={setReqBudget}
+                                keyboardType="numeric"
+                                maxLength={12}
+                            />
+                        )}
+                        <TouchableOpacity onPress={submitRequest} disabled={sending} activeOpacity={0.85} style={{ marginTop: 6 }}>
+                            <LinearGradient colors={['#3B82F6', '#6C47FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.sheetSend}>
+                                {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.collabBtnText}>Send request</Text>}
+                            </LinearGradient>
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={() => setSheet(null)} disabled={sending} style={styles.sheetCancel}>
+                            <Text style={styles.sheetCancelText}>Cancel</Text>
+                        </TouchableOpacity>
+                    </View>
+                </KeyboardAvoidingView>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -831,6 +997,30 @@ const styles = StyleSheet.create({
     },
 
     // Bottom bar
+    sheet: {
+        backgroundColor: '#14141C',
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        paddingHorizontal: 20,
+        paddingTop: 20,
+        gap: 10,
+    },
+    sheetTitle: { color: '#fff', fontSize: 18, fontFamily: fonts.semibold },
+    sheetSub: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontFamily: fonts.regular, marginBottom: 4 },
+    sheetInput: {
+        backgroundColor: 'rgba(255,255,255,0.06)',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderRadius: 12,
+        color: '#fff',
+        fontSize: 14,
+        fontFamily: fonts.regular,
+        paddingHorizontal: 14,
+        height: 48,
+    },
+    sheetSend: { height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+    sheetCancel: { alignItems: 'center', paddingVertical: 10 },
+    sheetCancelText: { color: 'rgba(255,255,255,0.7)', fontSize: 14, fontFamily: fonts.medium },
     bottomBar: {
         position: 'absolute',
         bottom: 0,

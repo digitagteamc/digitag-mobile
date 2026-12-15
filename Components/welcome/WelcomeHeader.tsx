@@ -229,7 +229,9 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
     }, [token])
   );
   const isLoggedIn = Boolean(token);
-  const { unreadCount } = useNotificationCount();
+  const { unreadCount, refreshUnreadCount } = useNotificationCount();
+  // Re-check the badge whenever the home page comes back into view (e.g. after reading them).
+  useFocusEffect(useCallback(() => { refreshUnreadCount(); }, [refreshUnreadCount]));
 
   return (
     <>
@@ -274,10 +276,6 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
         <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 45, color: '#7c8291', fontSize: 13, top: 14, width: 1000 }}>
           Search editors, brands, campaigns…
         </T>
-        <View style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.1)', height: 24, left: 353, top: 13, width: 1 }} />
-        <View style={{ position: 'absolute', left: 365, width: 20, height: 20, top: 15 }}>
-          <ThemeFade theme={theme} render={(t) => <Image source={t.img.mic} resizeMode="stretch" style={FILL} />} />
-        </View>
       </Pressable>
       {/* Tab Highlight */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', height: 94, top: 186, width: 128 }, highlightStyle]}>

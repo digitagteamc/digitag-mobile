@@ -1,7 +1,7 @@
 /**
  * BrandProfileScreen — implements the "Brand-profile-view" design from Figma
- * node 9538-18223. Displays brand header card, stats grid, social links,
- * campaigns, team members, and creator reviews.
+ * node 9538-18223. Displays brand header card, real stats (GET /brands/analytics),
+ * social links, brand tools and the brand's own campaigns (GET /brand-requirements/mine).
  *
  * Preserves existing navigation / auth functionality — no tab or routing
  * changes are made here.
@@ -28,7 +28,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
-import { getMyBrandProfile } from '../../services/userService';
+import { BrandAnalytics, getBrandAnalytics, getMyBrandProfile, getMyBrandRequirements } from '../../services/userService';
+import { compact } from '../../Components/welcome/liveData';
 
 /* ─── colour tokens ────────────────────────────────────────────── */
 const PURPLE = '#6C47FF';
@@ -41,14 +42,6 @@ const BORDER = 'rgba(255,255,255,0.09)';
 const TEXT_PRIMARY = '#FFFFFF';
 const TEXT_SECONDARY = '#9D9DB5';
 const TEXT_MUTED = '#55556A';
-
-/* ─── static placeholder data (replaced by real API data when available) ─── */
-const PLACEHOLDER_STATS = [
-  { value: '128', label: 'Campaigns Run' },
-  { value: '340', label: 'Creators Partnered' },
-  { value: '42M', label: 'Total Reach' },
-  { value: '4.8★', label: 'Avg Rating' },
-];
 
 interface SocialCard {
   platform: string;
@@ -63,23 +56,8 @@ interface CampaignItem {
   id: string;
   title: string;
   dates: string;
-  creatorsCount: number;
-  status: 'Active' | 'Completed' | 'Upcoming';
-}
-
-interface TeamMember {
-  id: string;
-  name: string;
-  role: string;
-  avatar?: string;
-}
-
-interface ReviewItem {
-  id: string;
-  reviewer: string;
-  rating: number;
-  text: string;
-  avatar?: string;
+  responses: number;
+  status: 'Active' | 'Completed' | 'Closed';
 }
 
 interface BrandProfile {
@@ -95,19 +73,17 @@ interface BrandProfile {
   instagramHandle?: string;
   instagramFollowers?: number;
   youtubeHandle?: string;
+  youtubeFollowers?: number;
+  approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
   twitterHandle?: string;
   email?: string;
-}
-
-function ratingStars(rating: number): string {
-  return '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
 }
 
 function statusColor(status: CampaignItem['status']) {
   switch (status) {
     case 'Active': return { bg: 'rgba(16,185,129,0.14)', text: '#10B981', border: 'rgba(16,185,129,0.3)' };
     case 'Completed': return { bg: 'rgba(120,120,160,0.14)', text: '#9D9DB5', border: 'rgba(120,120,160,0.3)' };
-    case 'Upcoming': return { bg: 'rgba(108,71,255,0.14)', text: PURPLE, border: 'rgba(108,71,255,0.3)' };
+    case 'Closed': return { bg: 'rgba(255,90,90,0.12)', text: '#FF7A7A', border: 'rgba(255,90,90,0.3)' };
   }
 }
 
@@ -118,6 +94,8 @@ export default function BrandProfileScreen() {
   const { token, logout } = useAuth();
 
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
+  const [analytics, setAnalytics] = useState<BrandAnalytics | null>(null);
+  const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeCampaignTab, setActiveCampaignTab] = useState<'Active' | 'Past'>('Active');
@@ -127,9 +105,23 @@ export default function BrandProfileScreen() {
   const fetchBrand = useCallback(async () => {
     if (!token) { setLoading(false); return; }
     try {
-      const res = await getMyBrandProfile(token);
+      const [res, statsRes, campRes] = await Promise.all([
+        getMyBrandProfile(token),
+        getBrandAnalytics(token),
+        getMyBrandRequirements(token),
+      ]);
       if (res.success && res.data) {
         setBrandProfile(res.data);
+      }
+      if (statsRes.success && statsRes.data) setAnalytics(statsRes.data);
+      if (campRes.success && Array.isArray(campRes.data)) {
+        setCampaigns(campRes.data.map((r: any) => ({
+          id: r.id,
+          title: r.title || 'Untitled campaign',
+          dates: `Posted ${new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+          responses: r.pitchCount ?? 0,
+          status: r.status === 'ACTIVE' ? 'Active' : r.status === 'COMPLETED' ? 'Completed' : 'Closed',
+        })));
       }
     } catch (e) {
       console.warn('BrandProfileScreen fetch error:', e);
@@ -149,13 +141,28 @@ export default function BrandProfileScreen() {
   /* ── derived values ── */
   const displayName = brandProfile?.businessName || brandProfile?.name || 'Your Brand';
   const initials = displayName.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
-  const industry = brandProfile?.category || 'Fashion & Lifestyle';
+  const industry = brandProfile?.category || '';
   const location = brandProfile?.location || '';
   const website = brandProfile?.website || '';
-  const bio = brandProfile?.bio || 'A leading brand partnering with creators for impactful campaigns.';
+  const bio = brandProfile?.bio || 'Add a short bio so creators know what your brand is about.';
   const partnerSince = brandProfile?.partnerSince
-    ? `Partner since ${brandProfile.partnerSince}`
+    ? `Joined ${new Date(brandProfile.partnerSince).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`
     : '';
+  const approval = brandProfile?.approvalStatus;
+
+  const stats = [
+    { value: analytics ? compact(analytics.campaigns.total) : '–', label: 'Campaigns Run' },
+    { value: analytics ? compact(analytics.creatorsPartnered) : '–', label: 'Creators Partnered' },
+    { value: analytics ? compact(analytics.responses.total) : '–', label: 'Responses' },
+    { value: analytics ? compact(analytics.followers.total) : '–', label: 'Followers' },
+  ];
+
+  const tools: { label: string; icon: keyof typeof Ionicons.glyphMap; route: string }[] = [
+    { label: 'My Campaigns', icon: 'megaphone-outline', route: '/brands/campaign' },
+    { label: 'Analytics', icon: 'stats-chart-outline', route: '/analytics-brand' },
+    { label: 'Ad Requests', icon: 'tv-outline', route: '/my-ad-requests' },
+    { label: 'Celebrities', icon: 'star-outline', route: '/celebrities' },
+  ];
 
   /* ── social cards derived from profile ── */
   const socialCards: SocialCard[] = [];
@@ -164,7 +171,7 @@ export default function BrandProfileScreen() {
       platform: 'Instagram',
       icon: 'logo-instagram',
       iconColor: '#E1306C',
-      followers: brandProfile.instagramFollowers ? `${(brandProfile.instagramFollowers / 1000).toFixed(0)}K` : undefined,
+      followers: brandProfile.instagramFollowers ? compact(brandProfile.instagramFollowers) : undefined,
       handle: brandProfile.instagramHandle,
       url: `https://instagram.com/${brandProfile.instagramHandle}`,
     });
@@ -174,6 +181,7 @@ export default function BrandProfileScreen() {
       platform: 'YouTube',
       icon: 'logo-youtube',
       iconColor: '#FF0000',
+      followers: brandProfile.youtubeFollowers ? compact(brandProfile.youtubeFollowers) : undefined,
       handle: brandProfile.youtubeHandle,
       url: `https://youtube.com/@${brandProfile.youtubeHandle}`,
     });
@@ -188,25 +196,8 @@ export default function BrandProfileScreen() {
     });
   }
 
-  /* ── placeholder campaigns / team / reviews ── */
-  const campaigns: CampaignItem[] = [
-    { id: '1', title: "Summer Drop '26", dates: 'Jun 1 – Aug 15', creatorsCount: 24, status: 'Active' },
-    { id: '2', title: 'Festive Styling Edit', dates: 'Jul 10 – Sep 30', creatorsCount: 18, status: 'Active' },
-    { id: '3', title: 'Monsoon Lookbook', dates: 'Mar 1 – May 15', creatorsCount: 31, status: 'Completed' },
-  ];
-
-  const team: TeamMember[] = [
-    { id: '1', name: 'Priya Singh', role: 'Marketing Lead' },
-    { id: '2', name: 'Arjun Mehta', role: 'Partnerships Manager' },
-  ];
-
-  const reviews: ReviewItem[] = [
-    { id: '1', reviewer: 'Aisha Verma', rating: 5, text: 'Smooth collaboration and clear briefs. Payment was on time.' },
-    { id: '2', reviewer: 'Rohit Nair', rating: 4, text: 'Great creative freedom, would partner again for future drops.' },
-  ];
-
   const filteredCampaigns = campaigns.filter(c =>
-    activeCampaignTab === 'Active' ? c.status !== 'Completed' : c.status === 'Completed'
+    activeCampaignTab === 'Active' ? c.status === 'Active' : c.status !== 'Active'
   );
 
   /* ── loading state ── */
@@ -285,6 +276,18 @@ export default function BrandProfileScreen() {
             <TouchableOpacity
               style={styles.dropdownItem}
               activeOpacity={0.7}
+              onPress={() => {
+                setShowDropdown(false);
+                router.push('/switch-role' as any);
+              }}
+            >
+              <Ionicons name="swap-horizontal-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
+              <Text style={styles.dropdownText}>Switch / Add Profile</Text>
+            </TouchableOpacity>
+            <View style={styles.dropdownDivider} />
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              activeOpacity={0.7}
               onPress={async () => {
                 setShowDropdown(false);
                 try {
@@ -339,17 +342,30 @@ export default function BrandProfileScreen() {
                   </LinearGradient>
                 )}
               </View>
-              {/* Verified Check Badge */}
-              <View style={styles.verifiedBadge}>
-                <Ionicons name="checkmark-circle" size={18} color="#2A7BFF" />
-              </View>
+              {/* Verified Check Badge — approved brands only */}
+              {approval === 'APPROVED' ? (
+                <View style={styles.verifiedBadge}>
+                  <Ionicons name="checkmark-circle" size={18} color="#2A7BFF" />
+                </View>
+              ) : null}
             </View>
 
             {/* Name & Industry Tag */}
             <View style={{ flex: 1, marginLeft: 16 }}>
               <Text style={styles.brandName} numberOfLines={1}>{displayName}</Text>
-              <View style={styles.industryTag}>
-                <Text style={styles.industryTagText}>{industry}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {industry ? (
+                  <View style={styles.industryTag}>
+                    <Text style={styles.industryTagText}>{industry}</Text>
+                  </View>
+                ) : null}
+                {approval && approval !== 'APPROVED' ? (
+                  <View style={[styles.industryTag, { backgroundColor: approval === 'REJECTED' ? 'rgba(255,90,90,0.14)' : 'rgba(245,195,68,0.14)' }]}>
+                    <Text style={[styles.industryTagText, { color: approval === 'REJECTED' ? '#FF7A7A' : '#F5C344' }]}>
+                      {approval === 'REJECTED' ? 'Not approved' : 'Pending approval'}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             </View>
           </View>
@@ -357,14 +373,18 @@ export default function BrandProfileScreen() {
           {/* Meta Information Rows */}
           <View style={styles.metaContainer}>
             <View style={styles.metaRow}>
-              <View style={styles.metaItem}>
-                <Ionicons name="location-outline" size={16} color={TEXT_SECONDARY} />
-                <Text style={styles.metaText}>{location}</Text>
-              </View>
-              <View style={styles.metaItem}>
-                <Ionicons name="calendar-outline" size={16} color={TEXT_SECONDARY} />
-                <Text style={styles.metaText}>{partnerSince}</Text>
-              </View>
+              {location ? (
+                <View style={styles.metaItem}>
+                  <Ionicons name="location-outline" size={16} color={TEXT_SECONDARY} />
+                  <Text style={styles.metaText}>{location}</Text>
+                </View>
+              ) : null}
+              {partnerSince ? (
+                <View style={styles.metaItem}>
+                  <Ionicons name="calendar-outline" size={16} color={TEXT_SECONDARY} />
+                  <Text style={styles.metaText}>{partnerSince}</Text>
+                </View>
+              ) : null}
             </View>
 
             {website ? (
@@ -391,7 +411,7 @@ export default function BrandProfileScreen() {
           <View style={styles.actionRow}>
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => router.push('/(tabs)/messages' as any)}
+              onPress={() => router.push('/Brand-Create-Campaign' as any)}
               style={styles.actionBtnFillWrap}
             >
               <LinearGradient
@@ -400,7 +420,7 @@ export default function BrandProfileScreen() {
                 end={{ x: 1, y: 1 }}
                 style={styles.actionBtnFillGradient}
               >
-                <Text style={styles.actionBtnFillText}>Message</Text>
+                <Text style={styles.actionBtnFillText}>Create Campaign</Text>
               </LinearGradient>
             </TouchableOpacity>
 
@@ -409,7 +429,7 @@ export default function BrandProfileScreen() {
               activeOpacity={0.8}
               onPress={() => router.push('/Brands-completeprofile' as any)}
             >
-              <Text style={styles.actionBtnOutlineText}>Follow</Text>
+              <Text style={styles.actionBtnOutlineText}>Edit Profile</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -450,7 +470,7 @@ export default function BrandProfileScreen() {
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Brand Stats</Text>
             <View style={styles.statsGrid}>
-              {PLACEHOLDER_STATS.map((stat, i) => (
+              {stats.map((stat, i) => (
                 <View key={i} style={styles.statCard}>
                   <Text style={styles.statValue}>{stat.value}</Text>
                   <Text style={styles.statLabel}>{stat.label}</Text>
@@ -462,60 +482,43 @@ export default function BrandProfileScreen() {
           {/* ── SOCIAL LINKS ── */}
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>Social links</Text>
-            <View style={styles.socialRow}>
-              {/* Instagram */}
-              <TouchableOpacity
-                style={styles.socialCard}
-                activeOpacity={0.8}
-                onPress={() => brandProfile?.instagramHandle && Linking.openURL(`https://instagram.com/${brandProfile.instagramHandle}`).catch(() => {})}
-              >
-                <LinearGradient
-                  colors={['#F58529', '#DD2A7B', '#833AB4']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.socialIconBox}
-                >
-                  <Ionicons name="logo-instagram" size={18} color="#FFFFFF" />
-                </LinearGradient>
-                <Text style={styles.socialValue} numberOfLines={1}>
-                  {brandProfile?.instagramFollowers ? `${(brandProfile.instagramFollowers / 1000).toFixed(0)}K` : '215K'}
-                </Text>
-                <Text style={styles.socialSubLabel}>Followers</Text>
+            {socialCards.length === 0 ? (
+              <TouchableOpacity activeOpacity={0.8} onPress={() => router.push('/Brands-completeprofile' as any)}>
+                <Text style={styles.emptyText}>No social links yet — add Instagram, YouTube or your website.</Text>
               </TouchableOpacity>
+            ) : (
+              <View style={styles.socialRow}>
+                {socialCards.map((card) => (
+                  <TouchableOpacity
+                    key={card.platform}
+                    style={styles.socialCard}
+                    activeOpacity={0.8}
+                    onPress={() => card.url && Linking.openURL(card.url).catch(() => {})}
+                  >
+                    <View style={[styles.socialIconBox, { backgroundColor: card.iconColor }]}>
+                      <Ionicons name={card.icon} size={18} color="#FFFFFF" />
+                    </View>
+                    <Text style={styles.socialValue} numberOfLines={1}>
+                      {card.followers ?? card.handle}
+                    </Text>
+                    <Text style={styles.socialSubLabel}>{card.followers ? 'Followers' : card.platform === 'Website' ? 'Visit site' : card.platform}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+        </View>
 
-              {/* Website / Link */}
-              <TouchableOpacity
-                style={styles.socialCard}
-                activeOpacity={0.8}
-                onPress={() => website && Linking.openURL(website.startsWith('http') ? website : `https://${website}`).catch(() => {})}
-              >
-                <LinearGradient
-                  colors={['#2A7BFF', '#6C47FF']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.socialIconBox}
-                >
-                  <Ionicons name="link" size={18} color="#FFFFFF" />
-                </LinearGradient>
-                <Text style={styles.socialValue} numberOfLines={1}>
-                  {website ? website.replace(/^https?:\/\//, '') : 'novaapparel'}
-                </Text>
-                <Text style={styles.socialSubLabel}>Visit site</Text>
+        {/* ── BRAND TOOLS ── */}
+        <View style={styles.sectionContainer}>
+          <Text style={styles.sectionTitle}>Brand tools</Text>
+          <View style={styles.statsGrid}>
+            {tools.map((t) => (
+              <TouchableOpacity key={t.label} style={[styles.statCard, styles.toolCard]} activeOpacity={0.8} onPress={() => router.push(t.route as any)}>
+                <Ionicons name={t.icon} size={20} color="#9B82FF" />
+                <Text style={styles.toolLabel}>{t.label}</Text>
               </TouchableOpacity>
-
-              {/* LinkedIn */}
-              <TouchableOpacity
-                style={styles.socialCard}
-                activeOpacity={0.8}
-                onPress={() => Linking.openURL('https://linkedin.com').catch(() => {})}
-              >
-                <View style={[styles.socialIconBox, { backgroundColor: '#0077B5' }]}>
-                  <Ionicons name="logo-linkedin" size={18} color="#FFFFFF" />
-                </View>
-                <Text style={styles.socialValue} numberOfLines={1}>18K</Text>
-                <Text style={styles.socialSubLabel}>Followers</Text>
-              </TouchableOpacity>
-            </View>
+            ))}
           </View>
         </View>
 
@@ -540,12 +543,21 @@ export default function BrandProfileScreen() {
           </View>
 
           {filteredCampaigns.length === 0 ? (
-            <Text style={styles.emptyText}>No {activeCampaignTab.toLowerCase()} campaigns.</Text>
+            <TouchableOpacity activeOpacity={0.8} onPress={() => activeCampaignTab === 'Active' && router.push('/Brand-Create-Campaign' as any)}>
+              <Text style={styles.emptyText}>
+                {activeCampaignTab === 'Active' ? 'No live campaigns. Tap to create one.' : 'No past campaigns yet.'}
+              </Text>
+            </TouchableOpacity>
           ) : (
             filteredCampaigns.map(c => {
               const col = statusColor(c.status);
               return (
-                <View key={c.id} style={styles.campaignCard}>
+                <TouchableOpacity
+                  key={c.id}
+                  style={styles.campaignCard}
+                  activeOpacity={0.85}
+                  onPress={() => router.push({ pathname: '/requirement-responses', params: { requirementId: c.id } } as any)}
+                >
                   {/* Thumbnail placeholder */}
                   <LinearGradient
                     colors={[PURPLE, '#5129FF']}
@@ -557,60 +569,17 @@ export default function BrandProfileScreen() {
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={styles.campaignTitle} numberOfLines={1}>{c.title}</Text>
                     <Text style={styles.campaignMeta}>
-                      {c.dates} · {c.creatorsCount} creators
+                      {c.dates} · {c.responses} {c.responses === 1 ? 'response' : 'responses'}
                     </Text>
                   </View>
 
                   <View style={[styles.statusPill, { backgroundColor: col.bg, borderColor: col.border }]}>
                     <Text style={[styles.statusPillText, { color: col.text }]}>{c.status}</Text>
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             })
           )}
-        </View>
-
-        {/* ── TEAM ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Team</Text>
-          {team.map(member => (
-            <View key={member.id} style={styles.teamCard}>
-              <View style={styles.teamAvatar}>
-                <Text style={styles.teamAvatarText}>
-                  {member.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
-                </Text>
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.teamName}>{member.name}</Text>
-                <Text style={styles.teamRole}>{member.role}</Text>
-              </View>
-              <TouchableOpacity style={styles.atBtn} activeOpacity={0.7}>
-                <Text style={styles.atBtnText}>@</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
-
-        {/* ── REVIEWS ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Reviews</Text>
-          <Text style={styles.reviewsSummary}>4.8 ★ · 56 reviews from creators</Text>
-          {reviews.map(r => (
-            <View key={r.id} style={styles.reviewCard}>
-              <View style={styles.reviewHeader}>
-                <View style={styles.reviewAvatar}>
-                  <Text style={styles.reviewAvatarText}>
-                    {r.reviewer.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
-                  </Text>
-                </View>
-                <View style={{ flex: 1, marginLeft: 10 }}>
-                  <Text style={styles.reviewerName}>{r.reviewer}</Text>
-                  <Text style={styles.reviewStars}>{ratingStars(r.rating)}</Text>
-                </View>
-              </View>
-              <Text style={styles.reviewText}>{r.text}</Text>
-            </View>
-          ))}
         </View>
 
         {/* ── EDIT PROFILE CTA ── */}
@@ -1032,6 +1001,16 @@ const styles = StyleSheet.create({
   statusPillText: {
     fontSize: 11,
     fontFamily: 'Poppins_600SemiBold',
+  },
+  toolCard: {
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  toolLabel: {
+    color: TEXT_PRIMARY,
+    fontSize: 14,
+    fontFamily: 'Poppins_500Medium',
   },
   emptyText: {
     color: TEXT_SECONDARY,

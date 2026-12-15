@@ -1,47 +1,55 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import IconButton from '../Components/ui/IconButton';
 import StatusBadge from '../Components/ui/StatusBadge';
-import { Role, useAuth } from '../context/AuthContext';
+import { completeProfilePath } from '../Components/ui/ProfileTypeDropdown';
+import { useAuth } from '../context/AuthContext';
 import { fonts, palette, rolePalettes, spacing } from '../theme/colors';
 import { switchRole as apiSwitchRole } from '../services/userService';
 
-// Excluded from this store submission — same pattern as
-// PREMIUM_ENABLED_THIS_BUILD in profile.tsx. No UI currently links here, but
-// the route is still reachable directly (file-based routing registers it
-// regardless of the Stack.Screen entry in _layout.tsx), so this bounces
-// anyone who lands on it back to Profile instead. Flip to true to bring the
-// feature back in a future build.
-const SWITCH_ROLE_ENABLED_THIS_BUILD = false;
+type SwitchRole = 'CREATOR' | 'FREELANCER' | 'BRAND' | 'AGENCY';
+
+// Card colours per profile type (Brand / Agency aren't in rolePalettes).
+const ROLE_COLORS: Record<SwitchRole, { primary: string; soft: string }> = {
+    CREATOR: { primary: rolePalettes.CREATOR.primary, soft: rolePalettes.CREATOR.soft },
+    FREELANCER: { primary: rolePalettes.FREELANCER.primary, soft: rolePalettes.FREELANCER.soft },
+    BRAND: { primary: '#4F8CFF', soft: 'rgba(79, 140, 255, 0.12)' },
+    AGENCY: { primary: '#E8C88F', soft: 'rgba(232, 200, 143, 0.12)' },
+};
+
+const ROLE_CARDS: { role: SwitchRole; label: string; description: string }[] = [
+    { role: 'CREATOR', label: 'Creator', description: 'Content makers, influencers and brand collaborators.' },
+    { role: 'FREELANCER', label: 'Freelancer', description: 'Video editors, designers, photographers, writers.' },
+    { role: 'BRAND', label: 'Brand', description: 'Run campaigns and hire creators and freelancers.' },
+    { role: 'AGENCY', label: 'Agency', description: 'Manage creators and campaigns for your clients.' },
+];
 
 /**
- * Role switcher / add-role screen. Shown from Profile → Switch Role.
+ * Switch / add profile. One phone number is one account; each profile type is a separate
+ * profile under it, and one is active at a time. Opened from Profile → Switch / Add Profile.
  *
- * Behavior:
- *   - If a role has a completed profile → "Switch to <Role>" (activates it)
- *   - If a role has no profile → "Add <Role> profile" (switches server-side
- *     and routes to the corresponding signup form so the user can create it)
+ *   - Type with a completed profile → "Switch to <Type>" (activates it, back to Home)
+ *   - Type with no profile → "Add <Type> profile" (activates it, opens its Complete Profile form)
+ *   - Agency → coming soon
  */
 export default function SwitchRoleScreen() {
     const router = useRouter();
     const { token, userRole, profiles, login, userPhone } = useAuth();
-    const [busy, setBusy] = useState<Role | null>(null);
+    const [busy, setBusy] = useState<SwitchRole | null>(null);
+    const activeRole = userRole?.toUpperCase();
 
-    useEffect(() => {
-        if (!SWITCH_ROLE_ENABLED_THIS_BUILD) {
-            router.replace('/(tabs)/profile');
+    const choose = async (role: SwitchRole) => {
+        if (busy || role === activeRole) return;
+        if (role === 'AGENCY') {
+            router.push('/agency-coming-soon' as any);
+            return;
         }
-    }, []);
-
-    if (!SWITCH_ROLE_ENABLED_THIS_BUILD) return null;
-
-    const choose = async (role: Role) => {
         if (!token) {
-            Alert.alert('Sign in required', 'Please sign in to switch roles.');
+            Alert.alert('Sign in required', 'Please sign in to switch profiles.');
             return;
         }
         setBusy(role);
@@ -52,7 +60,7 @@ export default function SwitchRoleScreen() {
             return;
         }
 
-        // Update local session state and storage with new profile tokens
+        // Update local session state and storage with the new profile's tokens
         login({
             phone: userPhone || res.data.user.mobileNumber,
             token: res.data.tokens.accessToken,
@@ -63,15 +71,9 @@ export default function SwitchRoleScreen() {
             profiles: res.data.profiles,
         });
 
-        // If the target role already has a profile, drop the user straight
-        // into the tabs in that role. Otherwise send them to the signup form
-        // for the role they just activated.
-        if (res.data.profiles[role]) {
-            router.replace('/welcome');
-        } else {
-            const target = role === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator';
-            router.replace(target as any);
-        }
+        // Existing profile: straight to Home in that role. New one: its Complete Profile form.
+        if (res.data.profiles?.[role]) router.replace('/welcome');
+        else router.replace(completeProfilePath(role) as any);
     };
 
     return (
@@ -80,33 +82,29 @@ export default function SwitchRoleScreen() {
                 <IconButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}>
                     <Ionicons name="chevron-back" size={20} color="#fff" />
                 </IconButton>
-                <Text style={styles.headerTitle}>Switch Role</Text>
+                <Text style={styles.headerTitle}>Switch / Add Profile</Text>
                 <View style={{ width: 36 }} />
             </View>
 
-            <Text style={styles.subtitle}>
-                One account, two experiences. Switch between Creator and Freelancer whenever you like — your data stays intact on both sides.
-            </Text>
+            <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+                <Text style={styles.subtitle}>
+                    One number, many profiles. Keep a separate profile for each thing you do and switch between them anytime. Each profile keeps its own details, posts and chats.
+                </Text>
 
-            <RoleCard
-                role="CREATOR"
-                label="Creator"
-                description="Content makers, influencers, and brand collaborators."
-                active={userRole === 'CREATOR'}
-                hasProfile={profiles.CREATOR}
-                busy={busy === 'CREATOR'}
-                onPress={() => choose('CREATOR')}
-            />
-
-            <RoleCard
-                role="FREELANCER"
-                label="Freelancer"
-                description="Video editors, designers, photographers, writers."
-                active={userRole === 'FREELANCER'}
-                hasProfile={profiles.FREELANCER}
-                busy={busy === 'FREELANCER'}
-                onPress={() => choose('FREELANCER')}
-            />
+                {ROLE_CARDS.map((c) => (
+                    <RoleCard
+                        key={c.role}
+                        role={c.role}
+                        label={c.label}
+                        description={c.description}
+                        active={activeRole === c.role}
+                        hasProfile={c.role !== 'AGENCY' && Boolean(profiles?.[c.role as keyof typeof profiles])}
+                        comingSoon={c.role === 'AGENCY'}
+                        busy={busy === c.role}
+                        onPress={() => choose(c.role)}
+                    />
+                ))}
+            </ScrollView>
         </SafeAreaView>
     );
 }
@@ -117,24 +115,26 @@ function RoleCard({
     description,
     active,
     hasProfile,
+    comingSoon,
     busy,
     onPress,
 }: {
-    role: Role;
+    role: SwitchRole;
     label: string;
     description: string;
     active: boolean;
     hasProfile: boolean;
+    comingSoon?: boolean;
     busy: boolean;
     onPress: () => void;
 }) {
-    const theme = rolePalettes[role];
+    const theme = ROLE_COLORS[role];
 
     return (
         <TouchableOpacity
             activeOpacity={0.88}
             onPress={onPress}
-            disabled={busy}
+            disabled={busy || active}
             style={[
                 styles.card,
                 {
@@ -154,7 +154,9 @@ function RoleCard({
                 <View style={styles.cardTitleRow}>
                     <Text style={[styles.cardTitle, { color: theme.primary }]}>{label}</Text>
                     {active ? (
-                        <StatusBadge label="Active" tone="role" role={role} size="sm" />
+                        <StatusBadge label="Active" tone="info" size="sm" />
+                    ) : comingSoon ? (
+                        <StatusBadge label="Coming soon" tone="neutral" size="sm" />
                     ) : hasProfile ? (
                         <StatusBadge label="Ready" tone="success" size="sm" />
                     ) : (
@@ -163,12 +165,12 @@ function RoleCard({
                 </View>
                 <Text style={styles.cardDesc}>{description}</Text>
                 <Text style={[styles.cardCta, { color: theme.primary }]}>
-                    {busy ? 'Switching…' : active ? 'Currently active' : hasProfile ? `Switch to ${label}` : `Add ${label} profile`}
+                    {busy ? 'Switching…' : active ? 'Currently active' : comingSoon ? 'Coming soon' : hasProfile ? `Switch to ${label}` : `Add ${label} profile`}
                 </Text>
             </View>
             {busy ? (
                 <ActivityIndicator color={theme.primary} />
-            ) : (
+            ) : active ? null : (
                 <Ionicons name="chevron-forward" size={20} color={theme.primary} />
             )}
         </TouchableOpacity>

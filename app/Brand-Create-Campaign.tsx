@@ -16,6 +16,7 @@ import {
     View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { createBrandRequirement } from '../services/userService';
 
 const OBJECTIVES = ['Awareness', 'Engagement', 'Conversions', 'App Installs'] as const;
@@ -72,6 +73,7 @@ function parseCreatorCount(label: string): { min?: number; max?: number } {
 
 export default function BrandCreateCampaign() {
     const router = useRouter();
+    const { requireProfile } = useProfileGate();
     const { token } = useAuth();
     const [launching, setLaunching] = useState(false);
 
@@ -99,6 +101,7 @@ export default function BrandCreateCampaign() {
     };
 
     const handleLaunchCampaign = async () => {
+        if (!requireProfile('launch a campaign')) return;
         if (!category) {
             Alert.alert('Category Required', 'Please select a category for your campaign.');
             return;

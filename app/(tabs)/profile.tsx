@@ -36,7 +36,7 @@ import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRemoteConfig } from '../../hooks/useRemoteConfig';
 import { HOME_ROUTE } from '../../services/homeNavigation';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../../services/socialLinks';
-import { completeCollab, createSubscription, getFullProfile, getInstagramVerificationStatus, getMyPosts, getUserStats, InstagramAccount, listCollaborations, listInstagramAccounts, removeInstagramAccount, startInstagramVerification } from '../../services/userService';
+import { completeCollab, createSubscription, getFullProfile, getInstagramVerificationStatus, getMyPosts, getUserStats, InstagramAccount, listCollaborations, listInstagramAccounts, removeInstagramAccount, startInstagramVerification, switchRole as apiSwitchRole } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
 
 // Ambient glow — an SVG radial gradient rather than RN's shadow* props, so it
@@ -93,6 +93,7 @@ interface ProfileData {
 
 export const MENU_ITEMS = [
   { id: 'my_profile', icon: 'person-outline' as const, label: 'My Profile', imgSrc: require('../../assets/myprofile-icon.png') },
+  { id: 'switch_profile', icon: 'swap-horizontal-outline' as const, label: 'Switch / Add Profile', imgSrc: null },
   { id: 'profile_views', icon: 'eye-outline' as const, label: 'Who Viewed My Profile', imgSrc: null },
   { id: 'saved', icon: 'heart-outline' as const, label: 'Saved Posts', imgSrc: require('../../assets/savedposts.png') },
   { id: 'settings', icon: 'settings-outline' as const, label: 'Settings', imgSrc: require('../../assets/setting.png') },
@@ -105,8 +106,9 @@ const PROFILE_REQUIRED_ITEMS = new Set(['my_profile', 'saved', 'my_posts', 'my_c
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { token, isGuest, userPhone, userRole, userId, logout, setProfiles, isProfileCompleted, needsRoleSelection } = useAuth();
-  const { requireProfile } = useProfileGate();
+  const { token, isGuest, userPhone, userRole, userId, login, logout, profiles, setProfiles, isProfileCompleted, needsRoleSelection } = useAuth();
+  const [switchingBack, setSwitchingBack] = useState(false);
+  const { requireProfile, openCompleteProfile } = useProfileGate();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
   const insets = useSafeAreaInsets();
 
@@ -375,6 +377,7 @@ export default function ProfileScreen() {
 
   const MENU_ACTION_LABELS: Record<string, string> = {
     my_profile: 'view your profile',
+    switch_profile: 'switch or add profiles',
     saved: 'view your saved items',
     my_posts: 'view your posts',
     my_collabs: 'view your collaborations',
@@ -397,6 +400,11 @@ export default function ProfileScreen() {
       router.push(editPath as any);
     }
     if (id === 'my_profile') setViewMode('details');
+    // Needs an account, not a finished profile: someone stuck on one profile can still switch.
+    if (id === 'switch_profile') {
+      if (isGuest || !token) { requireProfile('switch or add profiles'); return; }
+      router.push('/switch-role' as any);
+    }
     if (id === 'my_posts') router.push('/my-posts');
     if (id === 'my_collabs') router.push('/my-collabs');
     if (id === 'profile_views') router.push('/profile-viewers' as any);
@@ -809,6 +817,33 @@ export default function ProfileScreen() {
 
   if (!isGuest && !isProfileCompleted) {
     const gold = '#E8C88F';
+    const roleName = userRole?.toUpperCase() === 'FREELANCER' ? 'Freelancer' : userRole?.toUpperCase() === 'CREATOR' ? 'Creator' : null;
+    // Another of this account's roles already has a finished profile — e.g. they just
+    // switched to Freelancer from a complete Creator profile and backed out of the form.
+    const otherDone = (Object.entries(profiles || {}) as [string, boolean][])
+      .filter(([r, done]) => done && r !== userRole?.toUpperCase())
+      .map(([r]) => r as 'CREATOR' | 'FREELANCER' | 'BRAND');
+    const roleLabel = (r: string) => r.charAt(0) + r.slice(1).toLowerCase();
+    const switchBack = async (role: 'CREATOR' | 'FREELANCER' | 'BRAND') => {
+      if (!token || switchingBack) return;
+      setSwitchingBack(true);
+      const res = await apiSwitchRole(token, role);
+      setSwitchingBack(false);
+      if (!res.success || !res.data) {
+        Alert.alert('Could not switch', res.error || 'Please try again.');
+        return;
+      }
+      login({
+        phone: userPhone || res.data.user.mobileNumber,
+        token: res.data.tokens.accessToken,
+        refreshToken: res.data.tokens.refreshToken,
+        role: res.data.activeRole,
+        id: res.data.user.id,
+        isProfileCompleted: res.data.isProfileCompleted,
+        profiles: res.data.profiles,
+      });
+      router.replace('/welcome' as any);
+    };
     return (
       <View className="flex-1 bg-[#060606] justify-center items-center px-6">
         <StatusBar translucent barStyle="light-content" backgroundColor="transparent" />
@@ -887,7 +922,9 @@ export default function ProfileScreen() {
               className="text-[#fff] text-sm text-center mb-7"
               style={{ fontFamily: 'Poppins_400Regular', lineHeight: 20 }}
             >
-              You&apos;re almost there — finish setting up your profile to unlock posts, follows, collaborations and more.
+              {!needsRoleSelection && roleName
+                ? `Your ${roleName} profile isn't set up yet — finish it to unlock posts, follows, collaborations and more.`
+                : 'You\'re almost there — finish setting up your profile to unlock posts, follows, collaborations and more.'}
             </Text>
 
             <LinearGradient
@@ -899,12 +936,8 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               onPress={() => {
-                // Signed in by number, no role yet: pick a role first, then that role's profile screens.
-                if (needsRoleSelection) {
-                  router.push('/role-selection' as any);
-                  return;
-                }
-                router.push((userRole?.toUpperCase() === 'BRAND' ? '/Brands-completeprofile' : userRole?.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+                // Straight to the form; the profile type is picked in its dropdown.
+                openCompleteProfile();
               }}
               activeOpacity={0.85}
               style={{ width: '100%', borderRadius: 99, shadowColor: theme.primary, shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }}
@@ -926,6 +959,37 @@ export default function ProfileScreen() {
                 <Ionicons name="arrow-forward" size={18} color="#fff" />
               </LinearGradient>
             </TouchableOpacity>
+            {!needsRoleSelection && (
+              <TouchableOpacity
+                onPress={() => (otherDone.length === 1 ? switchBack(otherDone[0]) : router.push('/switch-role' as any))}
+                disabled={switchingBack}
+                activeOpacity={0.85}
+                style={{
+                  width: '100%',
+                  marginTop: 12,
+                  borderRadius: 99,
+                  paddingVertical: 14,
+                  borderWidth: 1,
+                  borderColor: 'rgba(232,200,143,0.45)',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+              >
+                <Ionicons name="swap-horizontal-outline" size={18} color={gold} />
+                <Text style={{ color: gold, fontSize: 15, fontFamily: 'Poppins_600SemiBold' }}>
+                  {switchingBack
+                    ? 'Switching…'
+                    : otherDone.length === 1 ? `Switch back to ${roleLabel(otherDone[0])}` : 'Switch / Add Profile'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {!needsRoleSelection && otherDone.length === 1 && (
+              <TouchableOpacity onPress={() => router.push('/switch-role' as any)} style={{ marginTop: 14 }}>
+                <Text style={{ color: '#B8B8C6', fontSize: 13, fontFamily: 'Poppins_500Medium' }}>Switch / Add another profile</Text>
+              </TouchableOpacity>
+            )}
           </BlurView>
         </LinearGradient>
 

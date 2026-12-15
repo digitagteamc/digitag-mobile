@@ -17,14 +17,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
-import { getFollowSuggestions } from '../services/userService';
+import { getTopUsers } from '../services/userService';
+import { compact } from '../Components/welcome/liveData';
 import { fonts, palette } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 const imgAllCreator = require('../assets/all-creator.png');
 
 function formatCount(n?: number | string | null) {
-    if (!n) return '50.6M';
+    if (!n) return '—';
     if (typeof n === 'string') return n;
     if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
     if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -58,102 +59,12 @@ const FILTER_DATA: Record<FilterTab, string[]> = {
     Language: ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali'],
 };
 
-const DEFAULT_CREATORS = [
-    {
-        id: 'c-1',
-        name: 'FreshBrew Co.',
-        category: 'Entertainment',
-        location: 'Hyderabad',
-        platform: 'Instagram',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-2',
-        name: 'FreshBrew Co.',
-        category: 'Fashion & Lifestyle',
-        location: 'Bangalore',
-        platform: 'Instagram',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-3',
-        name: 'FreshBrew Co.',
-        category: 'Beauty',
-        location: 'Mumbai',
-        platform: 'YouTube',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-4',
-        name: 'FreshBrew Co.',
-        category: 'Technology',
-        location: 'Delhi',
-        platform: 'YouTube',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-5',
-        name: 'FreshBrew Co.',
-        category: 'Travel',
-        location: 'Chennai',
-        platform: 'Instagram',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-6',
-        name: 'FreshBrew Co.',
-        category: 'Food',
-        location: 'Pune',
-        platform: 'Instagram',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-7',
-        name: 'FreshBrew Co.',
-        category: 'Fitness & Health',
-        location: 'Hyderabad',
-        platform: 'YouTube',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-    {
-        id: 'c-8',
-        name: 'FreshBrew Co.',
-        category: 'Gaming',
-        location: 'Bangalore',
-        platform: 'YouTube',
-        followersCount: 50600000,
-        avatar: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=300&q=80',
-        instagramReach: 50600000,
-        youtubeReach: 50600000,
-    },
-];
 
 export default function AllCreatorsScreen() {
     const router = useRouter();
     const { token } = useAuth();
 
-    const [creators, setCreators] = useState<any[]>(DEFAULT_CREATORS);
+    const [creators, setCreators] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -184,25 +95,24 @@ export default function AllCreatorsScreen() {
             return;
         }
         try {
-            const res = await getFollowSuggestions(token, { limit: 50, role: 'CREATOR' });
-            if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-                const mapped = res.data.map((item: any, idx: number) => ({
-                    id: item.id || `fetched-${idx}`,
-                    name: item.name || item.username || 'Creator',
-                    category: item.categoryNames?.[0] || item.category || 'Entertainment',
-                    location: item.location || 'Hyderabad',
-                    platform: item.platform || 'Instagram',
-                    followersCount: item.instagramFollowers || 50600000,
-                    avatar: item.profilePicture || DEFAULT_CREATORS[idx % DEFAULT_CREATORS.length].avatar,
-                    instagramReach: item.instagramFollowers || 50600000,
-                    youtubeReach: item.youtubeSubscribers || 50600000,
-                }));
-                setCreators(mapped.length >= 8 ? mapped : [...mapped, ...DEFAULT_CREATORS.slice(mapped.length)]);
-            } else {
-                setCreators(DEFAULT_CREATORS);
-            }
-        } catch (e) {
-            setCreators(DEFAULT_CREATORS);
+            let res = await getTopUsers(token, { role: 'CREATOR', limit: 100 });
+            // Servers before the 100-creator limit only accept up to 30.
+            if (!res.success) res = await getTopUsers(token, { role: 'CREATOR', limit: 30 });
+            setCreators(res.success ? res.data.map((item: any) => ({
+                id: item.id,
+                name: item.name || 'Creator',
+                category: item.categoryNames?.[0] || '',
+                categories: item.categoryNames || [],
+                location: item.location || '',
+                languages: item.languages || [],
+                platform: [item.instagramHandle && 'Instagram', item.youtubeHandle && 'YouTube', item.facebookHandle && 'Facebook', item.twitterHandle && 'Twitter / X'].filter(Boolean),
+                followersCount: item.instagramFollowers ?? 0,
+                avatar: item.profilePicture || null,
+                instagramReach: item.instagramFollowers ?? null,
+                youtubeReach: item.youtubeFollowers ?? null,
+            })) : []);
+        } catch {
+            setCreators([]);
         } finally {
             setLoading(false);
         }
@@ -284,6 +194,16 @@ export default function AllCreatorsScreen() {
         }));
     };
 
+    // Banner numbers, from the loaded creators (Instagram + YouTube followers).
+    const totalReach = useMemo(
+        () => creators.reduce((sum, c) => sum + (c.instagramReach || 0) + (c.youtubeReach || 0), 0),
+        [creators],
+    );
+    const cityCount = useMemo(
+        () => new Set(creators.map((c) => (c.location || '').split(',')[0].trim().toLowerCase()).filter(Boolean)).size,
+        [creators],
+    );
+
     // Filter main creators list
     const filteredCreators = useMemo(() => {
         return creators.filter((c) => {
@@ -296,11 +216,10 @@ export default function AllCreatorsScreen() {
 
             // Categories filter
             const selectedCats = appliedFilters.Categories;
+            const cats: string[] = c.categories || [];
             const matchesCategory =
                 selectedCats.length === 0 ||
-                selectedCats.some((cat) =>
-                    (c.category || '').toLowerCase().includes(cat.toLowerCase())
-                );
+                selectedCats.some((cat) => cats.some((have) => have.toLowerCase().includes(cat.toLowerCase())));
 
             // Location filter
             const selectedLocs = appliedFilters.Location;
@@ -310,15 +229,34 @@ export default function AllCreatorsScreen() {
                     (c.location || '').toLowerCase().includes(loc.toLowerCase())
                 );
 
-            // Platform filter
+            // Platform filter (platforms the creator has linked)
             const selectedPlats = appliedFilters.Platform;
+            const plats: string[] = c.platform || [];
             const matchesPlatform =
                 selectedPlats.length === 0 ||
-                selectedPlats.some((plat) =>
-                    (c.platform || '').toLowerCase().includes(plat.toLowerCase())
-                );
+                selectedPlats.some((plat) => plats.includes(plat));
 
-            return matchesSearch && matchesCategory && matchesLocation && matchesPlatform;
+            // Followers filter (Instagram followers)
+            const selectedFollowers = appliedFilters.Followers;
+            const f = c.followersCount || 0;
+            const inBucket = (b: string) => ({
+                'Under 10K': f < 10_000,
+                '10K - 50K': f >= 10_000 && f < 50_000,
+                '50K - 100K': f >= 50_000 && f < 100_000,
+                '100K - 500K': f >= 100_000 && f < 500_000,
+                '500K - 1M': f >= 500_000 && f < 1_000_000,
+                '1M+': f >= 1_000_000,
+            } as Record<string, boolean>)[b] ?? true;
+            const matchesFollowers = selectedFollowers.length === 0 || selectedFollowers.some(inBucket);
+
+            // Language filter
+            const selectedLangs = appliedFilters.Language;
+            const langs: string[] = c.languages || [];
+            const matchesLanguage =
+                selectedLangs.length === 0 ||
+                selectedLangs.some((l) => langs.some((have) => have.toLowerCase() === l.toLowerCase()));
+
+            return matchesSearch && matchesCategory && matchesLocation && matchesPlatform && matchesFollowers && matchesLanguage;
         });
     }, [creators, searchQuery, appliedFilters]);
 
@@ -375,7 +313,7 @@ export default function AllCreatorsScreen() {
                             activeOpacity={0.8}
                             onPress={() => router.push('/Brand-Create-Campaign' as any)}
                         >
-                            <Text style={styles.exploreBtnText}>Explore Campaigns</Text>
+                            <Text style={styles.exploreBtnText}>Start a Campaign</Text>
                             <Ionicons name="arrow-forward" size={14} color="#FFFFFF" style={{ marginLeft: 4 }} />
                         </TouchableOpacity>
                     </View>
@@ -385,28 +323,20 @@ export default function AllCreatorsScreen() {
                         <View style={styles.miniStatCardTop}>
                             <Text style={styles.miniStatLabel}>Total Reach</Text>
                             <View style={styles.miniStatValueRow}>
-                                <Text style={styles.miniStatValue}>128K</Text>
-                                <View style={styles.miniBadgeGreen}>
-                                    <Ionicons name="arrow-up" size={9} color="#10B981" />
-                                    <Text style={styles.miniBadgeGreenText}>25%</Text>
-                                </View>
+                                <Text style={styles.miniStatValue}>{loading ? '–' : compact(totalReach)}</Text>
                             </View>
                         </View>
 
                         <View style={styles.miniStatCardMiddle}>
-                            <Text style={styles.miniStatLabel}>Engagement Rate</Text>
+                            <Text style={styles.miniStatLabel}>Creators</Text>
                             <View style={styles.miniStatValueRow}>
-                                <Text style={styles.miniStatValue}>8.6%</Text>
-                                <View style={styles.miniBadgeGreen}>
-                                    <Ionicons name="arrow-up" size={9} color="#10B981" />
-                                    <Text style={styles.miniBadgeGreenText}>15%</Text>
-                                </View>
+                                <Text style={styles.miniStatValue}>{loading ? '–' : compact(creators.length)}</Text>
                             </View>
                         </View>
 
                         <View style={styles.miniStatCardBottom}>
-                            <Text style={styles.miniStatValue}>12</Text>
-                            <Text style={styles.miniStatSubtext}>Active Campaigns</Text>
+                            <Text style={styles.miniStatValue}>{loading ? '–' : cityCount}</Text>
+                            <Text style={styles.miniStatSubtext}>{cityCount === 1 ? 'City' : 'Cities'}</Text>
                         </View>
                     </View>
                 </LinearGradient>
