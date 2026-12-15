@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useAuth } from '../../context/AuthContext';
+import { useNotificationCount } from '../../context/NotificationCountContext';
 import { getFullProfile } from '../../services/userService';
 import { A } from './assets';
 import { EASE, useLoop } from './motion';
@@ -150,6 +151,40 @@ function CreatorIcon() {
   );
 }
 
+/**
+ * Notifications bell (Figma "Bell", 13125:16359). The dot (Notif Pulse, 13125:16363) shows only
+ * when there are unread notifications; it takes the active role's accent colour, and its ring
+ * swells and fades on a loop (prototype: after 0.3s, Smart Animate ease-out 1.2s).
+ */
+function NotificationBell({ theme, hasUnread, onPress }: { theme: RoleTheme; hasUnread: boolean; onPress: () => void }) {
+  const pulse = useLoop(0, () => withSequence(
+    withDelay(300, withTiming(1, { duration: 1200, easing: EASE.out })),
+    withTiming(0, { duration: 0 }),
+  ));
+  // Ring: r 4 → fills the 26pt pulse box (r 13) while fading out from 0.6.
+  const ringStyle = useAnimatedStyle(() => ({ opacity: 0.6 * (1 - pulse.value), transform: [{ scale: 1 + pulse.value * 2.25 }] }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={hasUnread ? 'Notifications, unread' : 'Notifications'}
+      hitSlop={6}
+      style={{ position: 'absolute', left: 378, top: 60, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}
+    >
+      <View style={{ position: 'absolute', left: 9, top: 9, width: 20, height: 20 }}>
+        <Image source={A.imgIconBell} resizeMode="stretch" style={FILL} />
+      </View>
+      {hasUnread && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 13, top: -1, width: 26, height: 26, alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={[{ position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accent }, ringStyle]} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accent, borderWidth: 1.5, borderColor: '#07090F' }} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 function TabIcon({ source, left, top }: { source: number; left: number; top: number }) {
   return (
     <View style={{ position: 'absolute', left, width: 52, height: 52, top }}>
@@ -194,6 +229,7 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
     }, [token])
   );
   const isLoggedIn = Boolean(token);
+  const { unreadCount } = useNotificationCount();
 
   return (
     <>
@@ -212,12 +248,16 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
       <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 80, color: '#9aa0ae', fontSize: 12, top: 59, width: 1000 }}>
         Good evening
       </T>
-      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 330 : 1000 }}>
+      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 290 : 1000 }}>
         {isLoggedIn && userName ? userName : 'Welcome to Digitag'}
       </T>
       {/* Logged in: tapping the avatar / name opens the user's profile */}
       {isLoggedIn && (
         <Pressable onPress={() => onAction('Hit/Profile')} style={{ position: 'absolute', left: 20, top: 56, width: 390, height: 48 }} />
+      )}
+      {/* Logged in: notifications bell (drawn over the profile hit area's right end) */}
+      {isLoggedIn && (
+        <NotificationBell theme={theme} hasUnread={unreadCount > 0} onPress={() => onAction('Notifications')} />
       )}
       {/* Guest: Log in pill replaces the design's coins pill + bell (no account yet) */}
       {!isLoggedIn && (

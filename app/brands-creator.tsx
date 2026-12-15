@@ -41,6 +41,7 @@ import {
     unfollowUser,
 } from '../services/userService';
 import { fonts, palette } from '../theme/colors';
+import { backOrHome } from '../services/homeNavigation';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -387,7 +388,7 @@ export default function BrandsCreatorScreen() {
                     }}
                 >
                     <TouchableOpacity
-                        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+                        onPress={() => backOrHome(router)}
                         style={{
                             width: 38,
                             height: 38,

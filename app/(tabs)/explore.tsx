@@ -3,6 +3,7 @@ import PortfolioImageCarousel from '@/Components/PortfolioImageCarousel';
 import { useAuth } from '@/context/AuthContext';
 import { useCall } from '@/context/CallContext';
 import { useProfileGate } from '@/context/ProfileGateContext';
+import { useHardwareBackToHome } from '@/services/homeNavigation';
 import { buildCreatorSocialLinks, SocialLink } from '@/services/socialLinks';
 import { cancelCollaboration, getFeed, getSavedPostIds, getUserById, initiateCall, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost } from '@/services/userService';
 import { getRoleTheme } from '@/theme/useRoleTheme';
@@ -705,6 +706,7 @@ const HeroVideo = React.memo(({ uri, style }: { uri: string; style: any }) => {
 
 export default function ExploreTab() {
   const router = useRouter();
+  useHardwareBackToHome();
   const insets = useSafeAreaInsets();
   const { token, isGuest, userRole, userId, isProfileCompleted } = useAuth();
   const { requireProfile } = useProfileGate();

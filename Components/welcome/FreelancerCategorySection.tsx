@@ -4,7 +4,7 @@
 // Visible background is the static "BG v2 – Neon Flow" layer (the animated "Abstract Art" layer is hidden in Figma).
 // Every icon layer with keyframes plays on the shared 18s page clock (motionDataFreelancer.ts).
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { FC_CARDS, FC_IMG, type FcCard, type FcLayer } from './freelancerCategoryData';
 import { MotionReveal, MotionView } from './keyframes';
@@ -18,6 +18,9 @@ const COLS = 13;
 // Grid frame sits at x=16 and clips at the section's right edge; keep a 16pt gutter after the last column.
 const GRID_LEFT = 16;
 const GRID_CONTENT_W = (COLS - 1) * COL_STEP + CARD_W + 16;
+// Columns on screen before the grid is scrolled (424pt wide viewport / 116pt columns). Each card carries
+// several keyframed layers, so the other columns mount just after these, as a transition.
+const FIRST_COLS = 4;
 
 function Layer({ l }: { l: FcLayer }) {
   const [left, top, width, height] = l.box;
@@ -72,6 +75,10 @@ function CategoryCard({ card, onAction }: { card: FcCard; onAction: SectionProps
 }
 
 export default function FreelancerCategorySection({ onAction, top = 0 }: SectionProps & { top?: number }) {
+  const [allCols, setAllCols] = useState(false);
+  useEffect(() => {
+    startTransition(() => setAllCols(true));
+  }, []);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 348 }}>
       {/* BG v2 – Neon Flow */}
@@ -93,7 +100,7 @@ export default function FreelancerCategorySection({ onAction, top = 0 }: Section
         style={{ position: 'absolute', left: GRID_LEFT, top: 70, width: 440 - GRID_LEFT, height: 2 * ROW_STEP - (ROW_STEP - CARD_H) }}
         contentContainerStyle={{ width: GRID_CONTENT_W, height: 2 * ROW_STEP - (ROW_STEP - CARD_H) }}
       >
-        {FC_CARDS.map((c) => <CategoryCard key={c.label} card={c} onAction={onAction} />)}
+        {FC_CARDS.map((c) => (allCols || c.col < FIRST_COLS) && <CategoryCard key={c.label} card={c} onAction={onAction} />)}
       </ScrollView>
       {/* Page dots */}
       <Image source={FC_IMG.fcDots} resizeMode="stretch" style={{ position: 'absolute', left: GRID_LEFT + 201, top: 70 + 240, width: 22, height: 8 }} />

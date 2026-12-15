@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { getChannelById } from '../services/userService';
 import { fonts } from '../theme/colors';
+import { backOrHome } from '../services/homeNavigation';
 
 const AD_TYPES = [
     { id: 'ad-1', name: 'Strip Ad', accentColor: '#15112E' },
@@ -154,7 +155,7 @@ export default function YoutubeChannelDetailScreen() {
                 }}
             >
                 <TouchableOpacity
-                    onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+                    onPress={() => backOrHome(router)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     activeOpacity={0.7}
                 >

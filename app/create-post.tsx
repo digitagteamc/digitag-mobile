@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
+import { goHome } from '../services/homeNavigation';
  import {
   ActivityIndicator,
   Alert,
@@ -694,7 +695,7 @@ export default function CreatePost() {
                   // After editing, land back where the user came from (My Posts)
                   // so they see the updated card; after creating, go home.
                   if (isEditMode && router.canGoBack()) router.back();
-                  else router.replace('/(tabs)');
+                  else goHome(router);
                 }
               }}
             >

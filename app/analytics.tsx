@@ -16,6 +16,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useAuth } from '../context/AuthContext';
 import { getMyPosts, getUserStats, listCollaborations } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
+import { backOrHome } from '../services/homeNavigation';
 
 export default function AnalyticsScreen() {
   const router = useRouter();
@@ -91,7 +92,7 @@ export default function AnalyticsScreen() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+            onPress={() => backOrHome(router)}
           >
             <Ionicons name="chevron-back" size={24} color="#fff" />
           </TouchableOpacity>

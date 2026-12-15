@@ -7,7 +7,7 @@ export default function BrandsScreen() {
   const { isGuest, userRole } = useAuth();
 
   if (isGuest) return <Redirect href="/login" />;
-  if (userRole === 'BRAND') return <Redirect href="/(tabs)" />;
+  if (userRole === 'BRAND') return <Redirect href="/welcome" />;
 
   return (
     <View style={styles.container}>

@@ -242,7 +242,7 @@ export default function FreelancerPostsSection({ onAction, top = 0 }: SectionPro
         </MotionView>
       </MaskedView>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
-      <Pressable onPress={() => onAction('Explore now', '/(tabs)')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 30px rgba(252,131,79,0.4)' }}>
+      <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 30px rgba(252,131,79,0.4)' }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}
         <MotionView id="13431:47626" pointerEvents="none" style={[FILL, { borderRadius: 29, boxShadow: '0px 10px 46px rgba(252,131,79,0.4)' }]} />
         <LinearGradient colors={['rgb(255, 178, 124)', 'rgb(255, 138, 76)', 'rgb(242, 105, 48)']} locations={[0, 0.37, 0.74]} start={{ x: 0.35, y: 0 }} end={{ x: 0.65, y: 1 }} style={[FILL, { borderRadius: 29 }]} />

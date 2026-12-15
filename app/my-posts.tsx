@@ -17,6 +17,7 @@ import { deleteDraft, listDrafts, PostDraft } from '../services/drafts';
 import { boostPost, deletePost, getMyPosts } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import PostCard from '../Components/PostCard';
+import { backOrHome } from '../services/homeNavigation';
 
 const FALLBACK_BANNER = null;
 
@@ -166,7 +167,7 @@ export default function MyPostsScreen() {
       {/* Header */}
       <View className="flex-row items-center px-4 py-3 border-b border-[#222]">
         <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+          onPress={() => backOrHome(router)}
           className="w-10 h-10 rounded-full bg-[#1c1c1c] items-center justify-center"
         >
           <Ionicons name="arrow-back" size={20} color="#fff" />

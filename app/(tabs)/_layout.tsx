@@ -6,6 +6,7 @@ import AppBottomNav, { APP_TABS } from '../../Components/ui/AppBottomNav';
 import BrandBottomNav from '../../Components/ui/BrandBottomNav';
 import WelcomeBottomNav, { type BottomNavKey } from '../../Components/welcome/BottomNav';
 import PostButton from '../../Components/welcome/PostButton';
+import { navVariantFor, TAB_FOR_ROLE, useActiveRoleTab } from '../../Components/welcome/activeRoleTab';
 import { DESIGN_WIDTH, WelcomeCanvas } from '../../Components/welcome/primitives';
 import { useAuth } from '../../context/AuthContext';
 import { useProfileGate } from '../../context/ProfileGateContext';
@@ -34,7 +35,10 @@ export default function TabsLayout() {
     const insets = useSafeAreaInsets();
     const sceneBottomPad = NAV_BAR_HEIGHT + (insets.bottom > 0 ? insets.bottom : 0);
     const isBrand = userRole === 'BRAND';
-    const isFreelancer = userRole === 'FREELANCER';
+    // Nav look follows the role tab picked on the welcome page (Freelancer / Brand / …), not the
+    // account's own role, so switching tabs here never drops back to the Creator nav.
+    const pickedTab = useActiveRoleTab();
+    const navVariant = navVariantFor(pickedTab ?? TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator');
     // Same lift the welcome page gives its nav above the Android system buttons.
     const { width } = useWindowDimensions();
     const welcomeNavLift = Math.max(
@@ -57,7 +61,7 @@ export default function TabsLayout() {
         const activeRouteName = props.state.routes[props.state.index]?.name ?? 'index';
 
         if (USE_WELCOME_NAV) {
-            const variant = isFreelancer ? 'freelancer' : 'creator';
+            const variant = navVariant;
             const onAction = (name: string) => {
                 switch (name) {
                     // Home is the welcome page: go back to it (or open it if it isn't in history).
@@ -65,6 +69,7 @@ export default function TabsLayout() {
                     case 'Hit/Explore': navigateTab(props, 'explore'); return;
                     case 'Hit/Messages': navigateTab(props, 'messages'); return;
                     case 'Hit/Profile': navigateTab(props, 'profile'); return;
+                    case 'Hit/Shortlist': router.push('/coming-soon' as any); return;
                     case 'Post FAB':
                         if (!requireProfile('create a post')) return;
                         router.push('/create-post' as any);
@@ -114,7 +119,7 @@ export default function TabsLayout() {
                 }}
             />
         );
-    }, [router, isBrand, isFreelancer, welcomeNavLift, requireProfile]);
+    }, [router, isBrand, navVariant, welcomeNavLift, requireProfile]);
 
     return (
         <Tabs

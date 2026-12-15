@@ -16,6 +16,7 @@ import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getCelebrities } from '../services/userService';
 import { fonts, palette } from '../theme/colors';
+import { backOrHome } from '../services/homeNavigation';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -81,7 +82,7 @@ export default function CelebritiesScreen() {
             {/* Header */}
             <View className="flex-row items-center px-4 pt-2 pb-4" style={{ gap: 14 }}>
                 <TouchableOpacity
-                    onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+                    onPress={() => backOrHome(router)}
                     style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
                 >
                     <Ionicons name="arrow-back" size={24} color="#fff" />

@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { fonts, palette } from '../theme/colors';
+import { backOrHome } from '../services/homeNavigation';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 40) / 2; // grid of 2x2 with 8px gap and 16px margins
@@ -89,7 +90,7 @@ export default function BrandAnalyticsScreen() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+            onPress={() => backOrHome(router)}
             activeOpacity={0.7}
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />

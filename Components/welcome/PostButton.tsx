@@ -1,11 +1,12 @@
 // Creator: Figma "Home – Creator v3 (Illustrations)" (node 13125:16338), static.
 // Freelancer: Figma "Bottom Nav (Freelancer)" → "Post Button (fixed)" (13471:151532): orange FAB whose plus
 // turns a quarter every 3s, while the "POST HERE" letters light up one after another (keyframes in
-// motionDataFreelancer.ts).
+// motionDataFreelancer.ts). Brand: blue version of the same (13506:19457).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { A } from './assets';
 import { MotionView } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
@@ -25,6 +26,15 @@ const POST_VARIANTS = {
     pivotId: '13471:151534' as string | undefined,
     letterIds: ['13471:151538', '13471:151539', '13471:151540', '13471:151541', '13471:151542', '13471:151543', '13471:151544', '13471:151545'] as readonly string[] | undefined,
   },
+  // Brand: Figma "Home – Brand v3" → "Post Button (fixed)" (13506:19457), blue; same motion as Freelancer
+  // (keyframes in motionDataBrand.ts).
+  brand: {
+    gradient: ['rgb(140, 190, 255)', 'rgb(35, 130, 255)'] as const,
+    shadow: 'rgba(35,130,255,0.55)',
+    plus: 'vector' as const, // Figma vector (white strokes), drawn below so it has no baked-in background
+    pivotId: '13506:19459' as string | undefined,
+    letterIds: ['13506:19463', '13506:19464', '13506:19465', '13506:19466', '13506:19467', '13506:19468', '13506:19469', '13506:19470'] as readonly string[] | undefined,
+  },
 };
 
 // "POST HERE" set on an arc: [char, left, top, width, height, rotation matrix a, b].
@@ -43,7 +53,13 @@ export default function PostButton({ onAction, variant = 'creator' }: SectionPro
   const v = POST_VARIANTS[variant];
   const plus = (
     <View style={{ position: "absolute", left: 15, width: 26, height: 26, top: 15 }}>
-      <Image source={v.plus} resizeMode="stretch" style={FILL} />
+      {v.plus === 'vector'
+        ? (
+          <Svg width={26} height={26} viewBox="0 0 26 26">
+            <Path d="M13 5.41797V20.5846M5.41663 13.0013H20.5833" stroke="#ffffff" strokeWidth={2.81667} strokeLinecap="round" fill="none" />
+          </Svg>
+        )
+        : <Image source={v.plus} resizeMode="stretch" style={FILL} />}
     </View>
   );
   const pivotStyle = { position: "absolute", left: -1, width: 56, height: 56, top: -1 } as const;

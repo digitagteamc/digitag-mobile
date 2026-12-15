@@ -30,6 +30,7 @@ import {
     respondCollaboration,
     unfollowUser,
 } from '../services/userService';
+import { backOrHome } from '../services/homeNavigation';
 
 function getSenderName(sender: any) {
     if (!sender) return 'Someone';
@@ -266,7 +267,7 @@ export default function NotificationsScreen() {
         <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
             <StatusBar translucent barStyle="light-content" backgroundColor="transparent" />
             <View style={styles.header}>
-                <IconButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}>
+                <IconButton onPress={() => backOrHome(router)}>
                     <Ionicons name="chevron-back" size={20} color="#fff" />
                 </IconButton>
                 <Text style={styles.headerTitle}>Notification</Text>

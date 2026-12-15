@@ -1,7 +1,7 @@
 // Generated from Figma "Home – Creator v3 (Illustrations)" (node 13125:16338).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
+import React, { memo } from 'react';
 import { Image, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { A } from './assets';
@@ -31,7 +31,17 @@ function FreelancerPanelGlow() {
   );
 }
 
-export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator' }: SectionProps & { variant?: keyof typeof PANEL_VARIANTS }) {
+type PanelVariant = keyof typeof PANEL_VARIANTS;
+
+/** The banner videos of one role. Memoised: a role-tab tap re-renders the panel at once, the banners follow later. */
+const HeroBanners = memo(function HeroBanners({ variant, onAction }: SectionProps & { variant: PanelVariant }) {
+  if (variant === 'brand') return <BrandBannerVideos onAction={onAction} />;
+  if (variant === 'freelancer') return <FreelancerBannerVideos onAction={onAction} />;
+  return <CreatorBannerVideos onAction={onAction} />;
+});
+
+/** `bannerVariant` (default: `variant`) picks the banner videos; it may lag `variant` while those mount. */
+export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator', bannerVariant = variant }: SectionProps & { variant?: PanelVariant; bannerVariant?: PanelVariant }) {
   const v = PANEL_VARIANTS[variant];
   const isBrand = variant === 'brand';
   const isFreelancer = variant === 'freelancer';
@@ -113,7 +123,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
       <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", height: 200, left: 20, overflow: "hidden", borderRadius: 24, top: 100, width: 400 }}>
         {/* Banner Track */}
         <MotionView id="13125:17775" style={{ position: "absolute", height: 200, left: -1, top: -1, width: 2048 }}>
-          {isBrand ? <BrandBannerVideos onAction={onAction} /> : isFreelancer ? <FreelancerBannerVideos onAction={onAction} /> : <CreatorBannerVideos onAction={onAction} />}
+          <HeroBanners variant={bannerVariant} onAction={onAction} />
         </MotionView>
       </View>
       </BannerSwipeArea>

@@ -277,8 +277,8 @@ export default function Index() {
     useEffect(() => {
         if (!introDone || isLoading) return;
         if (token || isGuest) {
-            // Logged-in users land on the new home; guests keep the tab app.
-            router.replace(token ? '/welcome' : '/(tabs)');
+            // Logged-in users and guests both land on the new home (welcome page).
+            router.replace('/welcome');
             // Deep-link into the tapped notification's screen, on top of tabs so
             // back behaves normally.
             if (pendingNotif) routeNotificationData(router, pendingNotif, undefined, userRole ?? undefined);

@@ -572,7 +572,7 @@ export default function PostsSection({ onAction }: SectionProps) {
         />
       </View>
       {/* Btn/Explore now ("View all posts") with the light sweeping along its border */}
-      <Pressable onPress={() => onAction('View all posts', '/(tabs)')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: '0px 8px 11px rgba(255,35,151,0.45)' }}>
+      <Pressable onPress={() => onAction('View all posts', '/(tabs)/explore')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: '0px 8px 11px rgba(255,35,151,0.45)' }}>
         <LinearGradient colors={['rgb(255, 92, 178)', 'rgb(255, 35, 151)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 29 }]} />
         <LinearGradient colors={['rgba(255, 255, 255, 0.18)', 'rgba(255, 255, 255, 0)']} locations={[0, 0.5]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[FILL, { borderRadius: 29 }]} />
         <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: '#ffffff' }}>View all posts</T>

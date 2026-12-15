@@ -3,6 +3,7 @@ import { Redirect, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import CompleteProfileModal from '../../Components/ui/CompleteProfileModal';
+import { goHome } from '../../services/homeNavigation';
 
 export default function CreatorsLanding() {
     const router = useRouter();
@@ -11,7 +12,7 @@ export default function CreatorsLanding() {
     const [modalVisible, setModalVisible] = useState(true);
 
     if (isGuest) return <Redirect href="/role-selection" />;
-    if (isProfileCompleted) return <Redirect href="/(tabs)" />;
+    if (isProfileCompleted) return <Redirect href="/welcome" />;
 
     const signupPath = userRole?.toUpperCase() === 'FREELANCER'
         ? '/signup/freelancer'
@@ -28,7 +29,7 @@ export default function CreatorsLanding() {
                 }}
                 onDismiss={() => {
                     setModalVisible(false);
-                    setTimeout(() => router.replace('/(tabs)'), 250);
+                    setTimeout(() => goHome(router), 250);
                 }}
             />
         </View>

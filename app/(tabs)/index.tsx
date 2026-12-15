@@ -1,5 +1,6 @@
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
 import { useProfileGate } from '@/context/ProfileGateContext';
+import { HOME_ROUTE } from '@/services/homeNavigation';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
@@ -963,7 +964,8 @@ const CarouselCard = React.memo(({ item, index, scrollX, ITEM_SIZE, CARD_WIDTH, 
   );
 });
 
-export default function Homepage() {
+/** The old home screen. No longer shown: this tab forwards to the new home (see HomeTabRedirect below). */
+export function LegacyHomepage() {
   const router = useRouter();
   const { token, isGuest, userRole, userId, isProfileCompleted } = useAuth();
   const { requireProfile } = useProfileGate();
@@ -2853,3 +2855,18 @@ BlinkingStar.displayName = 'BlinkingStar';
 BlinkingDot.displayName = 'BlinkingDot';
 Sparkles.displayName = 'Sparkles';
 CarouselCard.displayName = 'CarouselCard';
+
+/**
+ * The welcome page is the app's home now. Anything that still lands on this tab (an old link, the
+ * tab navigator's default back target) goes straight there, on the role tab the user was on,
+ * without drawing the old home screen.
+ */
+export default function HomeTabRedirect() {
+  const router = useRouter();
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo(HOME_ROUTE as any);
+    }, [router])
+  );
+  return <View style={{ flex: 1, backgroundColor: '#07090f' }} />;
+}

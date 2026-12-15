@@ -29,6 +29,7 @@ import BrandBottomNav from '../../Components/ui/BrandBottomNav';
 import { useAuth } from '../../context/AuthContext';
 import { getMyBrandRequirements } from '../../services/userService';
 import { fonts, palette } from '../../theme/colors';
+import { goHome } from '../../services/homeNavigation';
 
 const BLUE = '#1A8CFF';
 const PURPLE = '#6633E5';
@@ -546,7 +547,7 @@ export default function CampaignScreen() {
             return;
         }
         if (key === 'home') {
-            router.replace('/(tabs)' as any);
+            goHome(router, 'dismiss');
             return;
         }
         if (key === 'messages') {

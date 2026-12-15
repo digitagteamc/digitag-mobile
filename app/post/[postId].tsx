@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { goHome } from '../../services/homeNavigation';
 
 // Deep link handler: digitag://post/[postId] or https://thedigitag.ai/post/[postId]
 // Redirects to post-detail which handles auth gating itself.
@@ -10,7 +11,7 @@ export default function PostDeepLink() {
 
     useEffect(() => {
         if (!postId) {
-            router.replace('/(tabs)' as any);
+            goHome(router);
             return;
         }
         router.replace({

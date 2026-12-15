@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { getUserIdByTag } from '../../services/userService';
+import { goHome } from '../../services/homeNavigation';
 
 // Deep link handler: digitag://profile/[tagId] or https://thedigitag.ai/profile/[tagId]
 // Resolves the tagId (public handle) to a userId then opens creator-details.
@@ -17,7 +18,7 @@ export default function ProfileDeepLink() {
         // Resolving a shared profile link is browsing, not an account action —
         // works the same for a guest as for a logged-in user.
         if (!tagId) {
-            router.replace('/(tabs)' as any);
+            goHome(router);
             return;
         }
 
@@ -29,10 +30,10 @@ export default function ProfileDeepLink() {
                         params: { userId: res.data.userId },
                     } as any);
                 } else {
-                    router.replace('/(tabs)' as any);
+                    goHome(router);
                 }
             })
-            .catch(() => router.replace('/(tabs)' as any));
+            .catch(() => goHome(router));
     }, [token, isLoading, tagId]);
 
     return (

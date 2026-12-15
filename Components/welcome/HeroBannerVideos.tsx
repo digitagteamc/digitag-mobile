@@ -15,7 +15,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useVideoPlayer, VideoPlayer, VideoView } from 'expo-video';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Pressable, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, SharedValue, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -60,8 +60,7 @@ const SLIDE_STEP = 412; // banner width 400 + 12 gap
 // Banner 1 is off screen from 4.5s until the loop's last slide-in at 17.55s. Meanwhile it moves to the
 // slot after banner 4, so the carousel slides into it and then snaps back to x=0 in the same frame.
 const WRAP_AT_MS = 9000;
-// CTA pill in the banner art: left 20, top 150, ~34 tall, 105–125 wide. Hit area padded around it.
-const CTA_HIT = { left: 12, top: 142, width: 140, height: 50 };
+// The CTA pill in the banner art is not tappable: hero banners only swipe (no buttons).
 
 // Shown behind each banner until its video's first frame is ready.
 const CREATOR_BG = ['#4a0830', '#7a0f4e'] as const;
@@ -187,7 +186,7 @@ function useBannerPlayer(first: { uri: string; useCaching: boolean }) {
   });
 }
 
-function Banner({ index, player, bg, onPress }: { index: number; player: VideoPlayer | null; bg: readonly [string, string]; onPress: () => void }) {
+function Banner({ index, player, bg }: { index: number; player: VideoPlayer | null; bg: readonly [string, string] }) {
   const clock = useContext(ClockContext);
   const wrap = useAnimatedStyle(() => {
     if (index !== 0 || !clock) return { transform: [{ translateX: 0 }] };
@@ -208,7 +207,6 @@ function Banner({ index, player, bg, onPress }: { index: number; player: VideoPl
           style={{ position: 'absolute', left: 0, top: 0, width: 400, height: 200 }}
         />
       )}
-      <Pressable onPress={onPress} accessibilityRole="button" style={{ position: 'absolute', ...CTA_HIT }} />
     </Animated.View>
   );
 }
@@ -228,7 +226,7 @@ export function BrandBannerVideos({ onAction }: SectionProps) {
   return <BannerVideos onAction={onAction} videos={BRAND_BANNER_VIDEOS} bg={BRAND_BG} />;
 }
 
-function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerVideo[]; bg: readonly [string, string] }) {
+function BannerVideos({ videos, bg }: SectionProps & { videos: BannerVideo[]; bg: readonly [string, string] }) {
   const source = (i: number) => ({ uri: videos[i].uri, useCaching: true });
   const a = useBannerPlayer(source(0));
   const b = useBannerPlayer(source(1));
@@ -289,17 +287,11 @@ function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slide, active, peekPrev]);
 
-  const press = (i: number) => () => {
-    const route = videos[i].route;
-    if (route) onAction('CTA', route);
-    else onAction('CTA');
-  };
-
   const next = peekPrev ? (slide + N - 1) % N : (slide + 1) % N;
   return (
     <>
       {videos.map((_, i) => (
-        <Banner key={i} index={i} player={i === slide || i === next ? players[i % 2] : null} bg={bg} onPress={press(i)} />
+        <Banner key={i} index={i} player={i === slide || i === next ? players[i % 2] : null} bg={bg} />
       ))}
     </>
   );

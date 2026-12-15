@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ import PostsSection from '../Components/welcome/PostsSection';
 import { DESIGN_WIDTH, WelcomeCanvas, type WelcomeRoute } from '../Components/welcome/primitives';
 import SpotlightCard from '../Components/welcome/SpotlightCard';
 import WelcomeHeader, { ROLE_TABS, RoleTab } from '../Components/welcome/WelcomeHeader';
+import { navVariantFor, resetActiveRoleTabSync, setActiveRoleTab, syncActiveRoleTabToRole, TAB_FOR_ROLE, useActiveRoleTab } from '../Components/welcome/activeRoleTab';
 
 // Figma frame "Home – Creator v3 (Illustrations)" is 440 x 3049; the content
 // block starts at y=628, and the bottom nav + post button sit in the last 124pt.
@@ -76,9 +77,6 @@ const BRAND_SECTIONS = {
 } as const;
 const BRAND_PAGE_HEIGHT = 4127;
 
-// Logged-in user's role → the matching tab of this page.
-const TAB_FOR_ROLE: Record<string, RoleTab> = { CREATOR: 'Creator', FREELANCER: 'Freelancer', BRAND: 'Brand' };
-
 // Where each design action goes once the user is logged in. Anything not listed
 // opens the full app home. Pushed (not replaced) so Back returns here.
 const LOGGED_IN_ROUTES: Record<string, string> = {
@@ -87,6 +85,8 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     'Hit/Profile': '/(tabs)/profile',
     'Log in': '/(tabs)/profile',
     Search: '/searchbar',
+    'Hit/Shortlist': '/coming-soon',
+    Notifications: '/notifications',
     Chat: '/(tabs)/messages',
     'Post FAB': '/create-post',
     'Create Post Button': '/create-post',
@@ -165,15 +165,22 @@ export default function WelcomeScreen() {
     const { token, userRole, needsRoleSelection } = useAuth();
     const { requireProfile } = useProfileGate();
     const isLoggedIn = Boolean(token);
-    const [activeTab, setActiveTab] = useState<RoleTab>(() => TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator');
-    const isFreelancer = activeTab === 'Freelancer';
-    const isBrand = activeTab === 'Brand';
-    const layout = ROLE_LAYOUT[isFreelancer ? 'freelancer' : 'creator'];
+    // Picked role tab is shared app-wide (activeRoleTab) so the bottom nav on Explore / Messages /
+    // Profile keeps that role's look; until one is picked it is the account's role (or Creator).
+    const pickedTab = useActiveRoleTab();
+    const activeTab: RoleTab = pickedTab ?? TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator';
+    const navVariant = navVariantFor(activeTab);
+    // Tapping a role tab updates the tabs, hero headline/colours and nav at once; the page sections and
+    // banner videos below (the heavy part: every section of the new role mounts) follow as a deferred,
+    // interruptible render, so the tap never waits for them.
+    const contentTab = useDeferredValue(activeTab);
+    const contentIsBrand = contentTab === 'Brand';
+    const contentLayout = ROLE_LAYOUT[contentTab === 'Freelancer' ? 'freelancer' : 'creator'];
 
     // Role can arrive after first render (auth restore), so sync the tab once it does.
     useEffect(() => {
-        const tab = TAB_FOR_ROLE[userRole ?? ''];
-        if (isLoggedIn && tab) setActiveTab(tab);
+        if (isLoggedIn) syncActiveRoleTabToRole(userRole);
+        else resetActiveRoleTabSync();
     }, [isLoggedIn, userRole]);
 
     useEffect(() => {
@@ -188,7 +195,7 @@ export default function WelcomeScreen() {
 
     const onAction = useCallback((name: string, route?: WelcomeRoute) => {
         if (name.startsWith('Tab/')) {
-            setActiveTab(name.slice(4) as RoleTab);
+            setActiveRoleTab(name.slice(4) as RoleTab);
             return;
         }
         // Already here / in-page toggles with no separate destination
@@ -215,7 +222,7 @@ export default function WelcomeScreen() {
                     : '/(tabs)/explore') as any);
                 return;
             }
-            router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)') as any);
+            router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)/explore') as any);
             return;
         }
         router.replace(name === 'Log in' ? '/login' : '/role-selection');
@@ -246,70 +253,13 @@ export default function WelcomeScreen() {
                 scrollEventThrottle={16}
                 contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomOffset }}
             >
-                <WelcomeCanvas height={isBrand ? BRAND_PAGE_HEIGHT : PAGE_HEIGHT + layout.pageExtra}>
+                <WelcomeCanvas height={contentIsBrand ? BRAND_PAGE_HEIGHT : PAGE_HEIGHT + contentLayout.pageExtra}>
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
                         <WelcomeHeader onAction={onAction} activeTab={activeTab} />
                     </SectionClock>
-                    {isBrand ? (
-                    <View pointerEvents="box-none" style={[styles.content, { height: BRAND_PAGE_HEIGHT - CONTENT_TOP }]}>
-                        <SectionClock top={BRAND_SECTIONS.youtube[0]} bottom={BRAND_SECTIONS.youtube[1]}>
-                            <BrandYouTubeSection onAction={onAction} top={BRAND_SECTIONS.youtube[0] - CONTENT_TOP} />
-                        </SectionClock>
-                        <SectionClock top={BRAND_SECTIONS.celebrities[0]} bottom={BRAND_SECTIONS.celebrities[1]}>
-                            <BrandCelebritiesSection onAction={onAction} top={BRAND_SECTIONS.celebrities[0] - CONTENT_TOP} />
-                        </SectionClock>
-                        <BrandTopCreatorsSection onAction={onAction} top={BRAND_SECTIONS.topCreators[0] - CONTENT_TOP} />
-                        <SectionClock top={BRAND_SECTIONS.starCreators[0]} bottom={BRAND_SECTIONS.starCreators[1]}>
-                            <BrandStarCreatorsSection onAction={onAction} top={BRAND_SECTIONS.starCreators[0] - CONTENT_TOP} />
-                        </SectionClock>
-                        <SectionClock top={BRAND_SECTIONS.categories[0]} bottom={BRAND_SECTIONS.categories[1]}>
-                            <FreelancerCategorySection onAction={onAction} top={BRAND_SECTIONS.categories[0] - CONTENT_TOP} />
-                        </SectionClock>
-                        <BrandLocationSection onAction={onAction} top={BRAND_SECTIONS.location[0] - CONTENT_TOP} />
-                        <SectionClock top={BRAND_SECTIONS.freelancers[0]} bottom={BRAND_SECTIONS.freelancers[1]}>
-                            <View pointerEvents="box-none" style={[styles.lower, { top: BRAND_SECTIONS.freelancers[0] - 24 - CONTENT_TOP, height: 367 }]}>
-                                <CategorySection onAction={onAction} />
-                            </View>
-                        </SectionClock>
-                        <SectionClock top={BRAND_SECTIONS.footer[0]} bottom={BRAND_SECTIONS.footer[1]}>
-                            <BrandFooterSection onAction={onAction} top={BRAND_SECTIONS.footer[0] - CONTENT_TOP} />
-                        </SectionClock>
-                    </View>
-                    ) : (
-                    <View pointerEvents="box-none" style={[styles.content, { height: CONTENT_HEIGHT + layout.pageExtra }]}>
-                        {/* Drawn first so the sections around it paint over its glows */}
-                        <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
-                            <SectionClock top={SECTION_BOUNDS.createPost[0] + layout.lowerShift} bottom={SECTION_BOUNDS.createPost[1] + layout.lowerShift}>
-                                <CreatePostSection onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
-                            </SectionClock>
-                        </View>
-                        <SectionClock top={SECTION_BOUNDS.category[0]} bottom={SECTION_BOUNDS.category[1]}>
-                            {isFreelancer
-                                ? <FreelancerCategorySection onAction={onAction} />
-                                : <CategorySection onAction={onAction} />}
-                        </SectionClock>
-                        <SectionClock top={SECTION_BOUNDS.posts[0]} bottom={SECTION_BOUNDS.posts[1] + layout.lowerShift}>
-                            {isFreelancer
-                                ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} />
-                                : <PostsSection onAction={onAction} />}
-                            <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
-                        </SectionClock>
-                        {/* Sections below the posts move down on the Freelancer page (its posts block is taller) */}
-                        <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
-                            <SectionClock top={SECTION_BOUNDS.brandDeals[0] + layout.lowerShift} bottom={SECTION_BOUNDS.brandDeals[1] + layout.lowerShift}>
-                                {isFreelancer
-                                    // page y 1857 = content 1229, minus the lower-section shift
-                                    ? <FreelancerAdsCarousel onAction={onAction} top={1229 - layout.lowerShift} />
-                                    : <BrandDealsCarousel onAction={onAction} />}
-                            </SectionClock>
-                            <SectionClock top={SECTION_BOUNDS.footer[0] + layout.lowerShift} bottom={SECTION_BOUNDS.footer[1] + layout.lowerShift}>
-                                <FooterManifesto onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
-                            </SectionClock>
-                        </View>
-                    </View>
-                    )}
+                    <WelcomeBody tab={contentTab} onAction={onAction} />
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
-                        <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={activeTab === 'Brand' ? 'brand' : isFreelancer ? 'freelancer' : 'creator'} />
+                        <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={heroVariantFor(activeTab)} bannerVariant={heroVariantFor(contentTab)} />
                     </SectionClock>
                 </WelcomeCanvas>
             </Animated.ScrollView>
@@ -317,8 +267,8 @@ export default function WelcomeScreen() {
                 {/* Bar colour under the Android system nav buttons, so there is no gap below the bar */}
                 <View pointerEvents="none" style={[styles.navInset, { height: navLift }]} />
                 <WelcomeCanvas height={NAV_HEIGHT}>
-                    <BottomNav onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
-                    <PostButton onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                    <BottomNav onAction={onAction} variant={navVariant} />
+                    <PostButton onAction={onAction} variant={navVariant} />
                 </WelcomeCanvas>
             </View>
         </View>
@@ -326,6 +276,99 @@ export default function WelcomeScreen() {
         </MotionClock>
     );
 }
+
+/**
+ * Renders its children one step after the surrounding tree has been put on screen, as a transition
+ * (low priority, interruptible). Used for the page sections below the fold, so a role switch first
+ * shows what is on screen instead of waiting for every section to mount. Keyed by role tab, so each
+ * switch stages again rather than updating the already-mounted sections in the same pass.
+ */
+function Later({ children }: { children: React.ReactNode }) {
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        startTransition(() => setReady(true));
+    }, []);
+    return ready ? <>{children}</> : null;
+}
+
+const heroVariantFor = (tab: RoleTab) => (tab === 'Brand' ? 'brand' : tab === 'Freelancer' ? 'freelancer' : 'creator');
+
+/** Everything below the hero for one role tab. Memoised so a tab tap's first (urgent) render skips it. */
+const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab; onAction: (name: string, route?: WelcomeRoute) => void }) {
+    const isFreelancer = tab === 'Freelancer';
+    const isBrand = tab === 'Brand';
+    const layout = ROLE_LAYOUT[isFreelancer ? 'freelancer' : 'creator'];
+    return (
+        <>
+        {isBrand ? (
+        <View pointerEvents="box-none" style={[styles.content, { height: BRAND_PAGE_HEIGHT - CONTENT_TOP }]}>
+            <SectionClock top={BRAND_SECTIONS.youtube[0]} bottom={BRAND_SECTIONS.youtube[1]}>
+                <BrandYouTubeSection onAction={onAction} top={BRAND_SECTIONS.youtube[0] - CONTENT_TOP} />
+            </SectionClock>
+            {/* Below the fold: mounts just after the part on screen */}
+            <Later key={`${tab}/below`}>
+            <SectionClock top={BRAND_SECTIONS.celebrities[0]} bottom={BRAND_SECTIONS.celebrities[1]}>
+                <BrandCelebritiesSection onAction={onAction} top={BRAND_SECTIONS.celebrities[0] - CONTENT_TOP} />
+            </SectionClock>
+            <BrandTopCreatorsSection onAction={onAction} top={BRAND_SECTIONS.topCreators[0] - CONTENT_TOP} />
+            <SectionClock top={BRAND_SECTIONS.starCreators[0]} bottom={BRAND_SECTIONS.starCreators[1]}>
+                <BrandStarCreatorsSection onAction={onAction} top={BRAND_SECTIONS.starCreators[0] - CONTENT_TOP} />
+            </SectionClock>
+            <SectionClock top={BRAND_SECTIONS.categories[0]} bottom={BRAND_SECTIONS.categories[1]}>
+                <FreelancerCategorySection onAction={onAction} top={BRAND_SECTIONS.categories[0] - CONTENT_TOP} />
+            </SectionClock>
+            <BrandLocationSection onAction={onAction} top={BRAND_SECTIONS.location[0] - CONTENT_TOP} />
+            <SectionClock top={BRAND_SECTIONS.freelancers[0]} bottom={BRAND_SECTIONS.freelancers[1]}>
+                <View pointerEvents="box-none" style={[styles.lower, { top: BRAND_SECTIONS.freelancers[0] - 24 - CONTENT_TOP, height: 367 }]}>
+                    <CategorySection onAction={onAction} />
+                </View>
+            </SectionClock>
+            <SectionClock top={BRAND_SECTIONS.footer[0]} bottom={BRAND_SECTIONS.footer[1]}>
+                <BrandFooterSection onAction={onAction} top={BRAND_SECTIONS.footer[0] - CONTENT_TOP} />
+            </SectionClock>
+            </Later>
+        </View>
+        ) : (
+        <View pointerEvents="box-none" style={[styles.content, { height: CONTENT_HEIGHT + layout.pageExtra }]}>
+            {/* Drawn first so the sections around it paint over its glows */}
+            <Later key={`${tab}/createPost`}>
+            <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
+                <SectionClock top={SECTION_BOUNDS.createPost[0] + layout.lowerShift} bottom={SECTION_BOUNDS.createPost[1] + layout.lowerShift}>
+                    <CreatePostSection onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                </SectionClock>
+            </View>
+            </Later>
+            <SectionClock top={SECTION_BOUNDS.category[0]} bottom={SECTION_BOUNDS.category[1]}>
+                {isFreelancer
+                    ? <FreelancerCategorySection onAction={onAction} />
+                    : <CategorySection onAction={onAction} />}
+            </SectionClock>
+            {/* Below the fold: mounts just after the part on screen */}
+            <Later key={`${tab}/below`}>
+            <SectionClock top={SECTION_BOUNDS.posts[0]} bottom={SECTION_BOUNDS.posts[1] + layout.lowerShift}>
+                {isFreelancer
+                    ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} />
+                    : <PostsSection onAction={onAction} />}
+                <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+            </SectionClock>
+            {/* Sections below the posts move down on the Freelancer page (its posts block is taller) */}
+            <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
+                <SectionClock top={SECTION_BOUNDS.brandDeals[0] + layout.lowerShift} bottom={SECTION_BOUNDS.brandDeals[1] + layout.lowerShift}>
+                    {isFreelancer
+                        // page y 1857 = content 1229, minus the lower-section shift
+                        ? <FreelancerAdsCarousel onAction={onAction} top={1229 - layout.lowerShift} />
+                        : <BrandDealsCarousel onAction={onAction} />}
+                </SectionClock>
+                <SectionClock top={SECTION_BOUNDS.footer[0] + layout.lowerShift} bottom={SECTION_BOUNDS.footer[1] + layout.lowerShift}>
+                    <FooterManifesto onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                </SectionClock>
+            </View>
+            </Later>
+        </View>
+        )}
+        </>
+    );
+});
 
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: '#07090f' },

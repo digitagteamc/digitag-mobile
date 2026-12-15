@@ -8,6 +8,7 @@ import { pickBySeed } from '../Components/BrandPostCard';
 import { APPLICATION_SENT_SVGS } from '../Components/applicationSentSvgs';
 import { PAID_COLLAB_LOGO_SVGS } from '../Components/paidCollabSvgs';
 import { fonts } from '../theme/colors';
+import { goHome } from '../services/homeNavigation';
 
 // Figma "Application Sent" (13428:32552). Design frame is 440 wide with a 68px status bar.
 const MEDIUM = 'Poppins_500Medium';
@@ -101,7 +102,7 @@ export default function ApplicationSentScreen() {
     const scale = checkScale.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
 
     const explore = () => router.dismissTo('/brand-posts' as any);
-    const home = () => router.dismissTo('/(tabs)' as any);
+    const home = () => goHome(router, 'dismiss');
 
     return (
         <View style={styles.screen}>

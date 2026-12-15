@@ -54,6 +54,7 @@ import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import ReportModal from '../Components/ui/ReportModal';
 import PortfolioImageCarousel from '../Components/PortfolioImageCarousel';
+import { backOrHome } from '../services/homeNavigation';
 
 export default function CreatorDetails() {
     const router = useRouter();
@@ -195,8 +196,7 @@ export default function CreatorDetails() {
         if (!token) return;
         if (!isProfileCompleted) {
             requireProfile('view this profile');
-            if (router.canGoBack()) router.back();
-            else router.replace('/(tabs)' as any);
+            backOrHome(router);
         }
     }, [token, isProfileCompleted]);
 
@@ -521,7 +521,7 @@ export default function CreatorDetails() {
                     
                     {/* Top Bar */}
                     <View style={styles.topBar}>
-                        <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}>
+                        <TouchableOpacity onPress={() => backOrHome(router)}>
                             <Ionicons name="arrow-back" size={24} color="#fff" />
                         </TouchableOpacity>
                         <View style={styles.topBarRight}>

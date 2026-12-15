@@ -1,5 +1,6 @@
 import type { useRouter } from 'expo-router';
 import { clearIncomingCallNotification } from './callNotification';
+import { backOrHome } from './homeNavigation';
 
 /**
  * Single source of truth for "a notification with this data was tapped —
@@ -24,8 +25,7 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             // screen they're using (e.g. mid-chat) when a missed call ends.
             if (currentPath === '/call') {
                 try {
-                    if (router.canGoBack()) router.back();
-                    else router.replace('/(tabs)' as any);
+                    backOrHome(router);
                 } catch { }
             }
             break;

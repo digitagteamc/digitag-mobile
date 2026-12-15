@@ -23,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
+import { backOrHome } from '../services/homeNavigation';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 const imgInstagramIcon = require('../assets/instagram-icon.png');
@@ -611,7 +612,7 @@ export default function CategoryResultsScreen() {
             {/* Header */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: Platform.OS === 'ios' ? 20 : 40, paddingBottom: 16, gap: 14 }}>
                 <TouchableOpacity
-                    onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as any))}
+                    onPress={() => backOrHome(router)}
                     style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >

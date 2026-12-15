@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';
 import { getCall } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
+import { backOrHome } from '../services/homeNavigation';
 
 function getInitials(name: string) {
     return name.split(/\s+/).filter(Boolean).slice(0, 2).map((n) => n[0]).join('').toUpperCase();
@@ -44,8 +45,7 @@ export default function CallScreen() {
 
     const safeNavigateBack = () => {
         call.minimize();
-        if (router.canGoBack()) router.back();
-        else router.replace('/(tabs)' as any);
+        backOrHome(router);
     };
 
     // Kick off a fresh call only if nothing is already in progress — returning

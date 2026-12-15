@@ -34,6 +34,7 @@ import { useProfileGate } from '../../context/ProfileGateContext';
 import { useApplePurchase } from '../../hooks/useApplePurchase';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRemoteConfig } from '../../hooks/useRemoteConfig';
+import { HOME_ROUTE } from '../../services/homeNavigation';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../../services/socialLinks';
 import { completeCollab, createSubscription, getFullProfile, getInstagramVerificationStatus, getMyPosts, getUserStats, InstagramAccount, listCollaborations, listInstagramAccounts, removeInstagramAccount, startInstagramVerification } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
@@ -131,8 +132,8 @@ export default function ProfileScreen() {
   const [viewMode, setViewMode] = useState<'main' | 'details'>('main');
 
   // Hardware back button: while viewing My Profile's details sub-view,
-  // go back to the main Profile view first instead of falling through to
-  // React Navigation's default behavior (which jumps to the Home tab).
+  // go back to the main Profile view first; otherwise return to the home
+  // page (welcome), not the tab navigator's first tab (the old home screen).
   useFocusEffect(
     useCallback(() => {
       const onBackPress = () => {
@@ -140,11 +141,12 @@ export default function ProfileScreen() {
           setViewMode('main');
           return true;
         }
-        return false;
+        router.dismissTo(HOME_ROUTE as any);
+        return true;
       };
       const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
       return () => sub.remove();
-    }, [viewMode])
+    }, [viewMode, router])
   );
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
