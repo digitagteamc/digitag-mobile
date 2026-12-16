@@ -25,7 +25,7 @@ import { MotionClock, SectionClock, ViewportContext } from '../Components/welcom
 import PostButton from '../Components/welcome/PostButton';
 import PostsSection from '../Components/welcome/PostsSection';
 import { DESIGN_WIDTH, WelcomeCanvas, type WelcomeRoute } from '../Components/welcome/primitives';
-import SpotlightCard from '../Components/welcome/SpotlightCard';
+import SpotlightCard, { SPOTLIGHT_VARIANTS } from '../Components/welcome/SpotlightCard';
 import WelcomeHeader, { ROLE_TABS, RoleTab } from '../Components/welcome/WelcomeHeader';
 import { navVariantFor, resetActiveRoleTabSync, setActiveRoleTab, syncActiveRoleTabToRole, TAB_FOR_ROLE, useActiveRoleTab } from '../Components/welcome/activeRoleTab';
 
@@ -175,7 +175,7 @@ export default function WelcomeScreen() {
     // interruptible render, so the tap never waits for them.
     const contentTab = useDeferredValue(activeTab);
     const contentIsBrand = contentTab === 'Brand';
-    const contentLayout = ROLE_LAYOUT[contentTab === 'Freelancer' ? 'freelancer' : 'creator'];
+    const contentLayout = ROLE_LAYOUT[sectionDesignFor(contentTab)];
 
     // Role can arrive after first render (auth restore), so sync the tab once it does.
     useEffect(() => {
@@ -300,11 +300,19 @@ function Later({ children }: { children: React.ReactNode }) {
 
 const heroVariantFor = (tab: RoleTab) => (tab === 'Brand' ? 'brand' : tab === 'Freelancer' ? 'freelancer' : 'creator');
 
+// Each tab now shows its own role's categories and posts, so the category + posts sections are
+// drawn in the other page's design: the Creator tab uses the Freelancer page's sections ("Creators
+// by category", pink post cards) and vice versa. The page layout (posts height, shift of the
+// sections below) follows that design; everything else stays the tab's own.
+const sectionDesignFor = (tab: RoleTab) => (tab === 'Freelancer' ? 'creator' : 'freelancer');
+
 /** Everything below the hero for one role tab. Memoised so a tab tap's first (urgent) render skips it. */
 const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab; onAction: (name: string, route?: WelcomeRoute) => void }) {
     const isFreelancer = tab === 'Freelancer';
     const isBrand = tab === 'Brand';
-    const layout = ROLE_LAYOUT[isFreelancer ? 'freelancer' : 'creator'];
+    const design = sectionDesignFor(tab);
+    const layout = ROLE_LAYOUT[design];
+    const ownRole = isFreelancer ? 'FREELANCER' : 'CREATOR';
     return (
         <>
         {isBrand ? (
@@ -346,24 +354,26 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
             </View>
             </Later>
             <SectionClock top={SECTION_BOUNDS.category[0]} bottom={SECTION_BOUNDS.category[1]}>
-                {isFreelancer
+                {design === 'freelancer'
                     ? <FreelancerCategorySection onAction={onAction} />
                     : <CategorySection onAction={onAction} />}
             </SectionClock>
             {/* Below the fold: mounts just after the part on screen */}
             <Later key={`${tab}/below`}>
             <SectionClock top={SECTION_BOUNDS.posts[0]} bottom={SECTION_BOUNDS.posts[1] + layout.lowerShift}>
-                {isFreelancer
-                    ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} />
-                    : <PostsSection onAction={onAction} />}
-                <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} />
+                {design === 'freelancer'
+                    ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} ownerRole={ownRole} />
+                    : <PostsSection onAction={onAction} ownerRole={ownRole} />}
+                {/* Tab's own card, placed under whichever category section is drawn */}
+                <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} top={SPOTLIGHT_VARIANTS[design].top} />
             </SectionClock>
             {/* Sections below the posts move down on the Freelancer page (its posts block is taller) */}
             <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
                 <SectionClock top={SECTION_BOUNDS.brandDeals[0] + layout.lowerShift} bottom={SECTION_BOUNDS.brandDeals[1] + layout.lowerShift}>
                     {isFreelancer
-                        // page y 1857 = content 1229, minus the lower-section shift
-                        ? <FreelancerAdsCarousel onAction={onAction} top={1229 - layout.lowerShift} />
+                        // Freelancer design: page y 1857 = content 1229, minus that page's lower-section shift,
+                        // so it keeps the same spacing below whichever posts section is drawn.
+                        ? <FreelancerAdsCarousel onAction={onAction} top={1229 - ROLE_LAYOUT.freelancer.lowerShift} />
                         : <BrandDealsCarousel onAction={onAction} />}
                 </SectionClock>
                 <SectionClock top={SECTION_BOUNDS.footer[0] + layout.lowerShift} bottom={SECTION_BOUNDS.footer[1] + layout.lowerShift}>

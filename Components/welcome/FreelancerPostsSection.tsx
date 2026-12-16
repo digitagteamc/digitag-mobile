@@ -196,8 +196,8 @@ function FreelancerTabs({ active, onSelect }: { active: number; onSelect: (i: nu
 
 // ── section ───────────────────────────────────────────────────────────────────
 
-export default function FreelancerPostsSection({ onAction, top = 0 }: SectionProps & { top?: number }) {
-  const { posts, loading } = usePublicPosts();
+export default function FreelancerPostsSection({ onAction, top = 0, ownerRole }: SectionProps & { top?: number; ownerRole?: string }) {
+  const { posts, loading } = usePublicPosts(ownerRole);
   const [tab, setTab] = useState(0);
 
   const shown = useMemo(() => {

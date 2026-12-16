@@ -85,8 +85,9 @@ function Shine({ id, left, width, height, stripWidth, opacity }: { id?: string; 
   );
 }
 
-export default function SpotlightCard({ onAction, variant = 'creator' }: SectionProps & { variant?: keyof typeof SPOTLIGHT_VARIANTS }) {
-  const v = SPOTLIGHT_VARIANTS[variant];
+export default function SpotlightCard({ onAction, variant = 'creator', top }: SectionProps & { variant?: keyof typeof SPOTLIGHT_VARIANTS; top?: number }) {
+  // `top` overrides the variant's own position (used when the page's category section is the other role's).
+  const v = top === undefined ? SPOTLIGHT_VARIANTS[variant] : { ...SPOTLIGHT_VARIANTS[variant], top };
   const { data: me } = useProfileCompletion();
   // Only score the card when it's the viewer's own role's tab.
   const mine = me && me.role === (variant === 'freelancer' ? 'FREELANCER' : 'CREATOR') ? me : null;

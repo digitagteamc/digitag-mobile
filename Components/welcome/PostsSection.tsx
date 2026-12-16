@@ -96,20 +96,25 @@ function toCard(post: any): PostCard {
 /** Route to a post's detail screen. */
 export const postRoute = (postId: string) => ({ pathname: '/post-detail', params: { postId } });
 
-export function usePublicPosts() {
+/**
+ * Feed posts for the home posts sections. With `ownerRole` (CREATOR / FREELANCER), only posts by
+ * that role are kept, and the feed is asked for them via the `ownerRole` query param.
+ */
+export function usePublicPosts(ownerRole?: string) {
   const { token } = useAuth();
   const [posts, setPosts] = useState<PostCard[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    getFeed(token).then((res) => {
+    getFeed(token, ownerRole ? { ownerRole } : {}).then((res) => {
       if (!alive) return;
-      const list = res.success && Array.isArray(res.data) ? res.data : [];
+      const raw = res.success && Array.isArray(res.data) ? res.data : [];
+      const list = ownerRole ? raw.filter((p: any) => p?.owner?.role === ownerRole) : raw;
       setPosts(list.slice(0, MAX_POSTS).map(toCard));
     }).catch(() => {}).finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [token]);
+  }, [token, ownerRole]);
   return { posts, loading };
 }
 
@@ -535,8 +540,8 @@ function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: bo
 
 // ── section ───────────────────────────────────────────────────────────────────
 
-export default function PostsSection({ onAction }: SectionProps) {
-  const { posts, loading } = usePublicPosts();
+export default function PostsSection({ onAction, ownerRole }: SectionProps & { ownerRole?: string }) {
+  const { posts, loading } = usePublicPosts(ownerRole);
   const [verified, setVerified] = useState(false);
   // Verified tab: posts by verified (premium) members only.
   const shown = useMemo(() => (verified ? posts.filter((p) => p.isPremium) : posts), [posts, verified]);
