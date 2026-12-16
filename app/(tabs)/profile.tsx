@@ -936,7 +936,7 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               onPress={() => {
-                // Straight to the form; the profile type is picked in its dropdown.
+                // Existing users: straight to the form. New users (no role yet): Role Selection first.
                 openCompleteProfile();
               }}
               activeOpacity={0.85}

@@ -163,7 +163,7 @@ export default function WelcomeScreen() {
     const { width, height } = useWindowDimensions();
     const scale = width / DESIGN_WIDTH;
     const { token, userRole, needsRoleSelection } = useAuth();
-    const { requireProfile } = useProfileGate();
+    const { requireProfile, isNewUser } = useProfileGate();
     const isLoggedIn = Boolean(token);
     // Picked role tab is shared app-wide (activeRoleTab) so the bottom nav on Explore / Messages /
     // Profile keeps that role's look; until one is picked it is the account's role (or Creator).
@@ -204,7 +204,9 @@ export default function WelcomeScreen() {
             Linking.openURL(INSTAGRAM_URL).catch(() => {});
             return;
         }
-        if (isLoggedIn && needsRoleSelection) {
+        // No role yet, or a new user with no completed profile: tabs stay open, every other
+        // action shows the "choose your role" pop-up (→ Role Selection → Complete Profile).
+        if (isLoggedIn && (needsRoleSelection || isNewUser)) {
             if (BROWSE_ONLY_ACTIONS.has(name)) router.push(LOGGED_IN_ROUTES[name] as any);
             else requireProfile('continue');
             return;
@@ -231,7 +233,7 @@ export default function WelcomeScreen() {
             return;
         }
         router.replace(name === 'Log in' ? '/login' : '/role-selection');
-    }, [router, isLoggedIn, needsRoleSelection, requireProfile, userRole]);
+    }, [router, isLoggedIn, needsRoleSelection, isNewUser, requireProfile, userRole]);
 
     // Push the canvas below the real status bar when the notch is taller than the design's.
     const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);

@@ -907,8 +907,23 @@ export default function ExploreTab() {
   const onRefresh = async () => { setRefreshing(true); await fetchPosts(); setRefreshing(false); };
 
 
+  // Brands only: Creator / Freelancer tabs pick whose posts the Explore feed shows.
+  // Other roles are unaffected (they never see the tabs).
+  const isBrand = userRole === 'BRAND';
+  const [brandTab, setBrandTab] = useState<'CREATOR' | 'FREELANCER'>('CREATOR');
+  const selectBrandTab = (tab: 'CREATOR' | 'FREELANCER') => {
+    if (tab === brandTab) return;
+    setBrandTab(tab);
+    setActiveCategory('all');
+    sidebarScrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  // Brands on the Creator tab browse Creators, so they get the same Creator category tiles a
+  // Freelancer sees; on the Freelancer tab they get the Freelancer tiles a Creator sees.
+  const browsesCreators = userRole === 'FREELANCER' || (isBrand && brandTab === 'CREATOR');
+
   const availableCategories = useMemo(() => {
-    if (userRole === 'FREELANCER') {
+    if (browsesCreators) {
       return [
         {
           id: 'all',
@@ -920,7 +935,7 @@ export default function ExploreTab() {
       ];
     }
     return CATEGORIES;
-  }, [userRole]);
+  }, [browsesCreators]);
 
   const activeCat = availableCategories.find(c => c.id === activeCategory) || availableCategories[0];
 
@@ -930,7 +945,13 @@ export default function ExploreTab() {
     }
   }, [availableCategories]);
 
-  const allCards = useMemo(() => posts.map((p) => {
+  // The feed gives Brands both Creator and Freelancer posts; the selected tab picks which ones show.
+  const visiblePosts = useMemo(
+    () => (isBrand ? posts.filter((p) => p.owner?.role === brandTab) : posts),
+    [posts, isBrand, brandTab],
+  );
+
+  const allCards = useMemo(() => visiblePosts.map((p) => {
     const owner = p.owner || {};
     const name = owner.name || (owner.role === 'FREELANCER' ? 'Freelancer' : 'Creator');
     return {
@@ -958,7 +979,7 @@ export default function ExploreTab() {
       categoryNames: Array.isArray(owner.categoryNames) ? owner.categoryNames : [],
       isPremium: Boolean(owner.isPremium),
     };
-  }), [posts]);
+  }), [visiblePosts]);
 
   // Creator tab IDs → exact backend Category slug (used when CREATOR is
   // browsing freelancers). One tile = one Category row now — see the
@@ -1012,7 +1033,7 @@ export default function ExploreTab() {
 
   const filteredCards = useMemo(() => allCards.filter((item) => {
     if (activeCategory && activeCategory !== 'all') {
-      const slug = userRole === 'FREELANCER'
+      const slug = browsesCreators
         ? FREELANCER_CATEGORY_SLUG_MAP[activeCategory]
         : CATEGORY_SLUG_MAP[activeCategory];
       const itemCategorySlugs: string[] = item.categorySlugs || [];
@@ -1040,7 +1061,7 @@ export default function ExploreTab() {
       if (selectedBudgetRange === '₹5000+' && !(val > 5000)) return false;
     }
     return true;
-  }), [allCards, activeCategory, userRole, selectedLanguage, selectedLocation, selectedPriceRange, selectedExperience, selectedBudgetRange]);
+  }), [allCards, activeCategory, browsesCreators, selectedLanguage, selectedLocation, selectedPriceRange, selectedExperience, selectedBudgetRange]);
 
   // "Recommended" (default) keeps the backend's own order — boosted, then
   // Premium, then newest. "Newest First" ignores that and sorts purely by
@@ -1411,7 +1432,7 @@ export default function ExploreTab() {
       const tagline = (activeCat as any).heroTagline as string | undefined;
       // Orange pill for CATEGORIES (Creator viewer browsing Freelancers),
       // pink for FREELANCER_CATEGORIES (Freelancer viewer browsing Creators).
-      const tagBg = userRole === 'FREELANCER' ? '#ED2A91' : '#F26930';
+      const tagBg = browsesCreators ? '#ED2A91' : '#F26930';
       return (
         <View style={s.heroCard}>
           <HeroVideo key={activeCat.id} uri={heroVideoUri} style={[StyleSheet.absoluteFill, { borderRadius: 24 }]} />
@@ -1423,7 +1444,7 @@ export default function ExploreTab() {
               </View>
             )}
             {!!tagline && (
-              <Text style={[s.heroVideoHeadline, userRole === 'FREELANCER' && s.heroVideoHeadlineFreelancer]}>{tagline}</Text>
+              <Text style={[s.heroVideoHeadline, browsesCreators && s.heroVideoHeadlineFreelancer]}>{tagline}</Text>
             )}
           </View>
         </View>
@@ -1453,7 +1474,7 @@ export default function ExploreTab() {
         </View>
       </View>
     );
-  }, [activeCat, userRole]);
+  }, [activeCat, userRole, browsesCreators]);
 
   if (!isReady) {
     return (
@@ -1489,6 +1510,25 @@ export default function ExploreTab() {
           </TouchableOpacity>
         </View>
         <Text style={s.subtitle}>Discover & Connect with the right people</Text>
+        {isBrand && (
+          <View style={s.brandTabsRow}>
+            {(['CREATOR', 'FREELANCER'] as const).map((tab) => {
+              const isActive = brandTab === tab;
+              return (
+                <TouchableOpacity
+                  key={tab}
+                  style={[s.brandTab, isActive && { backgroundColor: getRoleTheme(tab).primary }]}
+                  activeOpacity={0.8}
+                  onPress={() => selectBrandTab(tab)}
+                >
+                  <Text style={[s.brandTabText, isActive && s.brandTabTextActive]}>
+                    {tab === 'CREATOR' ? 'Creators' : 'Freelancers'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
       </View>
 
       {/* ═══ BODY: category sidebar + scrollable feed ═══ */}
@@ -1763,6 +1803,12 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   subtitle: { color: '#E2E2E2', fontSize: 12, marginTop: 8, fontFamily: 'Poppins_400Regular', lineHeight: 18 },
+
+  // Brand-only Creator / Freelancer tabs
+  brandTabsRow: { flexDirection: 'row', marginTop: 14, backgroundColor: '#1E1E24', borderRadius: 99, padding: 4 },
+  brandTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, borderRadius: 99 },
+  brandTabText: { color: '#a1a2a4', fontSize: 13, fontFamily: 'Poppins_500Medium' },
+  brandTabTextActive: { color: '#fff', fontFamily: 'Poppins_600SemiBold' },
 
   // Body: sidebar + scrollable feed column
   bodyRow: { flex: 1, flexDirection: 'row', gap: 4 },

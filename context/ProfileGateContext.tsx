@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import React, { createContext, useCallback, useContext, useState } from 'react';
-import { Alert } from 'react-native';
 import CompleteProfileModal from '../Components/ui/CompleteProfileModal';
 import { completeProfilePath } from '../Components/ui/ProfileTypeDropdown';
 import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
@@ -11,22 +10,33 @@ interface ProfileGateCtx {
     /** Opens the Complete Profile form (the profile type is picked there, in its dropdown). */
     openCompleteProfile: () => Promise<void>;
     isProfileCompleted: boolean;
+    /**
+     * Signed in by OTP but no completed profile in any role yet (a new user). Their actions ask
+     * them to choose a role first: pop-up → Role Selection → that role's Complete Profile.
+     */
+    isNewUser: boolean;
 }
 
 const ProfileGateContext = createContext<ProfileGateCtx>({
     requireProfile: () => true,
     openCompleteProfile: async () => {},
     isProfileCompleted: false,
+    isNewUser: false,
 });
 
 export function ProfileGateProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const { isProfileCompleted, userRole, token, isGuest, needsRoleSelection, completeSignupRole } = useAuth();
+    const { isProfileCompleted, userRole, token, isGuest, needsRoleSelection, profiles } = useAuth();
+    // Existing users have finished a profile in at least one role; they keep the old flow.
+    const hasAnyProfile = Boolean(isProfileCompleted || profiles?.CREATOR || profiles?.FREELANCER || profiles?.BRAND);
+    const isNewUser = Boolean(token) && !isGuest && (needsRoleSelection || !hasAnyProfile);
 
     const [modalVisible, setModalVisible] = useState(false);
     const [pendingAction, setPendingAction] = useState('');
     const [guestGateVisible, setGuestGateVisible] = useState(false);
     const [pendingGuestAction, setPendingGuestAction] = useState('');
+    const [roleGateVisible, setRoleGateVisible] = useState(false);
+    const [pendingRoleAction, setPendingRoleAction] = useState('');
 
     const requireProfile = useCallback((action: string): boolean => {
         if (isGuest || !token) {
@@ -36,10 +46,18 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
         }
         if (isProfileCompleted) return true;
 
+        // New user: "choose your role" pop-up → Role Selection → that role's Complete Profile.
+        // Existing users keep the Complete Profile pop-up.
+        if (isNewUser) {
+            setPendingRoleAction(action);
+            setRoleGateVisible(true);
+            return false;
+        }
+
         setPendingAction(action);
         setModalVisible(true);
         return false;
-    }, [isGuest, token, isProfileCompleted]);
+    }, [isGuest, token, isProfileCompleted, isNewUser]);
 
     const handleGuestGateConfirm = useCallback(() => {
         setGuestGateVisible(false);
@@ -50,22 +68,24 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
         setGuestGateVisible(false);
     }, []);
 
-    // Straight to the form: the profile type is chosen in the form's own dropdown, so there is
-    // no separate role-selection screen. A number-only sign-in has no role yet, so it starts
-    // as the role it signed in with (or Creator) and can be changed in that dropdown.
+    const handleRoleGateConfirm = useCallback(() => {
+        setRoleGateVisible(false);
+        setTimeout(() => router.push('/role-selection'), 250);
+    }, [router]);
+
+    const handleRoleGateDismiss = useCallback(() => {
+        setRoleGateVisible(false);
+    }, []);
+
+    // Existing users: straight to the form (the profile type is chosen in its own dropdown).
+    // A new user picks a role on Role Selection first, which then opens that role's form.
     const openCompleteProfile = useCallback(async () => {
-        let role = userRole?.toUpperCase();
-        if (needsRoleSelection) {
-            const start = role === 'FREELANCER' || role === 'BRAND' ? role : 'CREATOR';
-            const ok = await completeSignupRole(start);
-            if (!ok) {
-                Alert.alert('Could not continue', 'Please check your connection and try again.');
-                return;
-            }
-            role = start;
+        if (isNewUser) {
+            router.push('/role-selection');
+            return;
         }
-        router.push(completeProfilePath(role) as any);
-    }, [userRole, needsRoleSelection, completeSignupRole, router]);
+        router.push(completeProfilePath(userRole?.toUpperCase()) as any);
+    }, [userRole, isNewUser, router]);
 
     const handleComplete = useCallback(() => {
         setModalVisible(false);
@@ -77,7 +97,7 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
     }, []);
 
     return (
-        <ProfileGateContext.Provider value={{ requireProfile, openCompleteProfile, isProfileCompleted: !!isProfileCompleted }}>
+        <ProfileGateContext.Provider value={{ requireProfile, openCompleteProfile, isProfileCompleted: !!isProfileCompleted, isNewUser }}>
             {children}
             <CompleteProfileModal
                 visible={modalVisible}
@@ -96,6 +116,17 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
                 confirmColor="#ED2A91"
                 onConfirm={handleGuestGateConfirm}
                 onDismiss={handleGuestGateDismiss}
+            />
+            <ConfirmActionModal
+                visible={roleGateVisible}
+                title="Choose your role"
+                message={pendingRoleAction && pendingRoleAction !== 'continue'
+                    ? `You have to choose a role to ${pendingRoleAction}. Pick Creator, Freelancer or Brand, then complete your profile.`
+                    : 'You have to choose a role to continue. Pick Creator, Freelancer or Brand, then complete your profile.'}
+                confirmLabel="Choose role"
+                confirmColor="#ED2A91"
+                onConfirm={handleRoleGateConfirm}
+                onDismiss={handleRoleGateDismiss}
             />
         </ProfileGateContext.Provider>
     );

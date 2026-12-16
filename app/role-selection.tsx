@@ -1,5 +1,6 @@
 import GradientButton from '@/Components/ui/GradientButton';
 import { useAuth } from '@/context/AuthContext';
+import { useProfileGate } from '@/context/ProfileGateContext';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -259,7 +260,11 @@ function FigmaConicBorder({
 
 export default function RoleSelectionScreen() {
     const router = useRouter();
-    const { markOnboarded, loginAsGuest, needsRoleSelection, completeSignupRole } = useAuth();
+    const { markOnboarded, loginAsGuest, needsRoleSelection: noRoleYet, completeSignupRole } = useAuth();
+    const { isNewUser } = useProfileGate();
+    // Signed in by OTP with no completed profile (no role yet, or a role but no profile): this
+    // screen saves the picked role and opens its Complete Profile form instead of going to Login.
+    const needsRoleSelection = noRoleYet || isNewUser;
     const [savingRole, setSavingRole] = useState(false);
     // Signed in by number but no role yet: this screen was opened from the sign-up pop-up,
     // so leaving it goes back to the app instead of to the logged-out welcome page.
