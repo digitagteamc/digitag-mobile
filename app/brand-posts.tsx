@@ -46,13 +46,56 @@ type Summary = { liveCount: number; weekBudget: number };
 export default function BrandPostsScreen() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
+    const [sortOpen, setSortOpen] = useState(false);
+
+    return (
+        <View style={styles.screen}>
+            <View pointerEvents="none" style={styles.glow}>
+                <SvgXml xml={PAID_COLLAB_SVGS.glow} width={540} height={460} />
+            </View>
+
+            {/* Top bar */}
+            <View style={[styles.topBar, { paddingTop: insets.top }]}>
+                <View pointerEvents="none" style={styles.glow}>
+                    <SvgXml xml={PAID_COLLAB_SVGS.glow} width={540} height={460} />
+                </View>
+                <View style={styles.topRow}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.roundBtn} activeOpacity={0.8}>
+                        <SvgXml xml={PAID_COLLAB_SVGS.back} width={24} height={24} />
+                    </TouchableOpacity>
+                    <Text style={styles.topTitle}>Paid Collabs</Text>
+                    <TouchableOpacity onPress={() => setSortOpen(true)} style={styles.roundBtn} activeOpacity={0.8}>
+                        <SvgXml xml={PAID_COLLAB_SVGS.filter} width={24} height={24} />
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            <BrandPostsList sortOpen={sortOpen} onSortOpenChange={setSortOpen} />
+        </View>
+    );
+}
+
+/**
+ * The open brand / agency campaigns list (summary, niche chips, sort, cards). Used by the
+ * Paid Collabs screen and by Explore's "Brands" tab for Creators and Freelancers.
+ */
+export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, bottomPad = 0 }: {
+    sortOpen?: boolean;
+    onSortOpenChange?: (open: boolean) => void;
+    /** Extra space under the last card (e.g. room for a bottom nav). */
+    bottomPad?: number;
+}) {
+    const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { token } = useAuth();
+    const [ownSortOpen, setOwnSortOpen] = useState(false);
+    const sortOpen = sortOpenProp ?? ownSortOpen;
+    const setSortOpen = onSortOpenChange ?? setOwnSortOpen;
     const [items, setItems] = useState<any[]>([]);
     const [summary, setSummary] = useState<Summary | null>(null);
     const [total, setTotal] = useState(0);
     const [niche, setNiche] = useState<string | undefined>(undefined);
     const [sort, setSort] = useState<Sort>('best');
-    const [sortOpen, setSortOpen] = useState(false);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
@@ -154,32 +197,12 @@ export default function BrandPostsScreen() {
     );
 
     return (
-        <View style={styles.screen}>
-            <View pointerEvents="none" style={styles.glow}>
-                <SvgXml xml={PAID_COLLAB_SVGS.glow} width={540} height={460} />
-            </View>
-
-            {/* Top bar */}
-            <View style={[styles.topBar, { paddingTop: insets.top }]}>
-                <View pointerEvents="none" style={styles.glow}>
-                    <SvgXml xml={PAID_COLLAB_SVGS.glow} width={540} height={460} />
-                </View>
-                <View style={styles.topRow}>
-                    <TouchableOpacity onPress={() => router.back()} style={styles.roundBtn} activeOpacity={0.8}>
-                        <SvgXml xml={PAID_COLLAB_SVGS.back} width={24} height={24} />
-                    </TouchableOpacity>
-                    <Text style={styles.topTitle}>Paid Collabs</Text>
-                    <TouchableOpacity onPress={() => setSortOpen(true)} style={styles.roundBtn} activeOpacity={0.8}>
-                        <SvgXml xml={PAID_COLLAB_SVGS.filter} width={24} height={24} />
-                    </TouchableOpacity>
-                </View>
-            </View>
-
+        <>
             <FlatList
                 data={loading ? [] : items}
                 keyExtractor={(item) => item.id}
                 ListHeaderComponent={header}
-                contentContainerStyle={styles.listContent}
+                contentContainerStyle={[styles.listContent, bottomPad ? { paddingBottom: styles.listContent.paddingBottom + bottomPad } : null]}
                 ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
                 onEndReached={loadMore}
                 onEndReachedThreshold={0.4}
@@ -223,7 +246,7 @@ export default function BrandPostsScreen() {
                     </Pressable>
                 </Pressable>
             </Modal>
-        </View>
+        </>
     );
 }
 

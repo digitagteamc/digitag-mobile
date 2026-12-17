@@ -111,6 +111,8 @@ export default function PrivacySettingsScreen() {
     const [locationTracking, setLocationTracking] = useState(true);
     const [onlineStatus, setOnlineStatus] = useState(true);
     const [categoryPostNotifs, setCategoryPostNotifs] = useState(true);
+    const [mediaKitPublic, setMediaKitPublic] = useState(true);
+    const hasMediaKit = userRole === 'CREATOR' || userRole === 'FREELANCER';
 
     useEffect(() => {
         if (!token) return;
@@ -120,13 +122,14 @@ export default function PrivacySettingsScreen() {
                 setProfileVisibility(res.data.isDiscoverable);
                 setOnlineStatus(res.data.showOnlineStatus);
                 setCategoryPostNotifs(res.data.notifyCategoryPosts);
+                setMediaKitPublic(res.data.mediaKitPublic !== false);
             }
         })();
     }, [token]);
 
     // Auto-saves on every toggle — there is no separate "Save" step, so the
     // switch always reflects what's persisted server-side.
-    const savePrivacy = (patch: Partial<{ isDiscoverable: boolean; showOnlineStatus: boolean; notifyCategoryPosts: boolean }>) => {
+    const savePrivacy = (patch: Partial<{ isDiscoverable: boolean; showOnlineStatus: boolean; notifyCategoryPosts: boolean; mediaKitPublic: boolean }>) => {
         if (!token) return;
         updatePrivacySettings(token, patch);
     };
@@ -234,6 +237,26 @@ export default function PrivacySettingsScreen() {
                                     onValueChange={(v) => { setCategoryPostNotifs(v); savePrivacy({ notifyCategoryPosts: v }); }}
                                 />
                             </View>
+
+                            {/* Public media kit — the thedigitag.ai/creator|freelancer/<tag> page
+                                that "Share Profile" links to. Off = that page shows "not found". */}
+                            {hasMediaKit && (
+                                <View className="flex-row items-center py-3.5 px-3 border-t border-[#2A2A2A]">
+                                    <View className="w-10 h-10 items-center justify-center mr-4">
+                                        <Ionicons name="globe-outline" size={22} color="#E0E0E0" />
+                                    </View>
+                                    <View className="flex-1">
+                                        <Text className="text-[#fff] text-[16px] font-poppins-regular">Public Media Kit</Text>
+                                        <Text className="text-[#D6D6D6] text-[12px] font-poppins-regular">
+                                            Anyone with your link can see your stats, work and reviews on the web
+                                        </Text>
+                                    </View>
+                                    <CustomSwitch
+                                        value={mediaKitPublic}
+                                        onValueChange={(v) => { setMediaKitPublic(v); savePrivacy({ mediaKitPublic: v }); }}
+                                    />
+                                </View>
+                            )}
                         </View>
                     </View>
 

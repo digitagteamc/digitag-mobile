@@ -1,3 +1,4 @@
+import { blockAgencyContact } from '../services/roles';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -186,6 +187,7 @@ export default function PostDetail() {
   };
 
   const handleCollab = async () => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('send a collab request')) return;
     if (!token || !owner.id || collabBusy) return;
     setCollabBusy(true);
@@ -274,6 +276,7 @@ export default function PostDetail() {
   };
 
   const handleMessage = async () => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('message this user')) return;
     if (!token || !owner.id) return;
     const res = await openConversationWith(token, owner.id);
@@ -287,6 +290,7 @@ export default function PostDetail() {
   };
 
   const handleCall = async () => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('call this user')) return;
     if (!token || !owner.id) return;
     if (call.callMode !== 'idle') { call.resume(); return; }

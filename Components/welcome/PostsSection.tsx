@@ -496,7 +496,30 @@ const lerp = (a: number, b: number, t: number) => {
   return a + (b - a) * t;
 };
 
-function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: boolean) => void }) {
+// Home-tab colour themes for the posts sections: Creator tab = pink, Freelancer tab = orange.
+// Each tab draws its posts in the other page's card layout, so the accents follow the tab, not the layout.
+export type PostsTheme = 'creator' | 'freelancer';
+export const POSTS_THEMES = {
+  creator: {
+    tint: '#ff2f9e',
+    line: ['#c4157a', '#ff5cb2'] as const,
+    tray: 'rgba(255,35,151,',
+    button: ['rgb(255, 92, 178)', 'rgb(255, 35, 151)'] as const,
+    buttonLocations: undefined as readonly number[] | undefined,
+    shadow: 'rgba(255,35,151,0.45)',
+  },
+  freelancer: {
+    tint: '#f26930',
+    line: ['#d83209', '#fa8c36'] as const,
+    tray: 'rgba(242,105,48,',
+    button: ['rgb(255, 178, 124)', 'rgb(255, 138, 76)', 'rgb(242, 105, 48)'] as const,
+    buttonLocations: [0, 0.37, 0.74] as readonly number[] | undefined,
+    shadow: 'rgba(252,131,79,0.4)',
+  },
+};
+
+function PostsTabs({ verified, onSelect, theme }: { verified: boolean; onSelect: (v: boolean) => void; theme: PostsTheme }) {
+  const th = POSTS_THEMES[theme];
   const t = useSharedValue(verified ? 1 : 0);
   useEffect(() => {
     t.value = withTiming(verified ? 1 : 0, { duration: 350, easing: SLIDE_EASE });
@@ -513,7 +536,7 @@ function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: bo
     fontFamily: active ? 'Poppins_500Medium' : 'Poppins_400Regular',
     opacity: active ? 1 : 0.6,
   });
-  const lineGrad = <LinearGradient colors={['#d83209', '#fa8c36']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />;
+  const lineGrad = <LinearGradient colors={th.line as any} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />;
   return (
     <View style={{ position: 'absolute', height: 46, left: 0, top: 0, width: 440 }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', height: 20.19, top: 0, width: 141 }, glow]}>
@@ -525,7 +548,7 @@ function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: bo
       <Animated.View style={[{ position: 'absolute', height: 44.99, top: 1, width: 185 }, bump]}>
         <Image source={PA.tabBumpFill} resizeMode="stretch" style={FILL} />
         <View style={{ position: 'absolute', top: '-1.11%', right: 0, bottom: '-1.11%', left: 0 }}>
-          <Image source={PA.tabBump} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
+          <Image source={PA.tabBump} resizeMode="stretch" style={{ width: '100%', height: '100%', tintColor: th.tint }} />
         </View>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', height: 1, top: 45.43 }, lineRight]}>{lineGrad}</Animated.View>
@@ -540,7 +563,8 @@ function PostsTabs({ verified, onSelect }: { verified: boolean; onSelect: (v: bo
 
 // ── section ───────────────────────────────────────────────────────────────────
 
-export default function PostsSection({ onAction, ownerRole }: SectionProps & { ownerRole?: string }) {
+export default function PostsSection({ onAction, ownerRole, theme = 'creator' }: SectionProps & { ownerRole?: string; theme?: PostsTheme }) {
+  const th = POSTS_THEMES[theme];
   const { posts, loading } = usePublicPosts(ownerRole);
   const [verified, setVerified] = useState(false);
   // Verified tab: posts by verified (premium) members only.
@@ -550,7 +574,7 @@ export default function PostsSection({ onAction, ownerRole }: SectionProps & { o
     <>
       {/* Posts Tray */}
       <View pointerEvents="none" style={{ position: 'absolute', height: 485.57, left: 0, top: 682.43, width: 440 }}>
-        <LinearGradient colors={['rgba(242,105,48,0.07)', 'rgba(242,105,48,0.03)', 'rgba(242,105,48,0)']} locations={[0, 0.55, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
+        <LinearGradient colors={[`${th.tray}0.07)`, `${th.tray}0.03)`, `${th.tray}0)`]} locations={[0, 0.55, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
       </View>
       {/* Active Card Glow: conic gradient spinning once every 3s, masked to the 2pt rim around
           the centre card so the gradient never shows behind cards while they slide */}
@@ -561,24 +585,25 @@ export default function PostsSection({ onAction, ownerRole }: SectionProps & { o
         maskElement={<View style={{ width: 290, height: 374, borderRadius: 26, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -115, width: 520, height: 520, top: -73 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
         </MotionView>
       </MaskedView>
       {/* Posts feed */}
       <View style={{ position: 'absolute', height: 438, left: 0, top: 637, width: 440 }}>
-        <PostsTabs verified={verified} onSelect={setVerified} />
+        <PostsTabs verified={verified} onSelect={setVerified} theme={theme} />
         <PostsCarousel
           key={verified ? 'verified' : 'latest'}
           posts={shown}
           loading={loading}
           onAction={onAction}
+          accent={th.tint}
           emptyTitle={verified ? 'No verified posts yet' : 'No posts yet'}
           renderCard={(post) => (verified ? <VerifiedCard post={post} onAction={onAction} /> : <LatestCard post={post} onAction={onAction} />)}
         />
       </View>
       {/* Btn/Explore now ("View all posts") with the light sweeping along its border */}
-      <Pressable onPress={() => onAction('View all posts', '/(tabs)/explore')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: '0px 8px 11px rgba(255,35,151,0.45)' }}>
-        <LinearGradient colors={['rgb(255, 92, 178)', 'rgb(255, 35, 151)']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 29 }]} />
+      <Pressable onPress={() => onAction('View all posts', '/(tabs)/explore')} style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', height: 42, alignItems: 'center', justifyContent: 'center', left: 108, borderRadius: 29, top: 1098, width: 224, boxShadow: `0px 8px 11px ${th.shadow}` }}>
+        <LinearGradient colors={th.button as any} locations={th.buttonLocations as any} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 29 }]} />
         <LinearGradient colors={['rgba(255, 255, 255, 0.18)', 'rgba(255, 255, 255, 0)']} locations={[0, 0.5]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={[FILL, { borderRadius: 29 }]} />
         <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: '#ffffff' }}>View all posts</T>
         <MaskedView

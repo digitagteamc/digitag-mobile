@@ -3,17 +3,19 @@ import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { logoutSession, refreshToken as apiRefreshToken, resetAccountSuspendedGuard, setAccountSuspendedCallback, setRefreshTokenCallback, switchRole as apiSwitchRole } from '../services/userService';
+import { setCurrentRole, type AppRole } from '../services/roles';
 
 // Role is deliberately CREATOR|FREELANCER only — it's setActiveRole's type,
 // used for switching between a user's dual Creator/Freelancer profiles
 // (switch-role.tsx), which Brand doesn't participate in. ProfileMap below
-// still needs a BRAND key so setProfiles({ BRAND: true }) type-checks.
+// still needs BRAND / AGENCY keys so setProfiles({ BRAND: true }) type-checks.
 export type Role = 'CREATOR' | 'FREELANCER';
 
 export interface ProfileMap {
     CREATOR: boolean;
     FREELANCER: boolean;
     BRAND: boolean;
+    AGENCY: boolean;
 }
 
 interface AuthContextType {
@@ -45,7 +47,7 @@ interface AuthContextType {
         profiles?: Partial<ProfileMap>;
         needsRoleSelection?: boolean;
     }) => void;
-    completeSignupRole: (role: 'CREATOR' | 'FREELANCER' | 'BRAND') => Promise<boolean>;
+    completeSignupRole: (role: AppRole) => Promise<boolean>;
     setProfileCompleted: (v: boolean) => void;
     setProfiles: (next: Partial<ProfileMap>) => void;
     setActiveRole: (role: Role) => void;
@@ -68,7 +70,7 @@ const STORAGE_KEYS = {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const EMPTY_PROFILES: ProfileMap = { CREATOR: false, FREELANCER: false, BRAND: false };
+const EMPTY_PROFILES: ProfileMap = { CREATOR: false, FREELANCER: false, BRAND: false, AGENCY: false };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [userPhone, setUserPhone] = useState<string | null>(null);
@@ -76,6 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [token, setToken] = useState<string | null>(null);
     const [refreshTokenState, setRefreshTokenState] = useState<string | null>(null);
     const [userRole, setUserRole] = useState<string | null>(null);
+    // Mirror the role for non-React checks (agency contact guard in services/roles).
+    setCurrentRole(userRole);
     const [isProfileCompleted, setIsProfileCompleted] = useState<boolean>(false);
     const [profiles, setProfilesState] = useState<ProfileMap>(EMPTY_PROFILES);
     const [isGuest, setIsGuest] = useState<boolean>(false);

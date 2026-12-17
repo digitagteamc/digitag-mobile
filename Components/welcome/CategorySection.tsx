@@ -5,15 +5,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { A } from './assets';
+import { FC_IMG } from './freelancerCategoryData';
 import { MotionView } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
 
 export default function CategorySection({ onAction }: SectionProps) {
   return (
     <>
-    {/* Category Section BG */}
+    {/* Category Section BG: the Freelancer page's "Neon Flow" background (this is the freelancers
+        section; the Creators section uses the pink wave background), blended into the page below. */}
     <View style={{ position: "absolute", height: 343, left: 0, top: 24, width: 440 }}>
-      <Image source={A.imgCategorySectionBg} resizeMode="stretch" style={FILL} />
+      <Image source={FC_IMG.fcBg} resizeMode="stretch" style={FILL} />
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(7, 9, 15, 0)', 'rgba(7, 9, 15, 0.25)', 'rgba(7, 9, 15, 0.7)', 'rgba(7, 9, 15, 0.96)', 'rgb(7, 9, 15)']}
+        locations={[0, 0.3, 0.6, 0.85, 1]}
+        style={{ position: 'absolute', left: 0, top: 143, width: 440, height: 200 }}
+      />
     </View>
     <T style={{ position: "absolute", fontFamily: "Rubik_900Black", lineHeight: 26, left: 20, fontSize: 20, color: "#ffffff", top: 58, textTransform: "uppercase", width: 1000 }}>
       {"Freelancers by Category"}

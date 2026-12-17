@@ -1,6 +1,6 @@
 // Generated from Figma "Home – Creator v3 (Illustrations)" (node 13125:16338).
 // Live: the campaign count and the two deal chips are the newest open brand requirements
-// (GET /brand-requirements/open); the freelancer card shows the two most-followed freelancers.
+// (GET /brand-requirements/open); the creators card shows the most-followed creator.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
@@ -45,8 +45,8 @@ function DealChip({ deal, colors, badge }: { deal: BrandDeal; colors: readonly [
   );
 }
 
-// Freelancer avatar in the design's ring frame (outer ring image + photo).
-function FreelancerAvatar({ user, ring, left }: { user?: TopUser; ring: number; left: number }) {
+// Avatar in the design's ring frame (outer ring image + photo).
+function RingAvatar({ user, ring, left }: { user?: TopUser; ring: number; left: number }) {
   return (
     <View style={{ position: "absolute", left, width: 58, height: 58, top: 33 }}>
       <View style={{ position: "absolute", left: 0, width: 58, height: 58, top: 0 }}>
@@ -61,7 +61,7 @@ function FreelancerAvatar({ user, ring, left }: { user?: TopUser; ring: number; 
 
 export default function BrandDealsCarousel({ onAction }: SectionProps) {
   const { data: deals, loading, canSee } = useBrandDeals(2);
-  const { data: freelancers } = useTopUsers('FREELANCER', false, 2);
+  const { data: creators } = useTopUsers('CREATOR', false, 2);
   const [front, back] = deals.items;
   const campaigns = !canSee
     ? 'Paid collabs from brands, in one place'
@@ -70,8 +70,8 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
       : deals.total > 0
         ? `${deals.total} live campaign${deals.total === 1 ? '' : 's'} for you`
         : 'New campaigns will show up here';
-  const pro = freelancers[0];
-  const proLabel = pro ? `You  ·  ${(pro.name || 'Freelancer').split(' ')[0]}${pro.categoryNames?.[0] ? `, ${pro.categoryNames[0]}` : ''}` : 'You  ·  a Digitag pro';
+  const top = creators[0];
+  const topLabel = top ? `You  ·  ${(top.name || 'Creator').split(' ')[0]}${top.categoryNames?.[0] ? `, ${top.categoryNames[0]}` : ''}` : 'You  ·  a top creator';
   return (
     <>
     {/* Ads / Collab Carousel */}
@@ -141,7 +141,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             </View>
           </View>
         </View>
-        {/* Ad / Freelancer Collab */}
+        {/* Ad / Creator Collab */}
         <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 388, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
           <LinearGradient pointerEvents="none" colors={["rgb(19, 104, 95)", "rgb(11, 63, 58)", "rgb(8, 40, 38)"] as any} locations={[0.08, 0.5, 0.85] as any} start={{ x: 0.24, y: -0.32 }} end={{ x: 0.76, y: 1.32 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 24 }} />
           {/* Glow */}
@@ -163,24 +163,24 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
               <Image source={A.imgEllipse3} resizeMode="stretch" style={FILL} />
             </View>
             <T style={{ fontFamily: "Poppins_600SemiBold", flexShrink: 0, color: "#c8fff4", fontSize: 9, letterSpacing: 0.9 }}>
-              {"FEATURED · FREELANCERS"}
+              {"FEATURED · CREATORS"}
             </T>
           </View>
           <View style={{ position: "absolute", left: 17, top: 45 }}>
             <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: "Poppins_600SemiBold", fontSize: 18, color: "#ffffff", lineHeight: 23, marginBottom: 0 }}>
-              {"Team up with a pro."}
+              {"Collab with creators."}
             </T>
             <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: "Poppins_600SemiBold", fontSize: 18, color: "#ffffff", lineHeight: 23 }}>
-              {"Ship content faster."}
+              {"Grow together."}
             </T>
           </View>
           <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_400Regular", left: 17, color: "#a8dcd3", fontSize: 11, top: 95, width: 186 }}>
-            {"Editors, designers & writers on Digitag"}
+            {"Most followed creators on Digitag"}
           </T>
           {/* CTA */}
-          <Pressable onPress={() => onAction("CTA", { pathname: '/people-results', params: { title: 'Freelancers', role: 'FREELANCER' } })} style={{ position: "absolute", backgroundColor: "#ffffff", gap: 6, height: 34, alignItems: "center", left: 17, overflow: "hidden", paddingLeft: 14, paddingRight: 12, borderRadius: 100, boxShadow: "0px 4px 12px 0px rgba(0,0,0,0.25)", top: 119, flexDirection: "row" }}>
+          <Pressable onPress={() => onAction("CTA", { pathname: '/people-results', params: { title: 'Creators', role: 'CREATOR' } })} style={{ position: "absolute", backgroundColor: "#ffffff", gap: 6, height: 34, alignItems: "center", left: 17, overflow: "hidden", paddingLeft: 14, paddingRight: 12, borderRadius: 100, boxShadow: "0px 4px 12px 0px rgba(0,0,0,0.25)", top: 119, flexDirection: "row" }}>
             <T style={{ fontFamily: "Poppins_600SemiBold", flexShrink: 0, color: "#0b3f3a", fontSize: 12 }}>
-              {"Find a freelancer"}
+              {"Find creators"}
             </T>
             {/* Frame */}
             <View style={{ flexShrink: 0, width: 13, height: 13 }}>
@@ -188,9 +188,9 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             </View>
           </Pressable>
           {/* Avatar: You */}
-          <FreelancerAvatar ring={A.imgE} left={213} />
-          {/* Avatar: the most-followed freelancer */}
-          <FreelancerAvatar user={pro} ring={A.imgE2} left={271} />
+          <RingAvatar ring={A.imgE} left={213} />
+          {/* Avatar: the most-followed creator */}
+          <RingAvatar user={top} ring={A.imgE2} left={271} />
           {/* Link */}
           <View style={{ position: "absolute", backgroundColor: "#ffffff", left: 258, borderRadius: 13, width: 26, height: 26, top: 49, boxShadow: "0px 3px 4px rgba(0,0,0,0.3)" }}>
             {/* Frame */}
@@ -209,7 +209,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             </T>
           </View>
           <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_500Medium", left: 205, color: "#a8dcd3", fontSize: 9.5, textAlign: "center", top: 137, width: 132 }}>
-            {proLabel}
+            {topLabel}
           </T>
         </View>
         {/* Dots 1 */}

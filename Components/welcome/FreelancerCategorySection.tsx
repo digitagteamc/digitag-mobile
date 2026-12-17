@@ -6,6 +6,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { startTransition, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
+import { A } from './assets';
 import { FC_CARDS, FC_IMG, type FcCard, type FcLayer } from './freelancerCategoryData';
 import { MotionReveal, MotionView } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
@@ -81,8 +82,9 @@ export default function FreelancerCategorySection({ onAction, top = 0 }: Section
   }, []);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 348 }}>
-      {/* BG v2 – Neon Flow */}
-      <Image source={FC_IMG.fcBg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 348 }} />
+      {/* BG: the Creator page's pink wave background (this is the creators section; the freelancers
+          section uses the "Neon Flow" background) */}
+      <Image source={A.imgCategorySectionBg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 348 }} />
       {/* Bottom Blend (to body) */}
       <LinearGradient
         pointerEvents="none"

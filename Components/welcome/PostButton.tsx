@@ -35,6 +35,14 @@ const POST_VARIANTS = {
     pivotId: '13506:19459' as string | undefined,
     letterIds: ['13506:19463', '13506:19464', '13506:19465', '13506:19466', '13506:19467', '13506:19468', '13506:19469', '13506:19470'] as readonly string[] | undefined,
   },
+  // Agency: the Brand button in gold (no design yet).
+  agency: {
+    gradient: ['rgb(246, 210, 140)', 'rgb(220, 160, 50)'] as const,
+    shadow: 'rgba(220,160,50,0.55)',
+    plus: 'vector' as const,
+    pivotId: '13506:19459' as string | undefined,
+    letterIds: ['13506:19463', '13506:19464', '13506:19465', '13506:19466', '13506:19467', '13506:19468', '13506:19469', '13506:19470'] as readonly string[] | undefined,
+  },
 };
 
 // "POST HERE" set on an arc: [char, left, top, width, height, rotation matrix a, b].

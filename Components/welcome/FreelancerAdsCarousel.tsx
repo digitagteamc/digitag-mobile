@@ -68,9 +68,11 @@ function dealChip(d: BrandDeal, i: number, valueColor = ORANGE_TEXT, logoColors?
   };
 }
 
-function creatorChip(u: TopUser, i: number): Chip {
-  const name = u.name || 'Creator';
-  return { logo: initial(name), logoColors: i ? ['#ffe58a', '#f2b92b'] : ['#5ab0ff', '#2b8cff'], name, value: `${compact(u.followerCount)} followers`, valueColor: ORANGE_TEXT };
+// A top freelancer: their main skill, or their follower count when no skill is set.
+function freelancerChip(u: TopUser, i: number): Chip {
+  const name = u.name || 'Freelancer';
+  const value = u.categoryNames?.[0] || `${compact(u.followerCount)} followers`;
+  return { logo: initial(name), logoColors: i ? ['#ffe58a', '#f2b92b'] : ['#5ab0ff', '#2b8cff'], name, value, valueColor: ORANGE_TEXT };
 }
 
 // The two tilted deal chips on every card: [wrapper left, top, width, height, rotation].
@@ -142,7 +144,7 @@ const DOT_IDS = ['13431:48161', '13431:48162', '13431:48163'] as const;
 export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProps & { top?: number }) {
   const newest = useBrandDeals(2, 'newest');
   const bestPaid = useBrandDeals(2, 'pay');
-  const { data: creators } = useTopUsers('CREATOR', false, 2);
+  const { data: freelancers } = useTopUsers('FREELANCER', false, 2);
 
   const live = newest.data.total;
   const summary = newest.data.summary;
@@ -168,15 +170,15 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
     {
       left: 388,
       bg: ['#a8550f', '#6b2e0a', '#2e1204'],
-      tag: 'TOP CREATORS',
+      tag: 'TOP FREELANCERS',
       tagColor: '#ffe2b8',
-      title: ['Work with', 'top creators'],
-      sub: creators.length ? 'Most followed on Digitag' : 'Creators will show up here',
+      title: ['Meet the top', 'freelancers'],
+      sub: freelancers.length ? 'Most followed freelancers on Digitag' : 'Freelancers will show up here',
       subColor: '#f0d0a8',
-      cta: 'Find creators',
+      cta: 'See freelancers',
       ctaColor: '#4a2308',
-      route: { pathname: '/people-results', params: { title: 'Creators', role: 'CREATOR' } },
-      chips: creators.map(creatorChip),
+      route: { pathname: '/people-results', params: { title: 'Freelancers', role: 'FREELANCER' } },
+      chips: freelancers.map(freelancerChip),
     },
     {
       left: 756,

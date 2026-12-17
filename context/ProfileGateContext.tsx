@@ -28,7 +28,7 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
     const router = useRouter();
     const { isProfileCompleted, userRole, token, isGuest, needsRoleSelection, profiles } = useAuth();
     // Existing users have finished a profile in at least one role; they keep the old flow.
-    const hasAnyProfile = Boolean(isProfileCompleted || profiles?.CREATOR || profiles?.FREELANCER || profiles?.BRAND);
+    const hasAnyProfile = Boolean(isProfileCompleted || profiles?.CREATOR || profiles?.FREELANCER || profiles?.BRAND || profiles?.AGENCY);
     const isNewUser = Boolean(token) && !isGuest && (needsRoleSelection || !hasAnyProfile);
 
     const [modalVisible, setModalVisible] = useState(false);

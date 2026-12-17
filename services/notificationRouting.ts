@@ -1,6 +1,7 @@
 import type { useRouter } from 'expo-router';
 import { clearIncomingCallNotification } from './callNotification';
 import { backOrHome } from './homeNavigation';
+import { completeProfilePath, isCompanyRole } from './roles';
 
 /**
  * Single source of truth for "a notification with this data was tapped —
@@ -36,6 +37,13 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             }
             break;
         case 'COLLAB_REQUEST':
+            // Brand / Agency: a response to one of their campaigns → that campaign's responses.
+            if (isCompanyRole(userRole?.toUpperCase())) {
+                router.push((data.postId
+                    ? { pathname: '/requirement-responses', params: { requirementId: data.postId } }
+                    : '/brands/campaign') as any);
+                break;
+            }
             // A new request that landed in MY incoming list.
             router.push('/notifications' as any);
             break;
@@ -58,6 +66,29 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
                 router.push('/(tabs)/explore' as any);
             }
             break;
+        case 'NEW_BRAND_POST':
+            // "New campaign for you" — open the campaign so they can apply.
+            if (data.postId) router.push({ pathname: '/apply-collab', params: { id: data.postId } } as any);
+            else router.push('/brand-posts' as any);
+            break;
+        case 'CAMPAIGN_INVITE':
+            // A Brand/Agency invited me (or: the invite closes tomorrow) — open the campaign.
+            if (data.postId) router.push({ pathname: '/apply-collab', params: { id: data.postId } } as any);
+            else router.push('/brand-posts' as any);
+            break;
+        case 'CAMPAIGN_DIGEST':
+            // Daily "N new responses": one campaign → its responses, several → Campaign tab.
+            if (data.postId) router.push({ pathname: '/requirement-responses', params: { requirementId: data.postId } } as any);
+            else router.push('/brands/campaign' as any);
+            break;
+        case 'CAMPAIGN_CLOSED':
+            // My campaign hit its deadline or filled every slot.
+            router.push('/brands/campaign' as any);
+            break;
+        case 'NEW_REVIEW':
+            // Someone rated our completed collab — My Collabs lets me rate them back.
+            router.push('/my-collabs' as any);
+            break;
         case 'NEW_FOLLOWER':
             if (data.followerId) {
                 router.push({ pathname: '/creator-details', params: { userId: data.followerId } } as any);
@@ -74,7 +105,7 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
                     router.push('/searchbar' as any);
                     break;
                 case 'COMPLETE_PROFILE':
-                    router.push((userRole?.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+                    router.push(completeProfilePath(userRole?.toUpperCase()) as any);
                     break;
                 case 'PRIVACY_SETTINGS':
                     router.push('/privacysettings' as any);

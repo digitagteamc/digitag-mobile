@@ -28,7 +28,7 @@ import GradientButton from '../Components/ui/GradientButton';
 import { useAuth } from '../context/AuthContext';
 import { verifyFirebaseToken, requestOtp, verifyOtp, switchRole } from '../services/userService';
 
-type SignupRole = 'CREATOR' | 'FREELANCER' | 'BRAND';
+type SignupRole = 'CREATOR' | 'FREELANCER' | 'BRAND' | 'AGENCY';
 
 // Firebase throws raw, technical error text (e.g. "[auth/invalid-verification-code]
 // The sms verification code used to create the phone auth credential is invalid...")
@@ -46,7 +46,8 @@ function friendlyOtpError(error: any): string {
 }
 
 // Dev-build test accounts, one per role (OTP 123456; the backend must list them in TEST_PHONE_NUMBERS).
-const DEV_TEST_PHONES: Record<string, string> = { BRAND: '9991112228', CREATOR: '9991112229', FREELANCER: '9991112230' };
+// AGENCY reuses the Brand test number: the same account, signed in as its Agency profile.
+const DEV_TEST_PHONES: Record<string, string> = { BRAND: '9991112228', AGENCY: '9991112228', CREATOR: '9991112229', FREELANCER: '9991112230' };
 
 // Fictional numbers listed in Firebase Console → Authentication → Phone → "Phone numbers for testing".
 // For these, Firebase's app-verification step (Play Integrity / reCAPTCHA) is skipped, so the
@@ -66,7 +67,7 @@ export default function LoginScreen() {
     const router = useRouter();
     const params = useLocalSearchParams<{ role?: string; autoTest?: string }>();
     const paramRole = params.role?.toUpperCase();
-    const role: SignupRole = paramRole === 'FREELANCER' ? 'FREELANCER' : paramRole === 'BRAND' ? 'BRAND' : 'CREATOR';
+    const role: SignupRole = paramRole === 'FREELANCER' || paramRole === 'BRAND' || paramRole === 'AGENCY' ? paramRole : 'CREATOR';
     // Opened from Get Started (no role chosen yet) vs from Role Selection (role chosen before login).
     const roleChosen = Boolean(paramRole);
 
@@ -543,7 +544,7 @@ export default function LoginScreen() {
                                         <ActivityIndicator color="#214EE7" />
                                     ) : (
                                         <Text className="text-[#214EE7] font-poppins-semibold text-[14px]">
-                                            {`Skip — Test Mode (${role === 'BRAND' ? 'Brand' : role === 'FREELANCER' ? 'Freelancer' : 'Creator'})`}
+                                            {`Skip — Test Mode (${role === 'BRAND' ? 'Brand' : role === 'AGENCY' ? 'Agency' : role === 'FREELANCER' ? 'Freelancer' : 'Creator'})`}
                                         </Text>
                                     )}
                                 </TouchableOpacity>

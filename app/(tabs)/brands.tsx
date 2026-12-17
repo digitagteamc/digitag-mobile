@@ -1,4 +1,5 @@
 import { useAuth } from '@/context/AuthContext';
+import { isCompanyRole } from '@/services/roles';
 import { Redirect } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -7,7 +8,7 @@ export default function BrandsScreen() {
   const { isGuest, userRole } = useAuth();
 
   if (isGuest) return <Redirect href="/login" />;
-  if (userRole === 'BRAND') return <Redirect href="/welcome" />;
+  if (isCompanyRole(userRole)) return <Redirect href="/welcome" />;
 
   return (
     <View style={styles.container}>

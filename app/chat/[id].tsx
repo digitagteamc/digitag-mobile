@@ -1,3 +1,4 @@
+import { blockAgencyContact } from '../../services/roles';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -617,6 +618,7 @@ export default function ChatScreen() {
 
     // ── Call ────────────────────────────────────────────────────────────────────
     const handleCall = () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         const peer = otherRef.current;
         if (!token) { Alert.alert('Error', 'Not signed in'); return; }
         if (!peer?.id) { Alert.alert('Still loading', 'Conversation not loaded yet. Please wait a moment.'); return; }

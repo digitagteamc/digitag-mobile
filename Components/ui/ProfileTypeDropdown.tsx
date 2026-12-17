@@ -10,21 +10,19 @@ const OPTIONS: { key: ProfileType; label: string; hint: string; icon: keyof type
     { key: 'CREATOR', label: 'Creator', hint: 'Share your content and work with brands', icon: 'videocam-outline' },
     { key: 'FREELANCER', label: 'Freelancer', hint: 'Offer editing, design, writing and more', icon: 'briefcase-outline' },
     { key: 'BRAND', label: 'Brand', hint: 'Run campaigns with creators', icon: 'bag-handle-outline' },
-    { key: 'AGENCY', label: 'Agency', hint: 'Manage creators and campaigns', icon: 'business-outline', soon: true },
+    { key: 'AGENCY', label: 'Agency', hint: 'Run campaigns for your clients', icon: 'business-outline' },
 ];
 
 /** The Complete Profile form for each profile type. */
-export function completeProfilePath(role: string | null | undefined): string {
-    const r = role?.toUpperCase();
-    return r === 'BRAND' ? '/Brands-completeprofile' : r === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator';
-}
+import { completeProfilePath } from '../../services/roles';
+export { completeProfilePath };
 
 /**
  * "Profile type" picker at the top of the Complete Profile forms, replacing the separate
  * role-selection screen. Picking another type switches the account to it and opens that
  * type's form. Hidden once the profile is complete, so editing never changes the type.
  */
-export default function ProfileTypeDropdown({ current }: { current: Exclude<ProfileType, 'AGENCY'> }) {
+export default function ProfileTypeDropdown({ current }: { current: ProfileType }) {
     const router = useRouter();
     const { completeSignupRole, isProfileCompleted } = useAuth();
     const [open, setOpen] = useState(false);
@@ -38,10 +36,6 @@ export default function ProfileTypeDropdown({ current }: { current: Exclude<Prof
         if (busy) return;
         setOpen(false);
         if (key === current) return;
-        if (key === 'AGENCY') {
-            router.push('/agency-coming-soon' as any);
-            return;
-        }
         setBusy(true);
         const ok = await completeSignupRole(key);
         setBusy(false);

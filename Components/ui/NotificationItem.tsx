@@ -27,6 +27,8 @@ export interface NotificationItemProps {
     unread?: boolean;
     // Request actions
     onAccept?: () => void;
+    /** Accept button text (Agencies see "Shortlist"). */
+    acceptLabel?: string;
     onReject?: () => void;
     // Suggestion actions
     following?: boolean;
@@ -48,6 +50,7 @@ export default function NotificationItem({
     busy,
     unread,
     onAccept,
+    acceptLabel = 'Accept',
     onReject,
     following,
     onToggleFollow,
@@ -85,7 +88,7 @@ export default function NotificationItem({
                 <ActivityIndicator color={theme.primary} />
             ) : variant === 'request' ? (
                 <View style={styles.actions}>
-                    <Button title="Accept" role={role} variant="solid" size="sm" onPress={onAccept} fullWidth={false} style={styles.btn} />
+                    <Button title={acceptLabel} role={role} variant="solid" size="sm" onPress={onAccept} fullWidth={false} style={styles.btn} />
                     <Button title="Reject" role={role} variant="outline" size="sm" onPress={onReject} fullWidth={false} style={styles.btn} />
                 </View>
             ) : variant === 'suggestion' ? (

@@ -6,14 +6,16 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
+import { contactTeamC, isAgencyRole, isCompanyRole } from '../services/roles';
 import BottomNav from '../Components/welcome/BottomNav';
 import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
 import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
-import BrandFooterSection from '../Components/welcome/BrandFooterSection';
-import BrandLocationSection from '../Components/welcome/BrandLocationSection';
-import BrandStarCreatorsSection from '../Components/welcome/BrandStarCreatorsSection';
-import BrandTopCreatorsSection from '../Components/welcome/BrandTopCreatorsSection';
+import BrandFooterSection, { AgencyFooterSection } from '../Components/welcome/BrandFooterSection';
+import BrandLocationSection, { AgencyLocationSection } from '../Components/welcome/BrandLocationSection';
+import BrandStarCreatorsSection, { AgencyStarCreatorsSection } from '../Components/welcome/BrandStarCreatorsSection';
+import BrandTopCreatorsSection, { AgencyTopCreatorsSection } from '../Components/welcome/BrandTopCreatorsSection';
 import BrandYouTubeSection from '../Components/welcome/BrandYouTubeSection';
+import AgencyBrandsSection from '../Components/welcome/AgencyBrandsSection';
 import CategorySection from '../Components/welcome/CategorySection';
 import CreatePostSection from '../Components/welcome/CreatePostSection';
 import FooterManifesto from '../Components/welcome/FooterManifesto';
@@ -76,6 +78,19 @@ const BRAND_SECTIONS = {
     footer: [3547, 4027],
 } as const;
 const BRAND_PAGE_HEIGHT = 4127;
+
+// Agency page (no Figma design): the Brand page's people sections in gold, without the Brand-only
+// YouTube channels and celebrities, plus "Brands on Digitag". Same 20–26pt gaps as the Brand page.
+const AGENCY_SECTIONS = {
+    topCreators: [646, 1002],
+    starCreators: [1022, 1400],
+    categories: [1426, 1774],
+    location: [1800, 2218],
+    freelancers: [2244, 2587],
+    brands: [2611, 2927],
+    footer: [2951, 3431],
+} as const;
+const AGENCY_PAGE_HEIGHT = 3531;
 
 // Where each design action goes once the user is logged in. Anything not listed
 // opens the full app home. Pushed (not replaced) so Back returns here.
@@ -175,6 +190,7 @@ export default function WelcomeScreen() {
     // interruptible render, so the tap never waits for them.
     const contentTab = useDeferredValue(activeTab);
     const contentIsBrand = contentTab === 'Brand';
+    const contentIsAgency = contentTab === 'Agency';
     const contentLayout = ROLE_LAYOUT[sectionDesignFor(contentTab)];
 
     // Role can arrive after first render (auth restore), so sync the tab once it does.
@@ -212,6 +228,11 @@ export default function WelcomeScreen() {
             return;
         }
         if (isLoggedIn) {
+            // Agencies never contact people in-app: every chat / call goes to the TeamC team.
+            if (isAgencyRole(userRole) && (name === 'WhatsApp' || name === 'Call' || name === 'Chat')) {
+                contactTeamC();
+                return;
+            }
             if (route) {
                 router.push(route as any);
                 return;
@@ -224,8 +245,8 @@ export default function WelcomeScreen() {
                     : '/(tabs)/explore') as any);
                 return;
             }
-            // Brands post campaigns, not feed posts: their + opens Create Campaign.
-            if (userRole === 'BRAND' && (name === 'Post FAB' || name === 'Create Post Button' || name === 'Composer')) {
+            // Brands and Agencies post campaigns, not feed posts: their + opens Create Campaign.
+            if (isCompanyRole(userRole) && (name === 'Post FAB' || name === 'Create Post Button' || name === 'Composer')) {
                 if (requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any);
                 return;
             }
@@ -260,7 +281,7 @@ export default function WelcomeScreen() {
                 scrollEventThrottle={16}
                 contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomOffset }}
             >
-                <WelcomeCanvas height={contentIsBrand ? BRAND_PAGE_HEIGHT : PAGE_HEIGHT + contentLayout.pageExtra}>
+                <WelcomeCanvas height={contentIsBrand ? BRAND_PAGE_HEIGHT : contentIsAgency ? AGENCY_PAGE_HEIGHT : PAGE_HEIGHT + contentLayout.pageExtra}>
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
                         <WelcomeHeader onAction={onAction} activeTab={activeTab} />
                     </SectionClock>
@@ -298,7 +319,7 @@ function Later({ children }: { children: React.ReactNode }) {
     return ready ? <>{children}</> : null;
 }
 
-const heroVariantFor = (tab: RoleTab) => (tab === 'Brand' ? 'brand' : tab === 'Freelancer' ? 'freelancer' : 'creator');
+const heroVariantFor = (tab: RoleTab) => (tab === 'Brand' ? 'brand' : tab === 'Agency' ? 'agency' : tab === 'Freelancer' ? 'freelancer' : 'creator');
 
 // Each tab now shows its own role's categories and posts, so the category + posts sections are
 // drawn in the other page's design: the Creator tab uses the Freelancer page's sections ("Creators
@@ -313,6 +334,7 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
     const design = sectionDesignFor(tab);
     const layout = ROLE_LAYOUT[design];
     const ownRole = isFreelancer ? 'FREELANCER' : 'CREATOR';
+    if (tab === 'Agency') return <AgencyBody onAction={onAction} />;
     return (
         <>
         {isBrand ? (
@@ -362,8 +384,8 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
             <Later key={`${tab}/below`}>
             <SectionClock top={SECTION_BOUNDS.posts[0]} bottom={SECTION_BOUNDS.posts[1] + layout.lowerShift}>
                 {design === 'freelancer'
-                    ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} ownerRole={ownRole} />
-                    : <PostsSection onAction={onAction} ownerRole={ownRole} />}
+                    ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} ownerRole={ownRole} theme={isFreelancer ? 'freelancer' : 'creator'} />
+                    : <PostsSection onAction={onAction} ownerRole={ownRole} theme={isFreelancer ? 'freelancer' : 'creator'} />}
                 {/* Tab's own card, placed under whichever category section is drawn */}
                 <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} top={SPOTLIGHT_VARIANTS[design].top} />
             </SectionClock>
@@ -386,6 +408,35 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
         </>
     );
 });
+
+/** Agency home below the hero: creators, freelancers and brands, all in gold. */
+function AgencyBody({ onAction }: { onAction: (name: string, route?: WelcomeRoute) => void }) {
+    const S = AGENCY_SECTIONS;
+    return (
+        <View pointerEvents="box-none" style={[styles.content, { height: AGENCY_PAGE_HEIGHT - CONTENT_TOP }]}>
+            <AgencyTopCreatorsSection onAction={onAction} top={S.topCreators[0] - CONTENT_TOP} />
+            {/* Below the fold: mounts just after the part on screen */}
+            <Later key="Agency/below">
+            <SectionClock top={S.starCreators[0]} bottom={S.starCreators[1]}>
+                <AgencyStarCreatorsSection onAction={onAction} top={S.starCreators[0] - CONTENT_TOP} />
+            </SectionClock>
+            <SectionClock top={S.categories[0]} bottom={S.categories[1]}>
+                <FreelancerCategorySection onAction={onAction} top={S.categories[0] - CONTENT_TOP} />
+            </SectionClock>
+            <AgencyLocationSection onAction={onAction} top={S.location[0] - CONTENT_TOP} />
+            <SectionClock top={S.freelancers[0]} bottom={S.freelancers[1]}>
+                <View pointerEvents="box-none" style={[styles.lower, { top: S.freelancers[0] - 24 - CONTENT_TOP, height: 367 }]}>
+                    <CategorySection onAction={onAction} />
+                </View>
+            </SectionClock>
+            <AgencyBrandsSection onAction={onAction} top={S.brands[0] - CONTENT_TOP} />
+            <SectionClock top={S.footer[0]} bottom={S.footer[1]}>
+                <AgencyFooterSection onAction={onAction} top={S.footer[0] - CONTENT_TOP} />
+            </SectionClock>
+            </Later>
+        </View>
+    );
+}
 
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: '#07090f' },

@@ -1,3 +1,6 @@
+import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/roles';
+import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
+import ProfileReviews from '../Components/reviews/ProfileReviews';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -90,6 +93,7 @@ export default function CreatorDetails() {
     const [blockBusy, setBlockBusy] = useState(false);
     const [isReported, setIsReported] = useState(false);
     const [showActionMenu, setShowActionMenu] = useState(false);
+    const [inviteOpen, setInviteOpen] = useState(false);
     const [showBlockConfirm, setShowBlockConfirm] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
     const [alertConfig, setAlertConfig] = useState({
@@ -246,6 +250,7 @@ export default function CreatorDetails() {
     };
 
     const openChat = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!requireProfile('message this user')) return;
         if (!token || !resolvedUserId) return;
         const res = await openConversationWith(token, resolvedUserId);
@@ -257,6 +262,7 @@ export default function CreatorDetails() {
     };
 
     const handleCall = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!requireProfile('call this user')) return;
         if (!token || !resolvedUserId) return;
         if (call.callMode !== 'idle') { call.resume(); return; }
@@ -318,6 +324,7 @@ export default function CreatorDetails() {
     };
 
     const handlePostCollab = async (postId: string, receiverId: string) => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!requireProfile('send a collab request')) return;
         if (!token || postCollab[postId]?.busy) return;
         setPostCollab((prev) => ({ ...prev, [postId]: { ...(prev[postId] || { status: 'NONE', collabId: null }), busy: true } }));
@@ -379,6 +386,9 @@ export default function CreatorDetails() {
     // either, but showing the buttons at all (e.g. a Creator viewing another
     // Creator) is misleading.
     const isOppositeRole = !!userRole && !!profile.role && userRole !== profile.role;
+    // Brands / Agencies can invite a Creator or Freelancer to one of their live campaigns.
+    const canInvite = isCompanyRole(userRole) && resolvedUserId !== myId && (profile.role === 'CREATOR' || profile.role === 'FREELANCER');
+    const inviteAccent = companyAccent(userRole);
     // Buttons/borders use the viewer's own role color for consistency
     const accentColor = theme.primary;
     // Header gradient reflects the profile owner's role as a visual cue
@@ -546,6 +556,15 @@ export default function CreatorDetails() {
                                         <Text style={styles.messageBtnText}>Message</Text>
                                     </TouchableOpacity>
                                 ) : null}
+                                {canInvite && (
+                                    <TouchableOpacity
+                                        style={[styles.messageBtn, { backgroundColor: inviteAccent }]}
+                                        onPress={() => setInviteOpen(true)}
+                                    >
+                                        <Ionicons name="paper-plane-outline" size={12} color="#fff" />
+                                        <Text style={styles.messageBtnText}>Invite</Text>
+                                    </TouchableOpacity>
+                                )}
                                 {resolvedUserId !== myId && isOppositeRole && (
                                     <TouchableOpacity
                                         style={[styles.followBtn, { borderColor: accentColor }, isFollowing && { backgroundColor: accentColor + '33' }]}
@@ -673,6 +692,13 @@ export default function CreatorDetails() {
                             <Text style={styles.statValue}>{stats?.collabCount ?? 0}</Text>
                         </View>
                     </View>
+
+                    {/* Stars + latest reviews from completed collabs */}
+                    {!!resolvedUserId && (
+                        <View style={{ width: cardMaxWidth }}>
+                            <ProfileReviews userId={resolvedUserId} />
+                        </View>
+                    )}
 
                     {/* Specializations Section */}
                     <View style={[styles.specializationsSection, { width: cardMaxWidth }]}>
@@ -862,6 +888,16 @@ export default function CreatorDetails() {
                 onClose={() => setAlertConfig({ ...alertConfig, visible: false })}
                 role={profile?.role as any}
             />
+
+            {canInvite && !!resolvedUserId && (
+                <InviteToCampaignSheet
+                    visible={inviteOpen}
+                    onClose={() => setInviteOpen(false)}
+                    inviteeId={resolvedUserId}
+                    inviteeName={name}
+                    accent={inviteAccent}
+                />
+            )}
 
             <Modal visible={showActionMenu} transparent animationType="fade" onRequestClose={() => setShowActionMenu(false)}>
                 <TouchableOpacity style={styles.menuOverlay} activeOpacity={1} onPress={() => setShowActionMenu(false)}>

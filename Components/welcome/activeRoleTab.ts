@@ -4,10 +4,10 @@
 import { useSyncExternalStore } from 'react';
 import type { RoleTab } from './WelcomeHeader';
 
-export type NavVariant = 'creator' | 'freelancer' | 'brand';
+export type NavVariant = 'creator' | 'freelancer' | 'brand' | 'agency';
 
 /** Logged-in user's role → the matching tab of the welcome page. */
-export const TAB_FOR_ROLE: Record<string, RoleTab> = { CREATOR: 'Creator', FREELANCER: 'Freelancer', BRAND: 'Brand' };
+export const TAB_FOR_ROLE: Record<string, RoleTab> = { CREATOR: 'Creator', FREELANCER: 'Freelancer', BRAND: 'Brand', AGENCY: 'Agency' };
 
 let current: RoleTab | null = null;
 // Account role the tab was last synced to, so a new login / role switch opens on that role's tab once.
@@ -51,7 +51,7 @@ export function useActiveRoleTab(): RoleTab | null {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-/** Bottom nav / post button look for a role tab. Agency has no design yet, so it uses Creator's. */
+/** Bottom nav / post button look for a role tab. Agency is the Brand nav in gold. */
 export function navVariantFor(tab: RoleTab): NavVariant {
-  return tab === 'Freelancer' ? 'freelancer' : tab === 'Brand' ? 'brand' : 'creator';
+  return tab === 'Freelancer' ? 'freelancer' : tab === 'Brand' ? 'brand' : tab === 'Agency' ? 'agency' : 'creator';
 }

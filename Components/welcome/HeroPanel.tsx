@@ -5,6 +5,7 @@ import React, { memo } from 'react';
 import { Image, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { A } from './assets';
+import { AgencyBanners } from './BrandHeroBanners';
 import { BannerSwipeArea, BannerSwipeClock, BrandBannerVideos, CreatorBannerVideos, FreelancerBannerVideos } from './HeroBannerVideos';
 import { MotionView, RoleTrack } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
@@ -15,18 +16,24 @@ const PANEL_VARIANTS = {
   creator: { bg: ['#2a1024', '#0b0d14'] as const, glow: A.imgPanelGlow },
   freelancer: { bg: ['#2a140a', '#0b0d14'] as const, glow: null },
   brand: { bg: ['#0a182a', '#0b0d14'] as const, glow: require('../../assets/welcome/brand/hero/bhPanelGlow.png') },
+  // Agency (no Figma design yet): the Brand panel in gold.
+  agency: { bg: ['#2a1f0a', '#0b0d14'] as const, glow: null },
 };
 
-function FreelancerPanelGlow() {
+// Carousel dot colour per panel.
+const DOT_COLOR = { creator: '#ed2a91', freelancer: '#f26930', brand: '#3084f2', agency: '#e8b04a' } as const;
+
+/** Radial panel glow drawn in code: Freelancer orange (Figma: #f26930 16% → 0), Agency gold. */
+function PanelGlow({ color, id }: { color: string; id: string }) {
   return (
     <Svg width={380} height={380}>
       <Defs>
-        <RadialGradient id="fhPanelGlow" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#f26930" stopOpacity={0.16} />
-          <Stop offset="1" stopColor="#f26930" stopOpacity={0} />
+        <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={color} stopOpacity={0.16} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
         </RadialGradient>
       </Defs>
-      <Circle cx={190} cy={190} r={190} fill="url(#fhPanelGlow)" />
+      <Circle cx={190} cy={190} r={190} fill={`url(#${id})`} />
     </Svg>
   );
 }
@@ -36,6 +43,7 @@ type PanelVariant = keyof typeof PANEL_VARIANTS;
 /** The banner videos of one role. Memoised: a role-tab tap re-renders the panel at once, the banners follow later. */
 const HeroBanners = memo(function HeroBanners({ variant, onAction }: SectionProps & { variant: PanelVariant }) {
   if (variant === 'brand') return <BrandBannerVideos onAction={onAction} />;
+  if (variant === 'agency') return <AgencyBanners onAction={onAction} />;
   if (variant === 'freelancer') return <FreelancerBannerVideos onAction={onAction} />;
   return <CreatorBannerVideos onAction={onAction} />;
 });
@@ -43,8 +51,6 @@ const HeroBanners = memo(function HeroBanners({ variant, onAction }: SectionProp
 /** `bannerVariant` (default: `variant`) picks the banner videos; it may lag `variant` while those mount. */
 export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator', bannerVariant = variant }: SectionProps & { variant?: PanelVariant; bannerVariant?: PanelVariant }) {
   const v = PANEL_VARIANTS[variant];
-  const isBrand = variant === 'brand';
-  const isFreelancer = variant === 'freelancer';
   return (
     <>
     {/* Hero Panel */}
@@ -52,7 +58,9 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
       <LinearGradient pointerEvents="none" colors={v.bg} locations={[0, 1] as any} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
       {/* Panel Glow */}
       <View pointerEvents="none" style={{ position: "absolute", left: 180, width: 380, height: 380, top: -160 }}>
-        {v.glow ? <Image source={v.glow} resizeMode="stretch" style={FILL} /> : <FreelancerPanelGlow />}
+        {v.glow
+          ? <Image source={v.glow} resizeMode="stretch" style={FILL} />
+          : variant === 'agency' ? <PanelGlow color="#e8b04a" id="ahPanelGlow" /> : <PanelGlow color="#f26930" id="fhPanelGlow" />}
       </View>
       {/* Headline Viewport */}
       <View style={{ position: "absolute", height: 72, left: 20, overflow: "hidden", top: 16, width: 400 }}>
@@ -102,14 +110,14 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
           </View>
           {/* Headline/Agency */}
           <View style={{ position: "absolute", height: 72, left: 0, top: 216, width: 400 }}>
-            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#e87ab4", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#f2c46b", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
               {"AGENCY HOME"}
             </T>
             <T style={{ position: "absolute", fontFamily: "PlayfairDisplay_400Regular", left: 0, color: "#f5f3ee", fontSize: 0, top: 24, letterSpacing: -0.45, width: 1000 }}>
               <T style={{ fontFamily: "Fraunces_600SemiBold", fontSize: 30 }}>
                 {"Rosters, run "}
               </T>
-              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#ed2a91", fontSize: 30 }}>
+              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#e8b04a", fontSize: 30 }}>
                 {"beautifully."}
               </T>
             </T>
@@ -138,7 +146,7 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
         {/* Dot 4 */}
         <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.25)", left: 40, borderRadius: 3, width: 6, height: 6, top: 0 }} />
         {/* Active Indicator */}
-        <MotionView id="13125:18016" style={{ position: "absolute", backgroundColor: isBrand ? "#3084f2" : isFreelancer ? "#f26930" : "#ed2a91", height: 6, left: 0, borderRadius: 3, top: 0, width: 14 }} />
+        <MotionView id="13125:18016" style={{ position: "absolute", backgroundColor: DOT_COLOR[variant], height: 6, left: 0, borderRadius: 3, top: 0, width: 14 }} />
       </View>
       </BannerSwipeClock>
     </View>

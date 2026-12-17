@@ -9,6 +9,9 @@
  *    view count, category badge, 2x2 requirement detail grid, excerpt text, and a "View Responses" gradient CTA
  *    that opens the creators/freelancers who tapped Interested (accepting one opens chat).
  */
+import EditCampaignSheet from '../../Components/campaign/EditCampaignSheet';
+import { companyAccent } from '../../services/roles';
+import { closesIn } from '../../Components/campaign/deadline';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -27,7 +30,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
-import { deletePost, getMyBrandRequirements, updatePostStatus } from '../../services/userService';
+import { deletePost, getMyBrandRequirements, updatePostStatus, type CampaignSummary } from '../../services/userService';
 import { fonts, palette } from '../../theme/colors';
 
 const BLUE = '#1A8CFF';
@@ -39,6 +42,8 @@ const STATUS_BG = '#2E2E2D';
 const NAV_BAR_OFFSET = 24;
 
 type TabKey = 'agencies' | 'creators';
+type ManageAction = 'close' | 'reopen' | 'complete' | 'delete' | 'edit' | 'duplicate';
+type StatusFilter = 'active' | 'closed' | 'done' | 'all';
 
 interface Campaign {
     id: string;
@@ -55,6 +60,19 @@ interface Campaign {
     deliverables?: string;
     message?: string;
     pitchCount?: number;
+    applyBy?: string | null;
+    imageUrls?: string[];
+    // Raw values for the Edit sheet.
+    budget?: string | null;
+    creatorCountMin?: number | null;
+    creatorCountMax?: number | null;
+    filledCount?: number;
+    freelancersCanSee?: boolean;
+    // Response counts + stats (GET /brand-requirements/mine).
+    newCount?: number;
+    savedCount?: number;
+    hiredCount?: number;
+    avgQuote?: number | null;
 }
 
 const DEFAULT_AVATAR = require('../../assets/defaultavatar.png');
@@ -72,6 +90,17 @@ function formatCampaign(raw: any): Campaign {
         brandAvatar: raw.brandUser?.brandProfile?.profilePicture ?? undefined,
         jobTitle: raw.title ?? undefined,
         status: raw.status ?? 'ACTIVE',
+        applyBy: raw.applyBy ?? null,
+        imageUrls: Array.isArray(raw.imageUrls) ? raw.imageUrls : [],
+        budget: raw.budget ?? null,
+        creatorCountMin: raw.creatorCountMin ?? null,
+        creatorCountMax: raw.creatorCountMax ?? null,
+        filledCount: raw.filledCount ?? 0,
+        freelancersCanSee: raw.freelancersCanSee !== false,
+        newCount: raw.newCount ?? 0,
+        savedCount: raw.savedCount ?? 0,
+        hiredCount: raw.hiredCount ?? raw.filledCount ?? 0,
+        avgQuote: raw.avgQuote ?? null,
         viewCount: raw.viewCount ?? 0,
         category: raw.category ?? undefined,
         targetType: raw.targetType ?? 'CREATORS',
@@ -183,9 +212,10 @@ const gcStyles = StyleSheet.create({
 function CampaignCard({ item, onViewResponses, onManage }: {
     item: Campaign;
     onViewResponses: (id: string) => void;
-    onManage: (item: Campaign, action: 'close' | 'reopen' | 'complete' | 'delete') => void;
+    onManage: (item: Campaign, action: ManageAction) => void;
 }) {
     const isActive = (item.status ?? 'ACTIVE') === 'ACTIVE';
+    const closing = isActive ? closesIn(item.applyBy) : null;
     const statusLabel = isActive ? 'Actively Reviewing' : item.status === 'COMPLETED' ? 'Completed' : 'Closed';
 
     return (
@@ -220,7 +250,46 @@ function CampaignCard({ item, onViewResponses, onManage }: {
                         {statusLabel}
                     </Text>
                 </View>
+                {!!closing && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 10 }}>
+                        <Ionicons name="time-outline" size={13} color={closing.urgent ? '#FF5A5F' : '#A1A2A4'} />
+                        <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: closing.urgent ? '#FF5A5F' : '#A1A2A4' }}>{closing.label}</Text>
+                    </View>
+                )}
             </View>
+
+            {/* ── Activity: what needs attention + funnel ── */}
+            <View style={cardStyles.statsStrip}>
+                <StatCell label="Views" value={String(item.viewCount ?? 0)} />
+                <StatCell label="Responses" value={String(item.pitchCount ?? 0)} />
+                <StatCell
+                    label="Hired"
+                    value={item.creatorCountMax ? `${item.hiredCount ?? 0}/${item.creatorCountMax}` : String(item.hiredCount ?? 0)}
+                />
+                <StatCell label="Avg quote" value={item.avgQuote != null ? formatInr(item.avgQuote) : '—'} last />
+            </View>
+            {((item.newCount ?? 0) > 0 || (item.savedCount ?? 0) > 0) && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                    {(item.newCount ?? 0) > 0 && (
+                        <View style={cardStyles.newPill}>
+                            <View style={cardStyles.newDot} />
+                            <Text style={cardStyles.newPillText}>{item.newCount} new to review</Text>
+                        </View>
+                    )}
+                    {(item.savedCount ?? 0) > 0 && (
+                        <Text style={{ color: '#A1A2A4', fontSize: 12, fontFamily: fonts.medium }}>{item.savedCount} saved for later</Text>
+                    )}
+                </View>
+            )}
+
+            {/* ── Campaign images ── */}
+            {!!item.imageUrls?.length && (
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                    {item.imageUrls.map((url) => (
+                        <Image key={url} source={{ uri: url }} style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: '#1c1c1c' }} />
+                    ))}
+                </View>
+            )}
 
             {/* ── Looking for ── */}
             <View style={cardStyles.lookingContainer}>
@@ -272,6 +341,18 @@ function CampaignCard({ item, onViewResponses, onManage }: {
                         <Text style={cardStyles.manageText}>Reopen</Text>
                     </TouchableOpacity>
                 )}
+                {item.status !== 'COMPLETED' && (
+                    <TouchableOpacity style={cardStyles.manageBtn} activeOpacity={0.8} onPress={() => onManage(item, 'edit')}>
+                        <Ionicons name="create-outline" size={15} color="#FFFFFF" />
+                        <Text style={cardStyles.manageText}>Edit</Text>
+                    </TouchableOpacity>
+                )}
+                {!isActive && (
+                    <TouchableOpacity style={cardStyles.manageBtn} activeOpacity={0.8} onPress={() => onManage(item, 'duplicate')}>
+                        <Ionicons name="copy-outline" size={15} color="#FFFFFF" />
+                        <Text style={cardStyles.manageText}>Post again</Text>
+                    </TouchableOpacity>
+                )}
                 <TouchableOpacity style={[cardStyles.manageBtn, cardStyles.manageDanger]} activeOpacity={0.8} onPress={() => onManage(item, 'delete')}>
                     <Ionicons name="trash-outline" size={15} color="#FF5A5A" />
                     <Text style={[cardStyles.manageText, { color: '#FF5A5A' }]}>Delete</Text>
@@ -291,7 +372,9 @@ function CampaignCard({ item, onViewResponses, onManage }: {
                     style={cardStyles.ctaGrad}
                 >
                     <Text style={cardStyles.ctaText}>
-                        View Responses{item.pitchCount ? ` (${item.pitchCount})` : ''}
+                        {(item.newCount ?? 0) > 0
+                            ? `Review ${item.newCount} new response${item.newCount === 1 ? '' : 's'}`
+                            : `View Responses${item.pitchCount ? ` (${item.pitchCount})` : ''}`}
                     </Text>
                 </LinearGradient>
             </TouchableOpacity>
@@ -299,14 +382,36 @@ function CampaignCard({ item, onViewResponses, onManage }: {
     );
 }
 
+const formatInr = (n: number) =>
+    n >= 100000 ? `₹${(n / 100000).toFixed(n % 100000 ? 1 : 0)}L` : n >= 1000 ? `₹${Math.round(n / 1000)}K` : `₹${n}`;
+
+function StatCell({ label, value, last }: { label: string; value: string; last?: boolean }) {
+    return (
+        <View style={[cardStyles.statCell, !last && cardStyles.statCellDivider]}>
+            <Text style={cardStyles.statValue} numberOfLines={1}>{value}</Text>
+            <Text style={cardStyles.statLabel} numberOfLines={1}>{label}</Text>
+        </View>
+    );
+}
+
 const cardStyles = StyleSheet.create({
+    statsStrip: { flexDirection: 'row', marginTop: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', paddingVertical: 10 },
+    statCell: { flex: 1, alignItems: 'center' },
+    statCellDivider: { borderRightWidth: 1, borderRightColor: 'rgba(255,255,255,0.08)' },
+    statValue: { color: '#FFFFFF', fontSize: 15, fontFamily: fonts.semibold },
+    statLabel: { color: '#A1A2A4', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 },
+    newPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: 'rgba(255,90,95,0.14)' },
+    newDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF5A5F' },
+    newPillText: { color: '#FF8A8E', fontSize: 12, fontFamily: fonts.semibold },
     manageRow: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 8,
         marginTop: 14,
     },
     manageBtn: {
-        flex: 1,
+        flexGrow: 1,
+        flexBasis: '45%',
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -486,16 +591,16 @@ const cardStyles = StyleSheet.create({
 });
 
 /* ─── Empty state ──────────────────────────────────────────────── */
-function EmptyState({ tab }: { tab: TabKey }) {
+function EmptyState({ tab, filter }: { tab: TabKey; filter: StatusFilter }) {
+    const title = { active: 'No live campaigns', closed: 'No closed campaigns', done: 'No finished campaigns', all: 'No campaigns yet' }[filter];
+    const sub = filter === 'active' || filter === 'all'
+        ? (tab === 'agencies' ? 'Post a campaign to hire an agency.' : 'Post a campaign and creators can start responding.')
+        : 'Campaigns you close or mark done show up here.';
     return (
         <View style={emStyles.wrap}>
             <Ionicons name="megaphone-outline" size={48} color={palette.textMuted} />
-            <Text style={emStyles.title}>No campaigns yet</Text>
-            <Text style={emStyles.sub}>
-                {tab === 'agencies'
-                    ? 'No agency campaigns are available right now.'
-                    : 'No creator campaigns are available right now.'}
-            </Text>
+            <Text style={emStyles.title}>{title}</Text>
+            <Text style={emStyles.sub}>{sub}</Text>
         </View>
     );
 }
@@ -548,10 +653,13 @@ const hdrStyles = StyleSheet.create({
 /* ─── Main Screen ─────────────────────────────────────────────── */
 export default function CampaignScreen() {
     const router = useRouter();
-    const { token } = useAuth();
+    const { token, userRole } = useAuth();
+    const [editing, setEditing] = useState<Campaign | null>(null);
 
     const [activeTab, setActiveTab] = useState<TabKey>('creators');
     const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+    const [summary, setSummary] = useState<CampaignSummary | null>(null);
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('active');
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
 
@@ -567,15 +675,19 @@ export default function CampaignScreen() {
 
         // The brand's own posted requirements — empty shows EmptyState rather
         // than sample cards, since every card here now opens real responses.
-        const mineRes = await getMyBrandRequirements(token);
+        const mineRes = await getMyBrandRequirements(token, {
+            targetType,
+            ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+        });
         const mineItems: Campaign[] = (mineRes.success ? mineRes.data : [])
             .filter((r: any) => r.targetType === targetType)
             .map(formatCampaign);
 
         setCampaigns(mineItems);
+        if (mineRes.success) setSummary(mineRes.summary ?? null);
         setLoading(false);
         setRefreshing(false);
-    }, [token, activeTab]);
+    }, [token, activeTab, statusFilter]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -588,29 +700,56 @@ export default function CampaignScreen() {
         router.push({ pathname: '/requirement-responses', params: { requirementId: id } } as any);
     }, [router]);
 
-    const handleManage = useCallback((item: Campaign, action: 'close' | 'reopen' | 'complete' | 'delete') => {
+    const handleManage = useCallback((item: Campaign, action: ManageAction) => {
         if (!token) return;
-        const run = async () => {
+        if (action === 'edit') { setEditing(item); return; }
+        if (action === 'duplicate') {
+            router.push({ pathname: '/Brand-Create-Campaign', params: { duplicateId: item.id } } as any);
+            return;
+        }
+        // Reopening a campaign whose spots are all filled would close again straight away —
+        // send them to Edit to add spots first.
+        const max = item.creatorCountMax ?? 0;
+        if (action === 'reopen' && item.status === 'CLOSED' && max > 0 && (item.filledCount ?? 0) >= max) {
+            Alert.alert('All spots are filled', `You've hired ${item.filledCount} of ${max}. Add more spots to reopen this campaign.`, [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Add spots', onPress: () => setEditing(item) },
+            ]);
+            return;
+        }
+        const run = async (opts: { declinePending?: boolean } = {}) => {
             const res = action === 'delete'
                 ? await deletePost(item.id, token)
-                : await updatePostStatus(token, item.id, action === 'reopen' ? 'OPEN' : action === 'complete' ? 'COMPLETED' : 'CLOSED');
+                : await updatePostStatus(token, item.id, action === 'reopen' ? 'OPEN' : action === 'complete' ? 'COMPLETED' : 'CLOSED', opts);
             if (!res.success) {
                 Alert.alert('Could not update campaign', res.error || 'Please try again.');
                 return;
             }
             load(true);
         };
+        if (action === 'close' && (item.pitchCount ?? 0) > 0) {
+            Alert.alert(
+                'Close this campaign?',
+                'Creators will stop seeing it. What about people still waiting for your reply?\n\nIf you review later, anyone you haven\'t answered within 7 days is told the campaign closed.',
+                [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Close, review later', onPress: () => run() },
+                    { text: 'Close & decline waiting', style: 'destructive', onPress: () => run({ declinePending: true }) },
+                ],
+            );
+            return;
+        }
         const copy = {
             close: ['Close this campaign?', 'Creators will stop seeing it and can no longer respond. You can reopen it later.', 'Close'],
-            complete: ['Mark campaign as done?', 'It moves to your past campaigns and stops taking new responses.', 'Mark done'],
-            delete: ['Delete this campaign?', 'It will be removed for everyone. Responses you already accepted stay in your chats.', 'Delete'],
-            reopen: ['Reopen this campaign?', 'Creators will be able to see it and respond again.', 'Reopen'],
+            complete: ['Mark campaign as done?', 'It moves to your past campaigns and stops taking new responses. Anyone still waiting is told the campaign has finished hiring.', 'Mark done'],
+            delete: ['Delete this campaign?', 'It will be removed for everyone. Anyone still waiting is told it was closed; responses you already accepted stay in your chats.', 'Delete'],
+            reopen: ['Reopen this campaign?', item.applyBy && new Date(item.applyBy).getTime() <= Date.now() ? 'Its deadline has passed, so it reopens with a new deadline 7 days from today.' : 'Creators will be able to see it and respond again.', 'Reopen'],
         }[action];
         Alert.alert(copy[0], copy[1], [
             { text: 'Cancel', style: 'cancel' },
-            { text: copy[2], style: action === 'delete' ? 'destructive' : 'default', onPress: run },
+            { text: copy[2], style: action === 'delete' ? 'destructive' : 'default', onPress: () => run() },
         ]);
-    }, [token, load]);
+    }, [token, load, router]);
 
     const renderItem = useCallback(({ item }: ListRenderItemInfo<Campaign>) => (
         <CampaignCard item={item} onViewResponses={handleViewResponses} onManage={handleManage} />
@@ -636,6 +775,35 @@ export default function CampaignScreen() {
                 <Ionicons name="chevron-forward" size={16} color="#A1A2A4" />
             </TouchableOpacity>
 
+            {/* Dashboard: what needs attention across all campaigns */}
+            {!!summary && (
+                <View style={styles.dashRow}>
+                    <DashTile value={summary.newResponses} label="New responses" hot={summary.newResponses > 0} />
+                    <DashTile value={summary.live} label="Live" />
+                    <DashTile value={summary.closingSoon} label="Closing soon" hot={summary.closingSoon > 0} />
+                    <DashTile value={summary.hired} label="Hired" />
+                </View>
+            )}
+            <View style={styles.filterRow}>
+                {([
+                    ['active', 'Active', summary?.byStatus.active],
+                    ['closed', 'Closed', summary?.byStatus.closed],
+                    ['done', 'Done', summary?.byStatus.done],
+                    ['all', 'All', undefined],
+                ] as [StatusFilter, string, number | undefined][]).map(([key, label, n]) => (
+                    <TouchableOpacity
+                        key={key}
+                        onPress={() => setStatusFilter(key)}
+                        activeOpacity={0.8}
+                        style={[styles.filterPill, statusFilter === key && styles.filterPillOn]}
+                    >
+                        <Text style={[styles.filterText, statusFilter === key && styles.filterTextOn]}>
+                            {label}{n ? ` ${n}` : ''}
+                        </Text>
+                    </TouchableOpacity>
+                ))}
+            </View>
+
             {/* Content */}
             {loading ? (
                 <View style={styles.center}>
@@ -658,16 +826,42 @@ export default function CampaignScreen() {
                             tintColor={BLUE}
                         />
                     }
-                    ListEmptyComponent={<EmptyState tab={activeTab} />}
+                    ListEmptyComponent={<EmptyState tab={activeTab} filter={statusFilter} />}
                 />
             )}
 
             {/* Brand Bottom Nav Bar */}
+            <EditCampaignSheet
+                visible={!!editing}
+                campaign={editing}
+                accent={companyAccent(userRole)}
+                onClose={() => setEditing(null)}
+                onSaved={(msg) => { setEditing(null); load(true); Alert.alert('Saved', msg); }}
+            />
         </SafeAreaView>
     );
 }
 
+function DashTile({ value, label, hot }: { value: number; label: string; hot?: boolean }) {
+    return (
+        <View style={[styles.dashTile, hot && styles.dashTileHot]}>
+            <Text style={[styles.dashValue, hot && { color: '#FF8A8E' }]}>{value}</Text>
+            <Text style={styles.dashLabel} numberOfLines={1}>{label}</Text>
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
+    dashRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 12 },
+    dashTile: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+    dashTileHot: { backgroundColor: 'rgba(255,90,95,0.10)', borderColor: 'rgba(255,90,95,0.3)' },
+    dashValue: { color: '#FFFFFF', fontSize: 18, fontFamily: fonts.semibold },
+    dashLabel: { color: '#A1A2A4', fontSize: 10.5, fontFamily: fonts.regular, marginTop: 2 },
+    filterRow: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginTop: 12, marginBottom: 8 },
+    filterPill: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+    filterPillOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+    filterText: { color: '#C9CACD', fontSize: 12.5, fontFamily: fonts.medium },
+    filterTextOn: { color: '#0B0B10' },
     safe: {
         flex: 1,
         backgroundColor: palette.background,

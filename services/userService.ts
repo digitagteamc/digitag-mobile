@@ -1,3 +1,4 @@
+import type { AppRole } from './roles';
 const RAW_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\s+/g, '');
 // const API_BASE_URL = RAW_BASE && !/\/api\/v\d+\/?$/.test(RAW_BASE)
 //     ? `${RAW_BASE.replace(/\/+$/, '')}/api/v1`
@@ -244,7 +245,7 @@ export const verifyOtp = async (
 /** POST /auth/verify-firebase — backend returns profile map + active role using Firebase idToken. */
 export const verifyFirebaseToken = async (
     idToken: string,
-    role: 'CREATOR' | 'FREELANCER' | 'BRAND' = 'CREATOR',
+    role: AppRole = 'CREATOR',
 ) => {
     try {
         console.log(`🔐 Verifying Firebase token for role ${role}...`);
@@ -262,9 +263,9 @@ export const verifyFirebaseToken = async (
             refreshToken: data?.tokens?.refreshToken,
             user: data?.user,
             isNewUser: data?.isNewUser,
-            activeRole: data?.activeRole as 'CREATOR' | 'FREELANCER' | 'BRAND' | undefined,
-            profiles: data?.profiles as { CREATOR: boolean; FREELANCER: boolean; BRAND?: boolean } | undefined,
-            availableRoles: (data?.availableRoles || []) as Array<'CREATOR' | 'FREELANCER' | 'BRAND'>,
+            activeRole: data?.activeRole as AppRole | undefined,
+            profiles: data?.profiles as { CREATOR: boolean; FREELANCER: boolean; BRAND?: boolean; AGENCY?: boolean } | undefined,
+            availableRoles: (data?.availableRoles || []) as AppRole[],
             isProfileCompleted: data?.isProfileCompleted,
         };
     } catch (error: any) {
@@ -279,7 +280,7 @@ export const verifyFirebaseToken = async (
 };
 
 /** POST /auth/switch-role — change the active role for the current account. */
-export const switchRole = async (token: string, role: 'CREATOR' | 'FREELANCER' | 'BRAND') => {
+export const switchRole = async (token: string, role: AppRole) => {
     try {
         const body = await request('/auth/switch-role', {
             method: 'POST',
@@ -736,6 +737,13 @@ export const createBrandRequirement = async (data: {
     targetType?: 'CREATORS' | 'AGENCIES';
     /** Also show a CREATORS requirement to freelancers. */
     freelancersCanSee?: boolean;
+    /** Push the campaign to creators / freelancers whose profile category matches. */
+    autoInvite?: boolean;
+    /** ISO time; applications close at the end of that day (IST). */
+    applyBy?: string | null;
+    /** Up to 3 reference images, already uploaded via uploadImage(..., 'posts'). */
+    imageUrls?: string[];
+    imageKeys?: string[];
     title?: string;
     category?: string;
     budget?: string;
@@ -759,10 +767,22 @@ export const createBrandRequirement = async (data: {
 };
 
 /** GET /brand-requirements/mine */
-export const getMyBrandRequirements = async (token: string) => {
+export type CampaignSummary = {
+    live: number;
+    closingSoon: number;
+    newResponses: number;
+    hired: number;
+    byStatus: { active: number; closed: number; done: number };
+};
+
+/** GET /brand-requirements/mine — my campaigns with response counts; meta.summary drives the dashboard header. */
+export const getMyBrandRequirements = async (token: string, opts: { targetType?: 'CREATORS' | 'AGENCIES'; status?: 'active' | 'closed' | 'done' } = {}) => {
     try {
-        const body = await request('/brand-requirements/mine?limit=100', { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        const qs = new URLSearchParams({ limit: '100' });
+        if (opts.targetType) qs.set('targetType', opts.targetType);
+        if (opts.status) qs.set('status', opts.status);
+        const body = await request(`/brand-requirements/mine?${qs}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data ?? [], summary: (body?.meta?.summary ?? null) as CampaignSummary | null };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1247,12 +1267,13 @@ export const respondCollaboration = async (
     token: string,
     id: string,
     action: 'ACCEPT' | 'DECLINE',
+    note?: string,
 ) => {
     try {
         const body = await request(`/collaborations/${id}`, {
             method: 'PATCH',
             headers: authHeaders(token),
-            body: JSON.stringify({ action }),
+            body: JSON.stringify({ action, ...(action === 'DECLINE' && note?.trim() ? { note: note.trim() } : {}) }),
         });
         return { success: true, data: body?.data };
     } catch (error: any) {
@@ -1313,12 +1334,12 @@ export const boostPost = async (token: string, postId: string) => {
 /** PATCH /posts/:id/status — owner-only. OPEN|COMPLETED|CLOSED. COMPLETED
  *  keeps the post visible but blocks new collab requests from anyone; CLOSED
  *  hides it from feeds (reversible by setting back to OPEN). */
-export const updatePostStatus = async (token: string, postId: string, status: 'OPEN' | 'COMPLETED' | 'CLOSED') => {
+export const updatePostStatus = async (token: string, postId: string, status: 'OPEN' | 'COMPLETED' | 'CLOSED', opts: { declinePending?: boolean } = {}) => {
     try {
         const body = await request(`/posts/${postId}/status`, {
             method: 'PATCH',
             headers: authHeaders(token),
-            body: JSON.stringify({ status }),
+            body: JSON.stringify({ status, ...(opts.declinePending ? { declinePending: true } : {}) }),
         });
         return { success: true, data: body?.data };
     } catch (error: any) {
@@ -1768,6 +1789,19 @@ export const getTopUsers = async (
     }
 };
 
+/** GET /brands/directory — approved brands on Digitag, newest first (Agency home; agencies only). */
+export const getBrandDirectory = async (token: string, opts: { limit?: number; search?: string } = {}) => {
+    try {
+        const qs = new URLSearchParams();
+        if (opts.limit) qs.set('limit', String(opts.limit));
+        if (opts.search) qs.set('search', opts.search);
+        const body = await request(`/brands/directory?${qs}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[], total: Number(body?.meta?.total ?? 0) };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as any[], total: 0 };
+    }
+};
+
 /** GET /follows/cities — users per city plus the viewer's own city (`near`).
  *  Guest-browsable. */
 export const getUserCities = async (
@@ -2091,6 +2125,8 @@ export interface PrivacySettings {
     pushNotificationsEnabled: boolean;
     notifyCategoryPosts: boolean;
     preferredLanguage: string;
+    /** Public media-kit page (thedigitag.ai/creator|freelancer/<tag>). */
+    mediaKitPublic?: boolean;
 }
 
 export const getPrivacySettings = async (token: string) => {
@@ -2219,6 +2255,169 @@ export const verifyApplePurchase = async (token: string, transactionId: string) 
             body: JSON.stringify({ transactionId }),
         });
         return { success: true, data: body?.data as { status: string; isPremium: boolean } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/* ─────────── Campaign invites, collab reviews ─────────── */
+
+export type InviteOption = {
+    id: string;
+    title: string | null;
+    category: string | null;
+    budget: string | null;
+    applyBy: string | null;
+    /** CAN_INVITE · INVITED · APPLIED · NOT_OPEN_TO_ROLE */
+    state: 'CAN_INVITE' | 'INVITED' | 'APPLIED' | 'NOT_OPEN_TO_ROLE';
+};
+
+/** GET /brand-requirements/invite-options?userId= — my live campaigns, marked for that person. */
+export const getInviteOptions = async (token: string, userId: string) => {
+    try {
+        const body = await request(`/brand-requirements/invite-options?userId=${encodeURIComponent(userId)}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as InviteOption[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as InviteOption[] };
+    }
+};
+
+/** POST /brand-requirements/:id/invites — invite someone to apply to my campaign. */
+export const inviteToCampaign = async (token: string, requirementId: string, userId: string) => {
+    try {
+        const body = await request(`/brand-requirements/${requirementId}/invites`, {
+            method: 'POST',
+            headers: authHeaders(token),
+            body: JSON.stringify({ userId }),
+        });
+        return { success: true, data: body?.data };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+export type ReviewSummary = { average: number | null; count: number };
+export type UserReview = {
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    reviewer: { id: string; role: string; name: string | null; picture: string | null } | null;
+};
+
+/** POST /reviews/collaborations/:id — rate the other side of a completed collab (1–5). */
+export const reviewCollab = async (token: string, collaborationId: string, rating: number, comment?: string) => {
+    try {
+        const body = await request(`/reviews/collaborations/${collaborationId}`, {
+            method: 'POST',
+            headers: authHeaders(token),
+            body: JSON.stringify({ rating, comment: comment?.trim() || undefined }),
+        });
+        return { success: true, data: body?.data };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /reviews/users/:userId — stars summary + reviews for a profile. */
+export const getUserReviews = async (token: string, userId: string, page = 1) => {
+    try {
+        const body = await request(`/reviews/users/${userId}?page=${page}&limit=20`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as UserReview[], summary: (body?.meta?.summary ?? { average: null, count: 0 }) as ReviewSummary };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as UserReview[], summary: { average: null, count: 0 } as ReviewSummary };
+    }
+};
+
+/** PATCH /brand-requirements/:id — owner edits a live (or closed) campaign. `reopen` opens a closed one again. */
+export const updateBrandRequirement = async (token: string, id: string, data: {
+    budget?: string | null;
+    creatorCountMin?: number | null;
+    creatorCountMax?: number | null;
+    deliverables?: string | null;
+    message?: string | null;
+    freelancersCanSee?: boolean;
+    applyBy?: string | null;
+    reopen?: boolean;
+}) => {
+    try {
+        const body = await request(`/brand-requirements/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: authHeaders(token),
+            body: JSON.stringify(data),
+        });
+        return { success: true, data: body?.data };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/* ─────────── Campaign responses (owner) ─────────── */
+
+export type ResponsesTab = 'new' | 'saved' | 'hired' | 'declined';
+export type ResponsesSort = 'match' | 'quote' | 'followers' | 'rating' | 'newest';
+export type CampaignResponse = {
+    id: string;
+    status: 'PENDING' | 'ACCEPTED' | 'COMPLETED' | 'DECLINED';
+    createdAt: string;
+    respondedAt: string | null;
+    message: string | null;
+    quoteAmount: number | null;
+    quoteFit: 'within' | 'below' | 'above' | null;
+    sampleLinks: string[];
+    savedAt: string | null;
+    responseNote: string | null;
+    matchScore: number | null;
+    applicant: {
+        id: string;
+        role: string;
+        name: string | null;
+        picture: string | null;
+        location: string | null;
+        tagId: string | null;
+        isPremium: boolean;
+        followers: number | null;
+        instagramHandle: string | null;
+        rating: ReviewSummary | null;
+    };
+};
+
+/** GET /brand-requirements/:id/responses */
+export const getCampaignResponses = async (token: string, id: string, tab: ResponsesTab, sort: ResponsesSort) => {
+    try {
+        const body = await request(`/brand-requirements/${encodeURIComponent(id)}/responses?tab=${tab}&sort=${sort}`, { method: 'GET', headers: authHeaders(token) });
+        return {
+            success: true,
+            data: body?.data as {
+                items: CampaignResponse[];
+                counts: Record<ResponsesTab, number>;
+                campaign: { id: string; title: string | null; budget: string | null; status: string; creatorCountMax: number | null; isAgency: boolean };
+            },
+        };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** PATCH /brand-requirements/:id/responses/:collabId/save */
+export const saveCampaignResponse = async (token: string, id: string, collabId: string, saved: boolean) => {
+    try {
+        await request(`/brand-requirements/${encodeURIComponent(id)}/responses/${encodeURIComponent(collabId)}/save`, {
+            method: 'PATCH', headers: authHeaders(token), body: JSON.stringify({ saved }),
+        });
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST /brand-requirements/:id/responses/decline-remaining */
+export const declineRemainingResponses = async (token: string, id: string, opts: { note?: string; includeSaved?: boolean } = {}) => {
+    try {
+        const body = await request(`/brand-requirements/${encodeURIComponent(id)}/responses/decline-remaining`, {
+            method: 'POST', headers: authHeaders(token), body: JSON.stringify({ ...(opts.note?.trim() ? { note: opts.note.trim() } : {}), includeSaved: !!opts.includeSaved }),
+        });
+        return { success: true, declined: (body?.data?.declined ?? 0) as number };
     } catch (error: any) {
         return { success: false, error: error.message };
     }

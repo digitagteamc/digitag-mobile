@@ -5,6 +5,7 @@ import {
     ActivityIndicator,
     FlatList,
     Image,
+    Linking,
     RefreshControl,
     StatusBar,
     StyleSheet,
@@ -17,6 +18,7 @@ import GlassSearchBar from '../../Components/ui/GlassSearchBar';
 import { useAuth } from '../../context/AuthContext';
 import { useProfileGate } from '../../context/ProfileGateContext';
 import { useHardwareBackToHome } from '../../services/homeNavigation';
+import { isAgencyRole, TEAMC_EMAIL, TEAMC_PHONE, TEAMC_WHATSAPP } from '../../services/roles';
 import { listConversations, openConversationWith, searchProfiles } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
 
@@ -33,7 +35,51 @@ function formatTime(dateStr: string | null | undefined) {
     return d.toLocaleDateString();
 }
 
+// Agencies have no in-app chats: their Messages tab is a TeamC contact card.
 export default function MessagesTab() {
+    const { userRole } = useAuth();
+    return isAgencyRole(userRole) ? <AgencyMessages /> : <MessagesList />;
+}
+
+function AgencyMessages() {
+    useHardwareBackToHome();
+    const open = (url: string) => Linking.openURL(url).catch(() => {});
+    const msg = encodeURIComponent("Hi TeamC, I'm reaching out from my agency account on Digitag.");
+    const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub: string; url: string }[] = [
+        { icon: 'logo-whatsapp', title: 'WhatsApp TeamC', sub: 'Fastest reply', url: `https://wa.me/${TEAMC_WHATSAPP}?text=${msg}` },
+        { icon: 'call-outline', title: 'Call TeamC', sub: TEAMC_PHONE, url: `tel:${TEAMC_PHONE}` },
+        { icon: 'mail-outline', title: 'Email TeamC', sub: TEAMC_EMAIL, url: `mailto:${TEAMC_EMAIL}?subject=${encodeURIComponent('Agency enquiry')}` },
+    ];
+    return (
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#0b0d14' }} edges={['top']}>
+            <View style={{ padding: 24, gap: 10 }}>
+                <Text style={{ color: '#fff', fontSize: 22, fontFamily: 'Poppins_600SemiBold' }}>Messages</Text>
+                <View style={{ marginTop: 12, padding: 20, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(242,196,107,0.35)', backgroundColor: 'rgba(232,176,74,0.10)', gap: 8 }}>
+                    <Ionicons name="people-circle-outline" size={40} color="#F2C46B" />
+                    <Text style={{ color: '#fff', fontSize: 17, fontFamily: 'Poppins_600SemiBold' }}>Your TeamC team handles every intro</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 20, fontFamily: 'Poppins_400Regular' }}>
+                        Agencies do not message creators, freelancers or brands directly. Shortlist people from your campaign responses, or reach out to us, and TeamC sets up the collab.
+                    </Text>
+                </View>
+                {rows.map((r) => (
+                    <TouchableOpacity key={r.title} onPress={() => open(r.url)} activeOpacity={0.8}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+                        <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(232,176,74,0.18)' }}>
+                            <Ionicons name={r.icon} size={20} color="#F2C46B" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ color: '#fff', fontSize: 15, fontFamily: 'Poppins_500Medium' }}>{r.title}</Text>
+                            <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, fontFamily: 'Poppins_400Regular' }}>{r.sub}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.4)" />
+                    </TouchableOpacity>
+                ))}
+            </View>
+        </SafeAreaView>
+    );
+}
+
+function MessagesList() {
     const router = useRouter();
     useHardwareBackToHome();
     const { token, isGuest, userRole, needsRoleSelection } = useAuth();

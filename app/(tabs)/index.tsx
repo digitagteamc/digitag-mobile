@@ -1,4 +1,5 @@
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
+import { isCompanyRole, blockAgencyContact } from '../../services/roles';
 import { useProfileGate } from '@/context/ProfileGateContext';
 import { HOME_ROUTE } from '@/services/homeNavigation';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -1238,6 +1239,7 @@ export function LegacyHomepage() {
   };
 
   const handleMessage = async (ownerId?: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('message this user') || !token) return;
     if (!ownerId) return;
 
@@ -1254,6 +1256,7 @@ export function LegacyHomepage() {
   };
 
   const handleCall = async (calleeId?: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('call this user') || !token) return;
     if (!calleeId) return;
     if (call.callMode !== 'idle') { call.resume(); return; }
@@ -1310,6 +1313,7 @@ export function LegacyHomepage() {
   };
 
   const handleCollab = async (ownerId?: string, postId?: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('send a collaboration') || !token) return;
     if (!ownerId) return;
     if (postId && collabSentPostIds.has(postId)) return;
@@ -1431,7 +1435,7 @@ export function LegacyHomepage() {
   // The new home (/welcome, Brand tab) replaced the old BrandHome dashboard. Anything that
   // lands Brand users on this tab (Back after switching profile, screens that fall back to
   // '/(tabs)', etc.) is sent to the new home instead.
-  if (userRole === 'BRAND') {
+  if (isCompanyRole(userRole)) {
     return USE_NEW_BRAND_HOME ? <ToNewHome /> : <BrandHome />;
   }
 

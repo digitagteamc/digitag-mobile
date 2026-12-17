@@ -1,4 +1,6 @@
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
+import { isCompanyRole, blockAgencyContact } from '@/services/roles';
+import { BrandPostsList } from '../brand-posts';
 import PortfolioImageCarousel from '@/Components/PortfolioImageCarousel';
 import { useAuth } from '@/context/AuthContext';
 import { useCall } from '@/context/CallContext';
@@ -704,6 +706,10 @@ const HeroVideo = React.memo(({ uri, style }: { uri: string; style: any }) => {
   );
 });
 
+type ExploreTab = 'CREATOR' | 'FREELANCER' | 'BRAND';
+const EXPLORE_TAB_LABEL: Record<ExploreTab, string> = { CREATOR: 'Creators', FREELANCER: 'Freelancers', BRAND: 'Brands' };
+const EXPLORE_TAB_COLOR: Record<ExploreTab, string> = { CREATOR: '#ED2A91', FREELANCER: '#F26930', BRAND: '#1A8CFF' };
+
 export default function ExploreTab() {
   const router = useRouter();
   useHardwareBackToHome();
@@ -907,20 +913,29 @@ export default function ExploreTab() {
   const onRefresh = async () => { setRefreshing(true); await fetchPosts(); setRefreshing(false); };
 
 
-  // Brands only: Creator / Freelancer tabs pick whose posts the Explore feed shows.
-  // Other roles are unaffected (they never see the tabs).
-  const isBrand = userRole === 'BRAND';
-  const [brandTab, setBrandTab] = useState<'CREATOR' | 'FREELANCER'>('CREATOR');
-  const selectBrandTab = (tab: 'CREATOR' | 'FREELANCER') => {
-    if (tab === brandTab) return;
-    setBrandTab(tab);
+  // Explore tabs depend on who is looking — each role sees the other sides of the market:
+  //   Brand / Agency → Creators | Freelancers   (their posts)
+  //   Creator        → Brands   | Freelancers   (brand campaigns | freelancer posts)
+  //   Freelancer     → Brands   | Creators      (brand campaigns | creator posts)
+  // Guests (no role yet) get no tabs, just the feed.
+  const isBrand = isCompanyRole(userRole);
+  const exploreTabs: ExploreTab[] = isBrand
+    ? ['CREATOR', 'FREELANCER']
+    : userRole === 'CREATOR' ? ['BRAND', 'FREELANCER']
+    : userRole === 'FREELANCER' ? ['BRAND', 'CREATOR']
+    : [];
+  const [pickedTab, setPickedTab] = useState<ExploreTab | null>(null);
+  const exploreTab: ExploreTab | null = pickedTab && exploreTabs.includes(pickedTab) ? pickedTab : (exploreTabs[0] ?? null);
+  const onBrandsTab = exploreTab === 'BRAND';
+  const selectExploreTab = (tab: ExploreTab) => {
+    if (tab === exploreTab) return;
+    setPickedTab(tab);
     setActiveCategory('all');
     sidebarScrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  // Brands on the Creator tab browse Creators, so they get the same Creator category tiles a
-  // Freelancer sees; on the Freelancer tab they get the Freelancer tiles a Creator sees.
-  const browsesCreators = userRole === 'FREELANCER' || (isBrand && brandTab === 'CREATOR');
+  // Browsing Creator posts → Creator category tiles; browsing Freelancer posts → Freelancer tiles.
+  const browsesCreators = exploreTab ? exploreTab === 'CREATOR' : userRole === 'FREELANCER';
 
   const availableCategories = useMemo(() => {
     if (browsesCreators) {
@@ -946,9 +961,10 @@ export default function ExploreTab() {
   }, [availableCategories]);
 
   // The feed gives Brands both Creator and Freelancer posts; the selected tab picks which ones show.
+  // (Creators / Freelancers only get the other role's posts from the feed already.)
   const visiblePosts = useMemo(
-    () => (isBrand ? posts.filter((p) => p.owner?.role === brandTab) : posts),
-    [posts, isBrand, brandTab],
+    () => (isBrand && exploreTab ? posts.filter((p) => p.owner?.role === exploreTab) : posts),
+    [posts, isBrand, exploreTab],
   );
 
   const allCards = useMemo(() => visiblePosts.map((p) => {
@@ -1113,6 +1129,7 @@ export default function ExploreTab() {
   };
 
   const handleMessage = async (ownerId?: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('message this user') || !token) return;
     if (!ownerId) return;
     const res = await openConversationWith(token, ownerId);
@@ -1124,6 +1141,7 @@ export default function ExploreTab() {
   };
 
   const handleCall = useCallback(async (calleeId?: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('call this user') || !token) return;
     if (!calleeId) return;
     if (call.callMode !== 'idle') { call.resume(); return; }
@@ -1151,6 +1169,7 @@ export default function ExploreTab() {
   }, [token, router, requireProfile, call]);
 
   const handleCollab = useCallback(async (ownerId: string, postId: string) => {
+    if (blockAgencyContact()) return; // Agencies go through TeamC
     if (!requireProfile('send a collab request') || !token) return;
     if (collabSentIds.has(postId)) return;
     try {
@@ -1510,19 +1529,19 @@ export default function ExploreTab() {
           </TouchableOpacity>
         </View>
         <Text style={s.subtitle}>Discover & Connect with the right people</Text>
-        {isBrand && (
+        {exploreTabs.length > 0 && (
           <View style={s.brandTabsRow}>
-            {(['CREATOR', 'FREELANCER'] as const).map((tab) => {
-              const isActive = brandTab === tab;
+            {exploreTabs.map((tab) => {
+              const isActive = exploreTab === tab;
               return (
                 <TouchableOpacity
                   key={tab}
-                  style={[s.brandTab, isActive && { backgroundColor: getRoleTheme(tab).primary }]}
+                  style={[s.brandTab, isActive && { backgroundColor: EXPLORE_TAB_COLOR[tab] }]}
                   activeOpacity={0.8}
-                  onPress={() => selectBrandTab(tab)}
+                  onPress={() => selectExploreTab(tab)}
                 >
                   <Text style={[s.brandTabText, isActive && s.brandTabTextActive]}>
-                    {tab === 'CREATOR' ? 'Creators' : 'Freelancers'}
+                    {EXPLORE_TAB_LABEL[tab]}
                   </Text>
                 </TouchableOpacity>
               );
@@ -1531,7 +1550,12 @@ export default function ExploreTab() {
         )}
       </View>
 
-      {/* ═══ BODY: category sidebar + scrollable feed ═══ */}
+      {/* ═══ BODY: Brands tab = open brand campaigns; otherwise category sidebar + feed ═══ */}
+      {onBrandsTab ? (
+        <View style={{ flex: 1 }}>
+          <BrandPostsList sortOpen={filterPanelVisible} onSortOpenChange={setFilterPanelVisible} bottomPad={90} />
+        </View>
+      ) : (
       <View style={s.bodyRow}>
         {/* ── LEFT SIDEBAR ──
             The fixed width lives on this plain wrapping View, not on the ScrollView's own
@@ -1637,6 +1661,7 @@ export default function ExploreTab() {
         />
         </View>
       </View>
+      )}
 
       {/* ═══ PORTFOLIO MODAL ═══ */}
       <Modal visible={portfolioModalVisible} transparent animationType="slide" onRequestClose={() => setPortfolioModalVisible(false)}>
@@ -1706,7 +1731,7 @@ export default function ExploreTab() {
           a right-side pane of that category's options, with a Filters/Clear
           All header and a Close/Apply footer. */}
       <Modal
-        visible={filterPanelVisible}
+        visible={filterPanelVisible && !onBrandsTab}
         transparent
         animationType="fade"
         onRequestClose={closeFilterDrawer}

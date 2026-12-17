@@ -1,12 +1,12 @@
 // Per-role look of the welcome page. Every role shares the same sections and motion;
 // only colours, role-tinted images and copy change.
 // Creator = Figma "Home – Creator v3"; Freelancer = "Home – Freelancer v3" (node 13239:10214).
-// Brand = "Home – Brand v3" (node 13506:16187). Agency is not ready yet, so it uses the Creator theme.
+// Brand = "Home – Brand v3" (node 13506:16187). Agency has no design yet: it is the Brand look in gold.
 import { A } from './assets';
 import type { RoleTab } from './WelcomeHeader';
 
 export type RoleTheme = {
-  key: 'creator' | 'freelancer' | 'brand';
+  key: 'creator' | 'freelancer' | 'brand' | 'agency';
   /** Main accent colour (buttons, highlights). */
   accent: string;
   /** Log in pill: gradient stops + glow colour. */
@@ -59,12 +59,25 @@ export const BRAND_THEME: RoleTheme = {
   },
 };
 
+// Gold images are the Brand ones with their blues hue-shifted to gold (same as the Agency hero banners).
+export const AGENCY_THEME: RoleTheme = {
+  key: 'agency',
+  accent: '#e8b04a',
+  loginGradient: ['rgb(242, 196, 107)', 'rgb(232, 176, 74)'],
+  loginShadow: 'rgba(232,176,74,0.35)',
+  img: {
+    tabHighlight: require('../../assets/welcome/agency/imgTabHighlight.png'),
+    ambientGlow: require('../../assets/welcome/agency/imgAmbientGlowClip.png'),
+    mic: require('../../assets/welcome/agency/imgIconMic.png'),
+  },
+};
+
 export const ROLE_THEMES: Record<RoleTab, RoleTheme> = {
   Creator: CREATOR_THEME,
   Freelancer: FREELANCER_THEME,
   Brand: BRAND_THEME,
-  Agency: CREATOR_THEME, // TODO: Agency design pending
+  Agency: AGENCY_THEME,
 };
 
 /** Distinct themes, for cross-fading role-tinted layers. */
-export const ALL_THEMES: readonly RoleTheme[] = [CREATOR_THEME, FREELANCER_THEME, BRAND_THEME];
+export const ALL_THEMES: readonly RoleTheme[] = [CREATOR_THEME, FREELANCER_THEME, BRAND_THEME, AGENCY_THEME];

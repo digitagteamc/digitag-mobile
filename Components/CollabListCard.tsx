@@ -5,6 +5,8 @@ import { SvgXml } from 'react-native-svg';
 import { fonts } from '../theme/colors';
 import { formatBudget, pickBySeed, postedAgo } from './BrandPostCard';
 import { PAID_COLLAB_LOGO_SVGS, PAID_COLLAB_SVGS } from './paidCollabSvgs';
+import { closesIn } from './campaign/deadline';
+import { RatingPill } from './reviews/ProfileReviews';
 
 // Figma "Paid Collabs – View All" (13428:32265) — Collab Card tokens.
 const MEDIUM = 'Poppins_500Medium';
@@ -30,13 +32,14 @@ type Props = {
 
 /** One brand post in the Paid Collabs list (Creator/Freelancer "View all"). */
 export default function CollabListCard({ item, busy, highlighted, onApply, onOpenChat }: Props) {
-    const brandName: string = item.brandUser?.brandProfile?.name || 'Brand';
+    const brandName: string = item.brandUser?.brandProfile?.name || (item?.brandUser?.role === 'AGENCY' ? 'Agency' : 'Brand');
     const brandAvatar = item.brandUser?.brandProfile?.profilePicture;
     const subtitle = item.brandUser?.brandProfile?.industry || item.category;
     const amount = formatBudget(item.budget);
     const posted = postedAgo(item.createdAt);
     const spotsLeft: number | null = typeof item.spotsLeft === 'number' ? item.spotsLeft : null;
     const match: number | null = typeof item.matchScore === 'number' ? item.matchScore : null;
+    const closing = closesIn(item.applyBy);
 
     const status: string | null = item.myInterestStatus || null;
     // A cancelled request can be sent again; anything else is settled.
@@ -69,8 +72,16 @@ export default function CollabListCard({ item, busy, highlighted, onApply, onOpe
                     <View style={styles.nameRow}>
                         <Text style={styles.brandName} numberOfLines={1}>{brandName}</Text>
                         <SvgXml xml={PAID_COLLAB_SVGS.verified} width={14} height={14} />
+                        {item?.brandUser?.role === 'AGENCY' && (
+                            <View style={{ marginLeft: 6, paddingHorizontal: 6, height: 18, borderRadius: 9, justifyContent: 'center', backgroundColor: 'rgba(232,176,74,0.18)' }}>
+                                <Text style={{ color: '#E8B04A', fontSize: 10, fontFamily: 'Poppins_600SemiBold' }}>AGENCY</Text>
+                            </View>
+                        )}
                     </View>
-                    {!!subtitle && <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text>}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        {!!subtitle && <Text style={[styles.subtitle, { flexShrink: 1 }]} numberOfLines={1}>{subtitle}</Text>}
+                        <RatingPill summary={item.brandRating} size={11} />
+                    </View>
                 </View>
                 {!!amount && (
                     <View style={[styles.payout, highlighted && { marginTop: 13.6, marginBottom: -13.6 }]}>
@@ -84,6 +95,16 @@ export default function CollabListCard({ item, busy, highlighted, onApply, onOpe
 
             {/* Info chips */}
             <View style={styles.chips}>
+                {!!item.invited && canSend && (
+                    <View style={[styles.chip, { backgroundColor: 'rgba(34,197,94,0.15)' }]}>
+                        <Text style={[styles.chipText, { color: '#22C55E' }]}>✉ You&apos;re invited</Text>
+                    </View>
+                )}
+                {!!closing && (
+                    <View style={styles.chip}>
+                        <Text style={[styles.chipText, { color: closing.urgent ? '#FF5A5F' : '#C9CCE0' }]}>{closing.label}</Text>
+                    </View>
+                )}
                 {!!item.deliverables && (
                     <View style={[styles.chip, { flexShrink: 1 }]}>
                         <Text style={styles.chipText} numberOfLines={1}>{item.deliverables}</Text>
@@ -182,7 +203,7 @@ const styles = StyleSheet.create({
 
     title: { color: '#fff', fontSize: 14, lineHeight: 20, fontFamily: MEDIUM, marginTop: 12 },
 
-    chips: { flexDirection: 'row', gap: 6, marginTop: 8 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
     chip: { height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
     chipText: { color: '#C9D6F2', fontSize: 10.5, lineHeight: 16, fontFamily: MEDIUM },
 

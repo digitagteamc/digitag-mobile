@@ -7,6 +7,8 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, BackHandler, Image, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { completeProfilePath } from '../Components/ui/ProfileTypeDropdown';
+import type { AppRole } from '../services/roles';
 import Svg, { Defs, Path, Stop, LinearGradient as SvgLinearGradient } from 'react-native-svg';
 
 const creatorImg = require('../assets/images/creator.webp');
@@ -297,14 +299,10 @@ export default function RoleSelectionScreen() {
         if (!selectedRole) return;
         // Mark that the user has seen onboarding — won't show splash again
         await markOnboarded();
-        if (selectedRole === 'agency') {
-            router.push('/agency-coming-soon');
-            return;
-        }
         if (needsRoleSelection) {
             // Already signed in: switch the account to this role, then its Complete Profile screens.
             if (savingRole) return;
-            const role = selectedRole.toUpperCase() as 'CREATOR' | 'FREELANCER' | 'BRAND';
+            const role = selectedRole.toUpperCase() as AppRole;
             setSavingRole(true);
             const ok = await completeSignupRole(role);
             setSavingRole(false);
@@ -312,7 +310,7 @@ export default function RoleSelectionScreen() {
                 Alert.alert('Could not continue', 'Please check your connection and try again.');
                 return;
             }
-            router.replace((role === 'BRAND' ? '/Brands-completeprofile' : role === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any);
+            router.replace(completeProfilePath(role) as any);
             return;
         }
         router.replace({ pathname: '/login', params: { role: selectedRole.toUpperCase() } });

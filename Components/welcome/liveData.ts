@@ -3,7 +3,9 @@
 // (celebrities, YouTube channels, brand deals) return nothing when logged out.
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { isCompanyRole } from '../../services/roles';
 import {
+    getBrandDirectory,
     getCelebrities,
     getMyBrandProfile,
     getMyBrandRequirements,
@@ -266,7 +268,26 @@ export function useBrandHome() {
             hired: sum('filledCount'),
             live: reqs.filter((r) => r?.status === 'ACTIVE').length,
         };
-    }, [], Boolean(token) && userRole === 'BRAND');
+    }, [], Boolean(token) && isCompanyRole(userRole));
+}
+
+export type DirectoryBrand = {
+    id: string;
+    userId: string;
+    name: string | null;
+    profilePicture: string | null;
+    industry: string | null;
+    location: string | null;
+    website: string | null;
+};
+
+/** Agency home "Brands on Digitag": approved brands (GET /brands/directory, agencies only). */
+export function useBrandDirectory(limit = 10) {
+    const { token, userRole } = useAuth();
+    return useLoad<{ items: DirectoryBrand[]; total: number }>({ items: [], total: 0 }, async (tk) => {
+        const res = await getBrandDirectory(tk as string, { limit });
+        return { items: res.data as DirectoryBrand[], total: res.total };
+    }, [limit], Boolean(token) && userRole === 'AGENCY');
 }
 
 /** Route params celebrity-profile expects (same as app/celebrities.tsx passes). */

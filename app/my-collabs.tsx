@@ -10,10 +10,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
 import { completeCollab, listCollaborations } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
+import { isCompanyRole } from '../services/roles';
 
 export default function MyCollabsScreen() {
   const router = useRouter();
@@ -27,6 +29,8 @@ export default function MyCollabsScreen() {
   const [tab, setTab] = useState<'collabs' | 'rejected'>(tabParam === 'rejected' ? 'rejected' : 'collabs');
 
   const isCreator = userRole === 'CREATOR';
+  // Collab being rated in the sheet (id + name + existing review, if any).
+  const [rating, setRating] = useState<{ id: string; name: string; initial: any } | null>(null);
 
   const fetchCollabs = async () => {
     if (!token) return;
@@ -130,7 +134,11 @@ export default function MyCollabsScreen() {
               const iAmSender = collab.sender?.id === userId;
               const other = iAmSender ? collab.receiver : collab.sender;
               const otherProfile = other?.creatorProfile || other?.freelancerProfile;
-              const otherName = otherProfile?.name || other?.role || 'User';
+              const otherName = otherProfile?.name || other?.brandProfile?.name || other?.role || 'User';
+              // Mirrors the backend rule: in a Brand/Agency collab only the company
+              // marks it done; between Creator/Freelancer it's the Creator.
+              const canComplete = isCompanyRole(other?.role) ? false : isCompanyRole(userRole) || isCreator;
+              const myReview = collab.myReview as { rating: number; comment: string | null } | null;
               const description = collab.post?.description || collab.message || '';
               const isCompleted = collab.status === 'COMPLETED';
               const isDeclined = collab.status === 'DECLINED';
@@ -165,6 +173,11 @@ export default function MyCollabsScreen() {
                           {iAmSender ? `${otherName} declined your request` : 'You declined this request'}
                         </Text>
                       ) : null}
+                      {isDeclined && collab.responseNote ? (
+                        <Text className="text-[#8A8A99] text-[12px] mt-1 italic" style={{ fontFamily: 'Poppins_400Regular' }}>
+                          “{collab.responseNote}”
+                        </Text>
+                      ) : null}
                     </View>
                     <View
                       className="rounded-full border px-2.5 py-[5px]"
@@ -185,7 +198,7 @@ export default function MyCollabsScreen() {
                   </TouchableOpacity>
 
                   {/* Mark Complete button — only for creators on active collabs */}
-                  {isCreator && !isCompleted && !isDeclined && (
+                  {canComplete && !isCompleted && !isDeclined && (
                     <TouchableOpacity
                       onPress={() => handleComplete(collab.id, otherName)}
                       disabled={isCompleting}
@@ -210,12 +223,64 @@ export default function MyCollabsScreen() {
                       </Text>
                     </TouchableOpacity>
                   )}
+
+                  {/* Campaign brief + images — still available after the brand deletes the campaign */}
+                  {!!collab.requirementId && iAmSender && !isDeclined && (
+                    <TouchableOpacity
+                      onPress={() => router.push({ pathname: '/apply-collab', params: { id: collab.requirementId } } as any)}
+                      activeOpacity={0.8}
+                      style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+                    >
+                      <Ionicons name="megaphone-outline" size={14} color={theme.primary} />
+                      <Text style={{ color: theme.primary, fontSize: 13, fontFamily: 'Poppins_500Medium' }}>View campaign</Text>
+                      <Ionicons name="chevron-forward" size={14} color={theme.primary} />
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Rate the other side once the work is done (editable for 14 days) */}
+                  {isCompleted && (
+                    <TouchableOpacity
+                      onPress={() => setRating({ id: collab.id, name: otherName, initial: myReview })}
+                      activeOpacity={0.8}
+                      style={{
+                        marginTop: 10,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        paddingVertical: 8,
+                        borderRadius: 99,
+                        borderWidth: 1,
+                        borderColor: myReview ? 'rgba(255,184,0,0.3)' : 'rgba(255,184,0,0.5)',
+                        backgroundColor: myReview ? 'transparent' : 'rgba(255,184,0,0.1)',
+                      }}
+                    >
+                      <Ionicons name={myReview ? 'star' : 'star-outline'} size={15} color="#FFB800" />
+                      <Text style={{ color: '#FFB800', fontSize: 13, fontFamily: 'Poppins_600SemiBold' }}>
+                        {myReview ? `You rated ${myReview.rating}★ · Edit` : `Rate ${otherName}`}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               );
             })
           )}
           <View className="h-10" />
         </ScrollView>
+      )}
+
+      {rating && (
+        <RateCollabSheet
+          visible
+          onClose={() => setRating(null)}
+          onSaved={(r) => {
+            setAllCollabs(prev => prev.map((c: any) => (c.id === rating.id ? { ...c, myReview: r } : c)));
+            setRating(null);
+          }}
+          collaborationId={rating.id}
+          otherName={rating.name}
+          initial={rating.initial}
+        />
       )}
     </SafeAreaView>
   );

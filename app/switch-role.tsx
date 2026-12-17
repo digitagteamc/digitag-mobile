@@ -34,7 +34,6 @@ const ROLE_CARDS: { role: SwitchRole; label: string; description: string }[] = [
  *
  *   - Type with a completed profile → "Switch to <Type>" (activates it, back to Home)
  *   - Type with no profile → "Add <Type> profile" (activates it, opens its Complete Profile form)
- *   - Agency → coming soon
  */
 export default function SwitchRoleScreen() {
     const router = useRouter();
@@ -44,10 +43,6 @@ export default function SwitchRoleScreen() {
 
     const choose = async (role: SwitchRole) => {
         if (busy || role === activeRole) return;
-        if (role === 'AGENCY') {
-            router.push('/agency-coming-soon' as any);
-            return;
-        }
         if (!token) {
             Alert.alert('Sign in required', 'Please sign in to switch profiles.');
             return;
@@ -98,8 +93,7 @@ export default function SwitchRoleScreen() {
                         label={c.label}
                         description={c.description}
                         active={activeRole === c.role}
-                        hasProfile={c.role !== 'AGENCY' && Boolean(profiles?.[c.role as keyof typeof profiles])}
-                        comingSoon={c.role === 'AGENCY'}
+                        hasProfile={Boolean(profiles?.[c.role as keyof typeof profiles])}
                         busy={busy === c.role}
                         onPress={() => choose(c.role)}
                     />

@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
+import { companyLabel } from '../../services/roles';
 import { BrandAnalytics, getBrandAnalytics, getMyBrandProfile, getMyBrandRequirements } from '../../services/userService';
 import { compact } from '../../Components/welcome/liveData';
 
@@ -91,7 +92,8 @@ function statusColor(status: CampaignItem['status']) {
 export default function BrandProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { token, logout } = useAuth();
+  const { token, logout, userRole } = useAuth();
+  const kind = companyLabel(userRole); // 'Brand' or 'Agency'
 
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
   const [analytics, setAnalytics] = useState<BrandAnalytics | null>(null);
@@ -139,7 +141,7 @@ export default function BrandProfileScreen() {
   }, [fetchBrand]);
 
   /* ── derived values ── */
-  const displayName = brandProfile?.businessName || brandProfile?.name || 'Your Brand';
+  const displayName = brandProfile?.businessName || brandProfile?.name || `Your ${kind}`;
   const initials = displayName.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
   const industry = brandProfile?.category || '';
   const location = brandProfile?.location || '';
@@ -270,7 +272,7 @@ export default function BrandProfileScreen() {
               }}
             >
               <Ionicons name="create-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
-              <Text style={styles.dropdownText}>Edit Brand Profile</Text>
+              <Text style={styles.dropdownText}>Edit {kind} Profile</Text>
             </TouchableOpacity>
             <View style={styles.dropdownDivider} />
             <TouchableOpacity
@@ -468,7 +470,7 @@ export default function BrandProfileScreen() {
 
           {/* ── BRAND STATS ── */}
           <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>Brand Stats</Text>
+            <Text style={styles.sectionTitle}>{kind} Stats</Text>
             <View style={styles.statsGrid}>
               {stats.map((stat, i) => (
                 <View key={i} style={styles.statCard}>
@@ -511,7 +513,7 @@ export default function BrandProfileScreen() {
 
         {/* ── BRAND TOOLS ── */}
         <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Brand tools</Text>
+          <Text style={styles.sectionTitle}>{kind} tools</Text>
           <View style={styles.statsGrid}>
             {tools.map((t) => (
               <TouchableOpacity key={t.label} style={[styles.statCard, styles.toolCard]} activeOpacity={0.8} onPress={() => router.push(t.route as any)}>
@@ -596,7 +598,7 @@ export default function BrandProfileScreen() {
               style={styles.editCtaGradient}
             >
               <Ionicons name="create-outline" size={18} color="#fff" />
-              <Text style={styles.editCtaText}>Edit Brand Profile</Text>
+              <Text style={styles.editCtaText}>Edit {kind} Profile</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>

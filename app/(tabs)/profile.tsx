@@ -1,4 +1,5 @@
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
+import { isCompanyRole, profileShareUrl, type AppRole } from '../../services/roles';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -803,7 +804,7 @@ export default function ProfileScreen() {
   };
 
   // ── Brand users get their own dedicated profile view ──
-  if (userRole?.toUpperCase() === 'BRAND') {
+  if (isCompanyRole(userRole?.toUpperCase())) {
     return <BrandProfileScreen />;
   }
 
@@ -822,9 +823,9 @@ export default function ProfileScreen() {
     // switched to Freelancer from a complete Creator profile and backed out of the form.
     const otherDone = (Object.entries(profiles || {}) as [string, boolean][])
       .filter(([r, done]) => done && r !== userRole?.toUpperCase())
-      .map(([r]) => r as 'CREATOR' | 'FREELANCER' | 'BRAND');
+      .map(([r]) => r as AppRole);
     const roleLabel = (r: string) => r.charAt(0) + r.slice(1).toLowerCase();
-    const switchBack = async (role: 'CREATOR' | 'FREELANCER' | 'BRAND') => {
+    const switchBack = async (role: AppRole) => {
       if (!token || switchingBack) return;
       setSwitchingBack(true);
       const res = await apiSwitchRole(token, role);
@@ -1630,7 +1631,7 @@ export default function ProfileScreen() {
                 if (!requireProfile('share your profile')) return;
                 try {
                   await Share.share({
-                    message: `Check out my profile on digitag! @${profile?.tagId ?? ''}\nhttps://thedigitag.ai/profile/${profile?.tagId ?? ''}`,
+                    message: `Check out my ${userRole === 'CREATOR' || userRole === 'FREELANCER' ? 'media kit' : 'profile'} on digitag! @${profile?.tagId ?? ''}\n${profileShareUrl(userRole, profile?.tagId)}`,
                     title: 'digitag Profile',
                   });
                 } catch (_) {}

@@ -33,6 +33,14 @@ const fourTabs = (home: number, compass: number, chat: number, user: number): Na
   { key: 'profile', label: 'Profile', icon: user, iconLeft: 384, labelLeft: 378.5, hitLeft: 356, action: 'Hit/Profile' },
 ];
 
+// Brand / Agency: Home · Messages · (post) · Profile · Explore.
+const BRAND_ITEMS: NavItem[] = [
+  { key: 'home', label: 'Home', icon: BRAND_HOME, iconLeft: 32, labelLeft: 27, hitLeft: 4, action: 'Hit/Home' },
+  { key: 'messages', label: 'Messages', icon: BRAND_CHAT, iconLeft: 120, labelLeft: 103.5, hitLeft: 92, action: 'Hit/Messages' },
+  { key: 'profile', label: 'Profile', icon: BRAND_USER, iconLeft: 296, labelLeft: 290.5, hitLeft: 268, action: 'Hit/Profile' },
+  { key: 'explore', label: 'Explore', icon: BRAND_COMPASS, iconLeft: 384, labelLeft: 375.5, hitLeft: 356, action: 'Hit/Explore' },
+];
+
 // Freelancer: Figma "Bottom Nav (Freelancer)" (13471:151530): same bar, orange active Home.
 // Brand: Figma "Home – Brand v3" → "Bottom Nav" (13506:19434): blue, Home · Messages · (post) · Profile · Explore
 // (Explore took the design's Shortlist slot; it shows Creator posts for Brand accounts).
@@ -54,12 +62,15 @@ const NAV_VARIANTS = {
     dot: '#1A8CFF', // active dot colour (vector)
     idle: BRAND_ICON_IDLE,
     active: '#5daeff',
-    items: [
-      { key: 'home', label: 'Home', icon: BRAND_HOME, iconLeft: 32, labelLeft: 27, hitLeft: 4, action: 'Hit/Home' },
-      { key: 'messages', label: 'Messages', icon: BRAND_CHAT, iconLeft: 120, labelLeft: 103.5, hitLeft: 92, action: 'Hit/Messages' },
-      { key: 'profile', label: 'Profile', icon: BRAND_USER, iconLeft: 296, labelLeft: 290.5, hitLeft: 268, action: 'Hit/Profile' },
-      { key: 'explore', label: 'Explore', icon: BRAND_COMPASS, iconLeft: 384, labelLeft: 375.5, hitLeft: 356, action: 'Hit/Explore' },
-    ] as NavItem[],
+    items: BRAND_ITEMS,
+  },
+  // Agency (no design yet): the Brand nav in gold. Its Messages tab opens the TeamC contact screen.
+  agency: {
+    bar: A.imgBar,
+    dot: '#E8B04A',
+    idle: BRAND_ICON_IDLE,
+    active: '#F2C46B',
+    items: BRAND_ITEMS,
   },
 } as const;
 
@@ -68,27 +79,34 @@ const INACTIVE = '#8a90a0';
 // Brand bar outline (Figma "Bar" 13506:19435), in the same 496×136 box as the bar images.
 const BAR_PATH = 'M442 36C456.359 36 468 47.6406 468 62V116H28V62C28 47.6406 39.6406 36 54 36H211.054C211.018 36.6622 211 37.329 211 38C211 58.4345 227.565 75 248 75C268.435 75 285 58.4345 285 38C285 37.329 284.982 36.6622 284.946 36H442Z';
 
+// Bar body colours: Brand navy (Figma), Agency the same in dark gold.
+const BAR_COLORS = {
+  brand: { top: '#12224A', bottom: '#0E1222', edge: '#5DAEFF' },
+  agency: { top: '#3A2C10', bottom: '#16110A', edge: '#F2C46B' },
+} as const;
+
 /** Brand bar body: navy gradient (95% #0E1222 under #12224A → #0E1222) with a 1pt inner edge fading from blue. */
-function BrandBar() {
+function BrandBar({ tone = 'brand' }: { tone?: keyof typeof BAR_COLORS }) {
+  const c = BAR_COLORS[tone];
   return (
     <Svg width="100%" height="100%" viewBox="0 0 496 136" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
       <Defs>
-        <LinearGradient id="bnFill" x1="248" y1="36" x2="248" y2="116" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#12224A" />
-          <Stop offset="1" stopColor="#0E1222" />
+        <LinearGradient id={`bnFill-${tone}`} x1="248" y1="36" x2="248" y2="116" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={c.top} />
+          <Stop offset="1" stopColor={c.bottom} />
         </LinearGradient>
-        <LinearGradient id="bnEdge" x1="248" y1="36" x2="248" y2="116" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#5DAEFF" stopOpacity={0.35} />
+        <LinearGradient id={`bnEdge-${tone}`} x1="248" y1="36" x2="248" y2="116" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={c.edge} stopOpacity={0.35} />
           <Stop offset="0.25" stopColor="#FFFFFF" stopOpacity={0.08} />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
         </LinearGradient>
-        <ClipPath id="bnClip">
+        <ClipPath id={`bnClip-${tone}`}>
           <Path d={BAR_PATH} />
         </ClipPath>
       </Defs>
-      <Path d={BAR_PATH} fill="#0E1222" fillOpacity={0.95} />
-      <Path d={BAR_PATH} fill="url(#bnFill)" />
-      <Path d={BAR_PATH} stroke="url(#bnEdge)" strokeWidth={2} fill="none" clipPath="url(#bnClip)" />
+      <Path d={BAR_PATH} fill={c.bottom} fillOpacity={0.95} />
+      <Path d={BAR_PATH} fill={`url(#bnFill-${tone})`} />
+      <Path d={BAR_PATH} stroke={`url(#bnEdge-${tone})`} strokeWidth={2} fill="none" clipPath={`url(#bnClip-${tone})`} />
     </Svg>
   );
 }
@@ -120,7 +138,7 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
       <View style={{ position: "absolute", height: 80, left: 0, top: 44, width: 440 }}>
         <View style={{ position: "absolute", top: "-45%", right: "-6.36%", bottom: "-25%", left: "-6.36%" }}>
           <Image source={v.bar} resizeMode="stretch" style={{ width: "100%", height: "100%" }} />
-          {variant === 'brand' && <BrandBar />}
+          {(variant === 'brand' || variant === 'agency') && <BrandBar tone={variant} />}
         </View>
       </View>
       {items.map((it) => (

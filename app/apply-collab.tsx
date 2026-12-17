@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import { agencyCampaignChat, blockAgencyContact } from '../services/roles';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -11,6 +13,9 @@ import { compact, pickBySeed } from '../Components/BrandPostCard';
 import { APPLY_COLLAB_SVGS } from '../Components/applyCollabSvgs';
 import { PAID_COLLAB_LOGO_SVGS, PAID_COLLAB_SVGS } from '../Components/paidCollabSvgs';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
+import { closesIn } from '../Components/campaign/deadline';
+import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { getBrandRequirementById, openConversationWith, sendCollaboration } from '../services/userService';
 import { fonts } from '../theme/colors';
 
@@ -75,6 +80,7 @@ export default function ApplyCollabScreen() {
     const { width: screenWidth } = useWindowDimensions();
     const { id } = useLocalSearchParams<{ id: string }>();
     const { token } = useAuth();
+    const { requireProfile } = useProfileGate();
 
     const [item, setItem] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -110,7 +116,7 @@ export default function ApplyCollabScreen() {
     const status: string | null = item?.myInterestStatus || null;
     const editable = !status || status === 'CANCELLED';
 
-    const brandName: string = item?.brandUser?.brandProfile?.name || 'Brand';
+    const brandName: string = item?.brandUser?.brandProfile?.name || (item?.brandUser?.role === 'AGENCY' ? 'Agency' : 'Brand');
     const brandAvatar = item?.brandUser?.brandProfile?.profilePicture;
     const subtitle = [item?.brandUser?.brandProfile?.industry || item?.category, item?.brandUser?.brandProfile?.city]
         .filter(Boolean).join(' · ');
@@ -147,16 +153,21 @@ export default function ApplyCollabScreen() {
     };
 
     const openChat = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
+        if (agencyCampaignChat(item?.brandUser)) return;
         if (!token || !item?.brandUser?.id) return;
         const res = await openConversationWith(token, item.brandUser.id);
         if (res.success && res.data?.id) router.push({ pathname: '/chat/[id]', params: { id: res.data.id } } as any);
     };
 
     const submit = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (status === 'ACCEPTED') { openChat(); return; }
         if (!editable || submitting || !token || !item) return;
+        // Brands / Agencies judge responses by the profile, so it has to be finished first.
+        if (!requireProfile('apply to this campaign')) return;
         if (!quoteNum) { Alert.alert('Add your quote', 'Enter how much you want to charge for this collab.'); return; }
-        if (pitch.trim().length < 10) { Alert.alert('Tell the brand why', 'Write a few lines on why you are a great fit.'); return; }
+        if (pitch.trim().length < 10) { Alert.alert('Tell them why', 'Write a few lines on why you are a great fit.'); return; }
         if (!agreed) { Alert.alert('Agree to the terms', 'Tick the box to confirm you will deliver as per the brief.'); return; }
         setSubmitting(true);
         const res = await sendCollaboration(token, {
@@ -248,10 +259,45 @@ export default function ApplyCollabScreen() {
                                     <View style={styles.nameRow}>
                                         <Text style={styles.brandName} numberOfLines={1}>{brandName}</Text>
                                         <SvgXml xml={PAID_COLLAB_SVGS.verified} width={14} height={14} />
+                                        {!!item?.removed && (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: 'rgba(255,90,95,0.12)' }}>
+                                    <Ionicons name="information-circle-outline" size={15} color="#FF8A8E" />
+                                    <Text style={{ color: '#FF8A8E', fontSize: 11.5, flex: 1, fontFamily: 'Poppins_400Regular' }}>
+                                        The brand removed this campaign. Your collab still continues, and the brief and images stay here until it&apos;s completed.
+                                    </Text>
+                                </View>
+                            )}
+                            {item?.brandUser?.role === 'AGENCY' && (
+                                            <View style={{ marginLeft: 6, paddingHorizontal: 6, height: 18, borderRadius: 9, justifyContent: 'center', backgroundColor: 'rgba(232,176,74,0.18)' }}>
+                                                <Text style={{ color: '#E8B04A', fontSize: 10, fontFamily: 'Poppins_600SemiBold' }}>AGENCY</Text>
+                                            </View>
+                                        )}
                                     </View>
-                                    {!!subtitle && <Text style={styles.heroSub} numberOfLines={1}>{subtitle}</Text>}
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                        {!!subtitle && <Text style={[styles.heroSub, { flexShrink: 1 }]} numberOfLines={1}>{subtitle}</Text>}
+                                        <RatingPill summary={item.brandRating} size={11} />
+                                    </View>
                                 </View>
                             </View>
+                            {item?.brandUser?.role === 'AGENCY' && (
+                                <Text style={{ color: '#E8B04A', fontSize: 11.5, marginTop: 8, fontFamily: 'Poppins_400Regular' }}>
+                                    Posted by an agency. If you&apos;re shortlisted, the TeamC team contacts you with next steps.
+                                </Text>
+                            )}
+                            {(!!item.invited || !!closesIn(item.applyBy)) && (
+                                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                                    {!!item.invited && (
+                                        <View style={[styles.budgetBadge, { backgroundColor: 'rgba(34,197,94,0.18)' }]}>
+                                            <Text style={styles.budgetBadgeText}>✉ {brandName} invited you</Text>
+                                        </View>
+                                    )}
+                                    {!!closesIn(item.applyBy) && (
+                                        <View style={[styles.budgetBadge, { backgroundColor: 'rgba(255,255,255,0.1)' }]}>
+                                            <Text style={[styles.budgetBadgeText, { color: closesIn(item.applyBy)!.urgent ? '#FF5A5F' : '#E2E6F5' }]}>{closesIn(item.applyBy)!.label}</Text>
+                                        </View>
+                                    )}
+                                </View>
+                            )}
                             <Text style={styles.heroTitle} numberOfLines={1}>{item.title || 'Brand collaboration'}</Text>
                             <Text style={styles.heroSub}>You earn</Text>
                             <View style={styles.earnRow}>
@@ -271,6 +317,15 @@ export default function ApplyCollabScreen() {
                                 <Text style={styles.escrowText}>Escrow protected</Text>
                             </View>
                         </LinearGradient>
+
+                        {/* Campaign images from the brand */}
+                        {Array.isArray(item.imageUrls) && item.imageUrls.length > 0 && (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingTop: 14 }}>
+                                {item.imageUrls.map((url: string) => (
+                                    <Image key={url} source={{ uri: url }} style={{ width: item.imageUrls.length === 1 ? 320 : 200, height: 200, borderRadius: 14, backgroundColor: '#141A33' }} resizeMode="cover" />
+                                ))}
+                            </ScrollView>
+                        )}
 
                         {/* What you'll create */}
                         {deliverables.length > 0 && (

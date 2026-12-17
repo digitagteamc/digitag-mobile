@@ -1,3 +1,4 @@
+import { blockAgencyContact, profileShareUrl } from '../services/roles';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -184,6 +185,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const openChat = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!requireProfile('message creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to message this creator.');
@@ -210,6 +212,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const submitCollab = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!token || !resolvedUserId || collabBusy || !collabNote.trim()) return;
         setCollabBusy(true);
         const res = await sendCollaboration(token, { receiverId: resolvedUserId, message: collabNote.trim() });
@@ -224,6 +227,7 @@ export default function BrandsCreatorScreen() {
     };
 
     const handleCall = async () => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!requireProfile('call creators')) return;
         if (!token || !resolvedUserId) {
             showAlert('Demo Profile', 'Connect or log in to call this creator.');
@@ -256,8 +260,7 @@ export default function BrandsCreatorScreen() {
     const handleShare = async () => {
         try {
             await Share.share({
-                message: `Check out ${p?.name || 'this Creator'} on DigiTag!`,
-                url: `https://digitag.app/creator/${resolvedUserId || ''}`,
+                message: `Check out ${p?.name || 'this Creator'} on DigiTag! ${profileShareUrl(profile?.role, p?.tagId)}`,
             });
         } catch {}
     };

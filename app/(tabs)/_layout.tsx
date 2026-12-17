@@ -1,4 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
+import { isCompanyRole } from '../../services/roles';
 import React, { useCallback } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +35,7 @@ export default function TabsLayout() {
     const { requireProfile } = useProfileGate();
     const insets = useSafeAreaInsets();
     const sceneBottomPad = NAV_BAR_HEIGHT + (insets.bottom > 0 ? insets.bottom : 0);
-    const isBrand = userRole === 'BRAND';
+    const isBrand = isCompanyRole(userRole); // Brand or Agency: + opens Create Campaign
     // Nav look follows the role tab picked on the welcome page (Freelancer / Brand / …), not the
     // account's own role, so switching tabs here never drops back to the Creator nav.
     const pickedTab = useActiveRoleTab();

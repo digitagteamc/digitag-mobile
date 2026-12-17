@@ -11,7 +11,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { MotionView } from './keyframes';
 import { PA } from './postsAssets';
 import { creatorRoute } from './liveData';
-import { Avatar, formatBudgetK, postRoute, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard } from './PostsSection';
+import { Avatar, formatBudgetK, postRoute, POSTS_THEMES, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
 const PINK = '#ed2a91';
@@ -156,7 +156,8 @@ const BUMP_W = 185;
 const bumpLeft = (i: number) => (i === 0 ? 15.5 : Math.min(440 - BUMP_W, TABS[i].left + TABS[i].width / 2 - BUMP_W / 2));
 const TAB_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
-function FreelancerTabs({ active, onSelect }: { active: number; onSelect: (i: number) => void }) {
+function FreelancerTabs({ active, onSelect, theme }: { active: number; onSelect: (i: number) => void; theme: PostsTheme }) {
+  const th = POSTS_THEMES[theme];
   const x = useSharedValue(bumpLeft(active));
   useEffect(() => {
     x.value = withTiming(bumpLeft(active), { duration: 350, easing: TAB_EASE });
@@ -165,7 +166,7 @@ function FreelancerTabs({ active, onSelect }: { active: number; onSelect: (i: nu
   const lineLeft = useAnimatedStyle(() => ({ width: x.value }));
   const bump = useAnimatedStyle(() => ({ left: x.value }));
   const lineRight = useAnimatedStyle(() => ({ left: x.value + BUMP_W, width: Math.max(0, 440 - x.value - BUMP_W) }));
-  const lineGrad = <LinearGradient colors={['#d83209', '#fa8c36']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />;
+  const lineGrad = <LinearGradient colors={th.line as any} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />;
   return (
     <View style={{ position: 'absolute', height: 46, left: 0, top: 0, width: 440 }}>
       {/* Ellipse 10119: glow behind the active tab, breathing 1 → 0.5 every 1.5s */}
@@ -178,7 +179,7 @@ function FreelancerTabs({ active, onSelect }: { active: number; onSelect: (i: nu
       <Animated.View style={[{ position: 'absolute', height: 44.99, top: 1, width: BUMP_W }, bump]}>
         <Image source={PA.tabBumpFill} resizeMode="stretch" style={FILL} />
         <View style={{ position: 'absolute', top: '-1.11%', right: 0, bottom: '-1.11%', left: 0 }}>
-          <Image source={PA.tabBump} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
+          <Image source={PA.tabBump} resizeMode="stretch" style={{ width: '100%', height: '100%', tintColor: th.tint }} />
         </View>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', height: 1, top: 45.43 }, lineRight]}>{lineGrad}</Animated.View>
@@ -196,7 +197,8 @@ function FreelancerTabs({ active, onSelect }: { active: number; onSelect: (i: nu
 
 // ── section ───────────────────────────────────────────────────────────────────
 
-export default function FreelancerPostsSection({ onAction, top = 0, ownerRole }: SectionProps & { top?: number; ownerRole?: string }) {
+export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, theme = 'freelancer' }: SectionProps & { top?: number; ownerRole?: string; theme?: PostsTheme }) {
+  const th = POSTS_THEMES[theme];
   const { posts, loading } = usePublicPosts(ownerRole);
   const [tab, setTab] = useState(0);
 
@@ -209,7 +211,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole }:
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 611 }}>
-      <FreelancerTabs active={tab} onSelect={setTab} />
+      <FreelancerTabs active={tab} onSelect={setTab} theme={theme} />
       <PostsCarousel
         key={TABS[tab].key}
         posts={shown}
@@ -221,14 +223,14 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole }:
         emptyTitle={TABS[tab].key === 'verified' ? 'No verified posts yet' : 'No posts yet'}
         renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} />}
       />
-      {/* Active Card Glow: pink conic gradient spinning once every 3s, masked to the card rim */}
+      {/* Active Card Glow: conic gradient in the tab's colour spinning once every 3s, masked to the card rim */}
       <MaskedView
         pointerEvents="none"
         style={{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
         maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
         </MotionView>
       </MaskedView>
       <MaskedView
@@ -238,14 +240,14 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole }:
         maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -145, top: -64.5, width: 600, height: 600 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
         </MotionView>
       </MaskedView>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
-      <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 30px rgba(252,131,79,0.4)' }}>
+      <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 30px ${th.shadow}` }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}
-        <MotionView id="13431:47626" pointerEvents="none" style={[FILL, { borderRadius: 29, boxShadow: '0px 10px 46px rgba(252,131,79,0.4)' }]} />
-        <LinearGradient colors={['rgb(255, 178, 124)', 'rgb(255, 138, 76)', 'rgb(242, 105, 48)']} locations={[0, 0.37, 0.74]} start={{ x: 0.35, y: 0 }} end={{ x: 0.65, y: 1 }} style={[FILL, { borderRadius: 29 }]} />
+        <MotionView id="13431:47626" pointerEvents="none" style={[FILL, { borderRadius: 29, boxShadow: `0px 10px 46px ${th.shadow}` }]} />
+        <LinearGradient colors={th.button as any} locations={th.buttonLocations as any} start={{ x: 0.35, y: 0 }} end={{ x: 0.65, y: 1 }} style={[FILL, { borderRadius: 29 }]} />
         <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 18, lineHeight: 23.4, color: '#ffffff' }}>Explore now</T>
         <MaskedView
           pointerEvents="none"

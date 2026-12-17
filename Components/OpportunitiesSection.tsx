@@ -1,3 +1,4 @@
+import { agencyCampaignChat, blockAgencyContact } from '../services/roles';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -21,6 +22,7 @@ export function useBrandPostActions(setItems: React.Dispatch<React.SetStateActio
     const [busyId, setBusyId] = useState<string | null>(null);
 
     const sendInterest = async (requirement: any) => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
         if (!token || busyId) return;
         setBusyId(requirement.id);
         const res = await sendCollaboration(token, {
@@ -36,6 +38,8 @@ export function useBrandPostActions(setItems: React.Dispatch<React.SetStateActio
     };
 
     const openChat = async (requirement: any) => {
+        if (blockAgencyContact()) return; // Agencies go through TeamC
+        if (agencyCampaignChat(requirement?.brandUser)) return;
         if (!token || !requirement.brandUser?.id) return;
         const res = await openConversationWith(token, requirement.brandUser.id);
         if (res.success && res.data?.id) router.push({ pathname: '/chat/[id]', params: { id: res.data.id } } as any);

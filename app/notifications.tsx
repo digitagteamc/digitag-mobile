@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+    Alert,
     ActivityIndicator,
     FlatList,
     RefreshControl,
@@ -15,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import IconButton from '../Components/ui/IconButton';
 import NotificationItem from '../Components/ui/NotificationItem';
 import { useAuth } from '../context/AuthContext';
+import { contactTeamC, isAgencyRole } from '../services/roles';
 import { useNotificationCount } from '../context/NotificationCountContext';
 import { fonts, palette, spacing } from '../theme/colors';
 import { useRoleTheme } from '../theme/useRoleTheme';
@@ -80,6 +82,11 @@ function iconForType(type: string): keyof typeof Ionicons.glyphMap {
         case 'COLLAB_COMPLETED': return 'checkmark-done-outline';
         case 'NEW_POST': return 'image-outline';
         case 'NEW_FOLLOWER': return 'person-add-outline';
+        case 'NEW_BRAND_POST': return 'megaphone-outline';
+        case 'CAMPAIGN_INVITE': return 'mail-open-outline';
+        case 'CAMPAIGN_CLOSED': return 'time-outline';
+        case 'CAMPAIGN_DIGEST': return 'mail-unread-outline';
+        case 'NEW_REVIEW': return 'star-outline';
         default: return 'notifications-outline';
     }
 }
@@ -206,9 +213,17 @@ export default function NotificationsScreen() {
             const updated = res.data;
             setRequests((prev) => prev.filter((r) => r.id !== id));
             if (action === 'ACCEPT' && updated) {
+                if (isAgencyRole(userRole)) {
+                    // Agencies shortlist instead of chatting: the TeamC team makes the intro.
+                    Alert.alert('Shortlisted', 'TeamC will contact them and set up the collab for you.', [
+                        { text: 'OK', style: 'cancel' },
+                        { text: 'Contact TeamC', onPress: () => contactTeamC('a shortlisted response') },
+                    ]);
+                } else {
                 const openRes = await openConversationWith(token, updated.senderId);
                 if (openRes.success && openRes.data?.id) {
                     router.push({ pathname: '/chat/[id]', params: { id: openRes.data.id } } as any);
+                }
                 }
             }
         } finally {
@@ -320,6 +335,7 @@ export default function NotificationsScreen() {
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
+                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
@@ -337,6 +353,7 @@ export default function NotificationsScreen() {
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
+                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
@@ -354,6 +371,7 @@ export default function NotificationsScreen() {
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
+                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
