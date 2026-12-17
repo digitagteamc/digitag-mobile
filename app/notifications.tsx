@@ -86,6 +86,7 @@ function iconForType(type: string): keyof typeof Ionicons.glyphMap {
         case 'CAMPAIGN_INVITE': return 'mail-open-outline';
         case 'CAMPAIGN_CLOSED': return 'time-outline';
         case 'CAMPAIGN_DIGEST': return 'mail-unread-outline';
+        case 'AD_REQUEST_UPDATE': return 'tv-outline';
         case 'NEW_REVIEW': return 'star-outline';
         default: return 'notifications-outline';
     }

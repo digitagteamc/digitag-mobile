@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
+import { contactTeamC } from '../services/roles';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { getChannelById } from '../services/userService';
 import { fonts } from '../theme/colors';
@@ -59,7 +60,7 @@ export default function YoutubeChannelDetailScreen() {
         joinedDate?: string;
     }>();
 
-    const { token } = useAuth();
+    const { token, userRole } = useAuth();
     const insets = useSafeAreaInsets();
     // Live channel (TV / YouTube / …) from GET /channels/:id. Null while
     // loading or for the demo placeholder, which keeps the mock content.
@@ -105,6 +106,8 @@ export default function YoutubeChannelDetailScreen() {
     }, []);
 
     const openQuote = (adTypeId?: string) => {
+        // Agencies book channel ads through TeamC, like all their outreach.
+        if (userRole === 'AGENCY') { contactTeamC(`advertising on ${channelName}`); return; }
         if (!requireProfile('request an ad')) return;
         if (!channel) {
             // Home falls back to built-in sample channels when the server has
@@ -121,6 +124,7 @@ export default function YoutubeChannelDetailScreen() {
     };
 
     const openAdTypes = (adType?: string) => {
+        if (userRole === 'AGENCY') { contactTeamC(`advertising on ${channelName}`); return; }
         if (!requireProfile('request an ad')) return;
         router.push({ pathname: '/select-ad-types', params: { channelId: channel?.id ?? '', channelName: channel?.name ?? '', adType: adType ?? '' } } as any);
     };

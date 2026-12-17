@@ -945,6 +945,20 @@ export const getAdRequestById = async (token: string, id: string) => {
     }
 };
 
+/** POST /ad-requests/:id/notes — brand replies to the channel (channel gets an email). */
+export const addAdRequestNote = async (token: string, id: string, note: string) => {
+    try {
+        const body = await request(`/ad-requests/${id}/notes`, {
+            method: 'POST',
+            headers: authHeaders(token),
+            body: JSON.stringify({ note }),
+        });
+        return { success: true, data: body?.data };
+    } catch (error: any) {
+        return { success: false, error: describeApiError(error) };
+    }
+};
+
 /** POST /ad-requests/:id/cancel */
 export const cancelAdRequest = async (token: string, id: string, note?: string) => {
     try {

@@ -81,6 +81,10 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             if (data.postId) router.push({ pathname: '/requirement-responses', params: { requirementId: data.postId } } as any);
             else router.push('/brands/campaign' as any);
             break;
+        case 'AD_REQUEST_UPDATE':
+            // A TV / YouTube channel moved or replied on my ad request — open that request.
+            router.push({ pathname: '/my-ad-requests', params: data.adRequestId ? { requestId: data.adRequestId } : {} } as any);
+            break;
         case 'CAMPAIGN_CLOSED':
             // My campaign hit its deadline or filled every slot.
             router.push('/brands/campaign' as any);
