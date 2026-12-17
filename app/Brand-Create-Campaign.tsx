@@ -31,7 +31,7 @@ const MAX_CAMPAIGN_IMAGES = 3;
 const BRAND_ACCENT = { accent: '#1A8CFF', cta: ['#1A8CFF', '#6633E5'] as const, chip: ['#8E44FF', '#CC1AE5'] as const, ctaText: '#FFFFFF', glow: 'rgba(26,140,255,0.4)' };
 const AGENCY_ACCENT = { accent: '#E8B04A', cta: ['#F2C46B', '#D9932A'] as const, chip: ['#F2C46B', '#C98A1E'] as const, ctaText: '#1A1206', glow: 'rgba(232,176,74,0.4)' };
 
-const OBJECTIVES = ['Awareness', 'Engagement', 'Conversions', 'App Installs'] as const;
+const OBJECTIVES = ['Awareness', 'Engagement', 'Conversions', 'App Installs', 'Product Launch', 'Sales', 'Website Traffic', 'Other'] as const;
 
 
 
@@ -94,6 +94,9 @@ export default function BrandCreateCampaign() {
     const [brief, setBrief] = useState('');
     const [targetNiche, setTargetNiche] = useState('');
     const [objective, setObjective] = useState<typeof OBJECTIVES[number]>('Awareness');
+    const [otherObjective, setOtherObjective] = useState('');
+    // Collapse whitespace; ':' / newlines would break the "Objective: X" line in the brief.
+    const objectiveText = objective === 'Other' ? otherObjective.replace(/[\n:]/g, ' ').replace(/\s+/g, ' ').trim() : objective;
     const [budget, setBudget] = useState('₹50,000 - ₹1,00,000');
     const [category, setCategory] = useState('');
     const [numCreators, setNumCreators] = useState('5 - 10 creators');
@@ -115,6 +118,7 @@ export default function BrandCreateCampaign() {
                 if (typeof d.brief === 'string') setBrief(d.brief);
                 if (typeof d.targetNiche === 'string') setTargetNiche(d.targetNiche);
                 if (OBJECTIVES.includes(d.objective)) setObjective(d.objective);
+                if (typeof d.otherObjective === 'string') setOtherObjective(d.otherObjective);
                 if (typeof d.budget === 'string') setBudget(d.budget);
                 if (typeof d.category === 'string') setCategory(d.category);
                 if (typeof d.numCreators === 'string') setNumCreators(d.numCreators);
@@ -139,6 +143,7 @@ export default function BrandCreateCampaign() {
             setBrief(parts.filter((x) => !x.startsWith('Target niche: ') && !x.startsWith('Objective: ')).join('\n\n'));
             if (niche) setTargetNiche(niche);
             if (obj && (OBJECTIVES as readonly string[]).includes(obj)) setObjective(obj as typeof OBJECTIVES[number]);
+            else if (obj) { setObjective('Other'); setOtherObjective(obj); }
             if (c.budget) setBudget(c.budget);
             if (c.category) setCategory(c.category);
             const count = CREATOR_COUNTS.find((l) => {
@@ -177,12 +182,16 @@ export default function BrandCreateCampaign() {
             Alert.alert('Category Required', 'Please select a category for your campaign.');
             return;
         }
+        if (objective === 'Other' && !objectiveText) {
+            Alert.alert('Objective Required', 'Tell creators what this campaign is for, or pick one of the objectives.');
+            return;
+        }
         if (!token || launching) return;
         const count = parseCreatorCount(numCreators);
         const details = [
             brief.trim(),
             targetNiche ? `Target niche: ${targetNiche}` : '',
-            `Objective: ${objective}`,
+            `Objective: ${objectiveText}`,
         ].filter(Boolean).join('\n\n');
         setLaunching(true);
         const imageUrls: string[] = [];
@@ -203,7 +212,7 @@ export default function BrandCreateCampaign() {
             freelancersCanSee,
             autoInvite,
             applyBy: deadlineDays ? new Date(Date.now() + deadlineDays * 86400000).toISOString() : null,
-            title: `${objective} campaign${targetNiche ? ` · ${targetNiche}` : ''}`,
+            title: `${objectiveText} campaign${targetNiche ? ` · ${targetNiche}` : ''}`,
             category,
             budget,
             creatorCountMin: count.min,
@@ -230,7 +239,7 @@ export default function BrandCreateCampaign() {
     const handleSaveDraft = async () => {
         try {
             await AsyncStorage.setItem(draftKey, JSON.stringify({
-                brief, targetNiche, objective, budget, category, numCreators, autoInvite, deliverables, freelancersCanSee, deadlineDays,
+                brief, targetNiche, objective, otherObjective, budget, category, numCreators, autoInvite, deliverables, freelancersCanSee, deadlineDays,
             }));
         } catch {
             Alert.alert('Could not save draft', 'Please try again.');
@@ -339,11 +348,7 @@ export default function BrandCreateCampaign() {
                 {/* 3. Campaign Objective */}
                 <View className="gap-2">
                     <Text className="text-white text-sm tracking-tight mb-1">Campaign Objective</Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerClassName="gap-2 py-1"
-                    >
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 }}>
                         {OBJECTIVES.map((item) => {
                             const isSelected = objective === item;
                             return (
@@ -370,7 +375,18 @@ export default function BrandCreateCampaign() {
                                 </TouchableOpacity>
                             );
                         })}
-                    </ScrollView>
+                    </View>
+                    {objective === 'Other' && (
+                        <TextInput
+                            value={otherObjective}
+                            onChangeText={setOtherObjective}
+                            placeholder="e.g. Store footfall, Event sign-ups"
+                            placeholderTextColor="#6E7180"
+                            maxLength={40}
+                            autoFocus
+                            className="bg-white/10 border border-neutral-700/50 rounded-xl h-12 px-4 text-white text-sm mt-1"
+                        />
+                    )}
                 </View>
 
                 {/* 4. Budget * */}
