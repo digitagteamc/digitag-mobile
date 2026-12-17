@@ -14,6 +14,7 @@ import { Circle, Defs, RadialGradient, Stop, Svg } from 'react-native-svg';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getYoutubeChannels } from '../services/userService';
+import { openChannelSignup } from '../services/channelSignup';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
 
@@ -125,6 +126,25 @@ export default function YoutubeChannelsScreen() {
                 showsVerticalScrollIndicator={false}
                 ListHeaderComponent={
                     <View style={{ marginBottom: 16 }}>
+                        {/* Channel owners: list yourself (website form, TeamC approves) */}
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={openChannelSignup}
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 14, borderRadius: 18, backgroundColor: 'rgba(255,61,61,0.1)', borderWidth: 1, borderColor: 'rgba(255,92,92,0.35)' }}
+                        >
+                            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#FF3D3D', alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name="logo-youtube" size={22} color="#fff" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ color: '#fff', fontSize: 14, fontFamily: fonts.semibold }}>Own a YouTube or TV channel?</Text>
+                                <Text style={{ color: '#C9D0E0', fontSize: 12, fontFamily: fonts.regular, marginTop: 1 }}>List it on DigiTag and get paid brand ads.</Text>
+                            </View>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: '#fff' }}>
+                                <Text style={{ color: '#1a1046', fontSize: 12, fontFamily: fonts.semibold }}>List it</Text>
+                                <Ionicons name="chevron-forward" size={13} color="#1a1046" />
+                            </View>
+                        </TouchableOpacity>
+
                         {/* Search bar */}
                         <GlassSearchBar
                             value={query}

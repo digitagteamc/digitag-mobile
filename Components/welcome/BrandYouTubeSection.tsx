@@ -10,6 +10,7 @@ import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
+import { openChannelSignup } from '../../services/channelSignup';
 import { MotionView } from './keyframes';
 import { channelRoute, compact, useYoutubeChannels, type YoutubeChannel } from './liveData';
 import { PA } from './postsAssets';
@@ -31,6 +32,28 @@ const STYLES = [
 
 const CARD_W = 150;
 const CARD_STEP = 162;
+
+/** Last card in the carousel: channel owners list themselves (website form, TeamC approves). */
+function ListYourChannelCard() {
+  return (
+    <Pressable onPress={openChannelSignup} style={{ width: CARD_W, height: 180, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,92,92,0.45)' }}>
+      <LinearGradient colors={['#3a0f1d', '#1a1046', '#0d1433']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={FILL} />
+      <View style={{ position: 'absolute', left: 14, top: 16, width: 38, height: 38, borderRadius: 12, backgroundColor: '#ff3d3d', alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={18} height={18} viewBox="0 0 24 24">
+          <Path d="M8 5.5v13l10.5-6.5z" fill="#ffffff" />
+        </Svg>
+      </View>
+      <T style={{ position: 'absolute', left: 14, top: 64, width: CARD_W - 24, fontFamily: 'Poppins_600SemiBold', fontSize: 15, lineHeight: 19, color: '#ffffff' }}>Own a channel?</T>
+      <T style={{ position: 'absolute', left: 14, top: 86, width: CARD_W - 24, fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 15, color: '#c9d6f2' }}>List it on DigiTag and get paid brand ads.</T>
+      <View style={{ position: 'absolute', left: 14, bottom: 14, height: 28, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#ffffff' }}>
+        <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 11.5, lineHeight: 16, color: '#1a1046' }}>List your channel</T>
+        <Svg width={10} height={10} viewBox="0 0 12 12">
+          <Path d="M 4 2.5 L 7.5 6 L 4 9.5" stroke="#1a1046" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </View>
+    </Pressable>
+  );
+}
 
 function ChannelCard({ c, rank, onAction }: { c: YoutubeChannel; rank: number; onAction: SectionProps['onAction'] }) {
   const look = STYLES[(rank - 1) % STYLES.length];
@@ -136,7 +159,7 @@ export default function BrandYouTubeSection({ onAction, top }: SectionProps & { 
           contentContainerStyle={{ gap: CARD_STEP - CARD_W, paddingRight: 16 }}
         >
           {shown.length
-            ? shown.map(({ c, rank }) => <ChannelCard key={c.id} c={c} rank={rank} onAction={onAction} />)
+            ? [...shown.map(({ c, rank }) => <ChannelCard key={c.id} c={c} rank={rank} onAction={onAction} />), <ListYourChannelCard key="list-your-channel" />]
             : (
               <View style={{ width: 392, height: 180, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', backgroundColor: 'rgba(19,30,72,0.5)', alignItems: 'center', justifyContent: 'center' }}>
                 <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 12, lineHeight: 18, color: '#a9b8da' }}>{empty}</T>
