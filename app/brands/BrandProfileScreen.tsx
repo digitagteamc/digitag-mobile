@@ -1,13 +1,12 @@
 /**
- * BrandProfileScreen — implements the "Brand-profile-view" design from Figma
- * node 9538-18223. Displays brand header card, real stats (GET /brands/analytics),
- * social links, brand tools and the brand's own campaigns (GET /brand-requirements/mine).
+ * BrandProfileScreen — the Brand / Agency "Profile" tab.
  *
- * Preserves existing navigation / auth functionality — no tab or routing
- * changes are made here.
+ * Cover banner + overlapping logo, identity line, quick actions, a profile-strength
+ * nudge, one stats strip, About, social links, live campaigns (with new / hired
+ * counts) and brand tools. Agencies get the gold accent, brands the blue one.
+ * Data: GET /brands/profile, /brands/analytics, /brand-requirements/mine, reviews.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -27,45 +26,62 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { closesIn } from '../../Components/campaign/deadline';
+import ProfileReviews from '../../Components/reviews/ProfileReviews';
+import { compact } from '../../Components/welcome/liveData';
 import { useAuth } from '../../context/AuthContext';
 import { companyLabel } from '../../services/roles';
-import { BrandAnalytics, getBrandAnalytics, getMyBrandProfile, getMyBrandRequirements } from '../../services/userService';
-import { compact } from '../../Components/welcome/liveData';
+import {
+  BrandAnalytics,
+  getBrandAnalytics,
+  getMyBrandProfile,
+  getMyBrandRequirements,
+  getUserReviews,
+} from '../../services/userService';
 
-/* ─── colour tokens ────────────────────────────────────────────── */
-const PURPLE = '#6C47FF';
-const PURPLE_LIGHT = 'rgba(108,71,255,0.12)';
-const MINT = '#BFF7E5';
-const MINT_LIGHT = 'rgba(191,247,229,0.12)';
-const CARD_BG = '#0F0F18';
-const SURFACE = '#141423';
-const BORDER = 'rgba(255,255,255,0.09)';
-const TEXT_PRIMARY = '#FFFFFF';
-const TEXT_SECONDARY = '#9D9DB5';
-const TEXT_MUTED = '#55556A';
+const BG = '#07070D';
+const CARD = 'rgba(255,255,255,0.045)';
+const BORDER = 'rgba(255,255,255,0.08)';
+const TEXT = '#FFFFFF';
+const SUB = '#A3A8C3';
+const MUTED = '#6B7090';
 
-interface SocialCard {
-  platform: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconColor: string;
-  followers?: string;
-  handle?: string;
-  url?: string;
-}
+const F = {
+  regular: 'Poppins_400Regular',
+  medium: 'Poppins_500Medium',
+  semibold: 'Poppins_600SemiBold',
+  bold: 'Poppins_700Bold',
+};
 
-interface CampaignItem {
-  id: string;
-  title: string;
-  dates: string;
-  responses: number;
-  status: 'Active' | 'Completed' | 'Closed';
-}
+type Theme = {
+  accent: string;
+  accentSoft: string;
+  cta: readonly [string, string];
+  ctaText: string;
+  cover: readonly [string, string, string];
+};
+
+const BRAND_THEME: Theme = {
+  accent: '#4C8DFF',
+  accentSoft: 'rgba(76,141,255,0.14)',
+  cta: ['#1A8CFF', '#6C47FF'],
+  ctaText: '#FFFFFF',
+  cover: ['#1A3FA8', '#4B2BC9', '#12103A'],
+};
+const AGENCY_THEME: Theme = {
+  accent: '#E8B04A',
+  accentSoft: 'rgba(232,176,74,0.14)',
+  cta: ['#F2C46B', '#D9932A'],
+  ctaText: '#1A1206',
+  cover: ['#8A5A12', '#5A3A0C', '#1A1206'],
+};
 
 interface BrandProfile {
   id?: string;
   name?: string;
   businessName?: string;
   category?: string;
+  industry?: string;
   location?: string;
   website?: string;
   bio?: string;
@@ -76,52 +92,78 @@ interface BrandProfile {
   youtubeHandle?: string;
   youtubeFollowers?: number;
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
-  twitterHandle?: string;
-  email?: string;
 }
 
-function statusColor(status: CampaignItem['status']) {
-  switch (status) {
-    case 'Active': return { bg: 'rgba(16,185,129,0.14)', text: '#10B981', border: 'rgba(16,185,129,0.3)' };
-    case 'Completed': return { bg: 'rgba(120,120,160,0.14)', text: '#9D9DB5', border: 'rgba(120,120,160,0.3)' };
-    case 'Closed': return { bg: 'rgba(255,90,90,0.12)', text: '#FF7A7A', border: 'rgba(255,90,90,0.3)' };
-  }
+interface CampaignItem {
+  id: string;
+  title: string;
+  posted: string;
+  responses: number;
+  newCount: number;
+  hired: number;
+  spots: number | null;
+  applyBy: string | null;
+  image: string | null;
+  status: 'Active' | 'Completed' | 'Closed';
 }
+
+interface SocialLink {
+  key: string;
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  colors: readonly [string, string];
+  url: string;
+}
+
+const STATUS_STYLE: Record<CampaignItem['status'], { bg: string; fg: string }> = {
+  Active: { bg: 'rgba(34,197,94,0.14)', fg: '#22C55E' },
+  Completed: { bg: 'rgba(163,168,195,0.14)', fg: SUB },
+  Closed: { bg: 'rgba(255,107,112,0.12)', fg: '#FF7A7F' },
+};
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function BrandProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { token, logout, userRole } = useAuth();
-  const kind = companyLabel(userRole); // 'Brand' or 'Agency'
+  const { token, logout, userRole, userId } = useAuth();
+  const kind = companyLabel(userRole); // 'Brand' | 'Agency'
+  const T = userRole === 'AGENCY' ? AGENCY_THEME : BRAND_THEME;
 
-  const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null);
+  const [profile, setProfile] = useState<BrandProfile | null>(null);
   const [analytics, setAnalytics] = useState<BrandAnalytics | null>(null);
   const [campaigns, setCampaigns] = useState<CampaignItem[]>([]);
+  const [rating, setRating] = useState<{ average: number; count: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeCampaignTab, setActiveCampaignTab] = useState<'Active' | 'Past'>('Active');
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [tab, setTab] = useState<'Active' | 'Past'>('Active');
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  /* ── fetch ── */
-  const fetchBrand = useCallback(async () => {
+  const fetchAll = useCallback(async () => {
     if (!token) { setLoading(false); return; }
     try {
-      const [res, statsRes, campRes] = await Promise.all([
+      const [res, statsRes, campRes, revRes] = await Promise.all([
         getMyBrandProfile(token),
         getBrandAnalytics(token),
         getMyBrandRequirements(token),
+        userId ? getUserReviews(token, userId) : Promise.resolve(null),
       ]);
-      if (res.success && res.data) {
-        setBrandProfile(res.data);
-      }
+      if (res.success && res.data) setProfile(res.data);
       if (statsRes.success && statsRes.data) setAnalytics(statsRes.data);
+      if (revRes && revRes.success && revRes.summary?.count && revRes.summary.average != null) {
+        setRating({ average: revRes.summary.average, count: revRes.summary.count });
+      }
       if (campRes.success && Array.isArray(campRes.data)) {
-        setCampaigns(campRes.data.map((r: any) => ({
+        setCampaigns(campRes.data.map((r: any): CampaignItem => ({
           id: r.id,
           title: r.title || 'Untitled campaign',
-          dates: `Posted ${new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+          posted: new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
           responses: r.pitchCount ?? 0,
+          newCount: r.newCount ?? 0,
+          hired: r.hiredCount ?? r.filledCount ?? 0,
+          spots: typeof r.creatorCountMax === 'number' ? r.creatorCountMax : null,
+          applyBy: r.applyBy ?? null,
+          image: Array.isArray(r.imageUrls) && r.imageUrls.length ? r.imageUrls[0] : null,
           status: r.status === 'ACTIVE' ? 'Active' : r.status === 'COMPLETED' ? 'Completed' : 'Closed',
         })));
       }
@@ -130,83 +172,88 @@ export default function BrandProfileScreen() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, userId]);
 
-  useEffect(() => { fetchBrand(); }, [fetchBrand]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await fetchBrand();
+    await fetchAll();
     setRefreshing(false);
-  }, [fetchBrand]);
+  }, [fetchAll]);
 
-  /* ── derived values ── */
-  const displayName = brandProfile?.businessName || brandProfile?.name || `Your ${kind}`;
-  const initials = displayName.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
-  const industry = brandProfile?.category || '';
-  const location = brandProfile?.location || '';
-  const website = brandProfile?.website || '';
-  const bio = brandProfile?.bio || 'Add a short bio so creators know what your brand is about.';
-  const partnerSince = brandProfile?.partnerSince
-    ? `Joined ${new Date(brandProfile.partnerSince).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`
+  /* ── derived ── */
+  const name = profile?.businessName || profile?.name || `Your ${kind}`;
+  const initials = name.split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  const industry = profile?.industry || profile?.category || '';
+  const location = profile?.location || '';
+  const website = profile?.website || '';
+  const bio = profile?.bio?.trim() || '';
+  const joined = profile?.partnerSince
+    ? new Date(profile.partnerSince).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
     : '';
-  const approval = brandProfile?.approvalStatus;
+  const approval = profile?.approvalStatus;
+  const editProfile = () => router.push('/Brands-completeprofile' as any);
 
-  const stats = [
-    { value: analytics ? compact(analytics.campaigns.total) : '–', label: 'Campaigns Run' },
-    { value: analytics ? compact(analytics.creatorsPartnered) : '–', label: 'Creators Partnered' },
-    { value: analytics ? compact(analytics.responses.total) : '–', label: 'Responses' },
-    { value: analytics ? compact(analytics.followers.total) : '–', label: 'Followers' },
-  ];
-
-  const tools: { label: string; icon: keyof typeof Ionicons.glyphMap; route: string }[] = [
-    { label: 'My Campaigns', icon: 'megaphone-outline', route: '/brands/campaign' },
-    { label: 'Analytics', icon: 'stats-chart-outline', route: '/analytics-brand' },
-    { label: 'Ad Requests', icon: 'tv-outline', route: '/my-ad-requests' },
-    { label: 'Celebrities', icon: 'star-outline', route: '/celebrities' },
-  ];
-
-  /* ── social cards derived from profile ── */
-  const socialCards: SocialCard[] = [];
-  if (brandProfile?.instagramHandle) {
-    socialCards.push({
-      platform: 'Instagram',
-      icon: 'logo-instagram',
-      iconColor: '#E1306C',
-      followers: brandProfile.instagramFollowers ? compact(brandProfile.instagramFollowers) : undefined,
-      handle: brandProfile.instagramHandle,
-      url: `https://instagram.com/${brandProfile.instagramHandle}`,
+  const socials: SocialLink[] = [];
+  if (profile?.instagramHandle) {
+    socials.push({
+      key: 'ig', label: 'Instagram', icon: 'logo-instagram', colors: ['#F58529', '#DD2A7B'],
+      value: profile.instagramFollowers ? `${compact(profile.instagramFollowers)} followers` : `@${profile.instagramHandle}`,
+      url: `https://instagram.com/${profile.instagramHandle}`,
     });
   }
-  if (brandProfile?.youtubeHandle) {
-    socialCards.push({
-      platform: 'YouTube',
-      icon: 'logo-youtube',
-      iconColor: '#FF0000',
-      followers: brandProfile.youtubeFollowers ? compact(brandProfile.youtubeFollowers) : undefined,
-      handle: brandProfile.youtubeHandle,
-      url: `https://youtube.com/@${brandProfile.youtubeHandle}`,
+  if (profile?.youtubeHandle) {
+    socials.push({
+      key: 'yt', label: 'YouTube', icon: 'logo-youtube', colors: ['#FF4E45', '#C4302B'],
+      value: profile.youtubeFollowers ? `${compact(profile.youtubeFollowers)} subscribers` : `@${profile.youtubeHandle}`,
+      url: `https://youtube.com/@${profile.youtubeHandle}`,
     });
   }
   if (website) {
-    socialCards.push({
-      platform: 'Website',
-      icon: 'globe-outline',
-      iconColor: PURPLE,
-      handle: website.replace(/^https?:\/\//, ''),
+    socials.push({
+      key: 'web', label: 'Website', icon: 'globe-outline', colors: T.cta,
+      value: website.replace(/^https?:\/\//, '').replace(/\/$/, ''),
       url: website.startsWith('http') ? website : `https://${website}`,
     });
   }
 
-  const filteredCampaigns = campaigns.filter(c =>
-    activeCampaignTab === 'Active' ? c.status === 'Active' : c.status !== 'Active'
-  );
+  // Profile strength — what creators look at before applying.
+  const checks = [
+    { done: !!profile?.profilePicture, label: 'logo' },
+    { done: !!bio, label: 'bio' },
+    { done: !!industry, label: 'industry' },
+    { done: !!location, label: 'city' },
+    { done: socials.length > 0, label: 'a social link' },
+  ];
+  const strength = Math.round((checks.filter((c) => c.done).length / checks.length) * 100);
+  const missing = checks.filter((c) => !c.done).map((c) => c.label);
 
-  /* ── loading state ── */
+  const stats = [
+    { icon: 'megaphone-outline' as const, value: analytics ? compact(analytics.campaigns.total) : '–', label: 'Campaigns' },
+    { icon: 'people-outline' as const, value: analytics ? compact(analytics.creatorsPartnered) : '–', label: 'Partnered' },
+    { icon: 'chatbubbles-outline' as const, value: analytics ? compact(analytics.responses.total) : '–', label: 'Responses' },
+    { icon: 'heart-outline' as const, value: analytics ? compact(analytics.followers.total) : '–', label: 'Followers' },
+  ];
+
+  const tools: { label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; tint: string; route: string }[] = [
+    { label: 'My Campaigns', hint: 'Manage & review', icon: 'megaphone', tint: '#4C8DFF', route: '/brands/campaign' },
+    { label: 'Analytics', hint: 'Reach & responses', icon: 'stats-chart', tint: '#22C55E', route: '/analytics-brand' },
+    { label: 'Ad Requests', hint: 'YouTube ad slots', icon: 'tv', tint: '#FF5A6E', route: '/my-ad-requests' },
+    { label: 'Celebrities', hint: 'Book star talent', icon: 'star', tint: '#FFB800', route: '/celebrities' },
+  ];
+
+  const liveCount = campaigns.filter((c) => c.status === 'Active').length;
+  const shown = campaigns.filter((c) => (tab === 'Active' ? c.status === 'Active' : c.status !== 'Active')).slice(0, 4);
+
+  const share = async () => {
+    try { await Share.share({ message: `Check out ${name} on DigiTag!`, title: name }); } catch {}
+  };
+
   if (loading) {
     return (
-      <View style={[styles.loadingCenter, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={PURPLE} />
+      <View style={[styles.center, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color={T.accent} />
       </View>
     );
   }
@@ -221,929 +268,474 @@ export default function BrandProfileScreen() {
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 140 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PURPLE} />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={T.accent} />}
       >
-        {/* Top purple glow fading seamlessly into screen background */}
-        <View style={styles.topGlow} pointerEvents="none">
-          <LinearGradient
-            colors={[
-              'rgba(108, 71, 255, 0.40)',
-              'rgba(81, 41, 255, 0.22)',
-              'rgba(15, 15, 28, 0.08)',
-              '#08080F',
-            ]}
-            locations={[0, 0.35, 0.75, 1.0]}
-            start={{ x: 0.1, y: 0 }}
-            end={{ x: 0.4, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
+        {/* ── COVER ── */}
+        <View style={[styles.cover, { height: topPad + 150 }]}>
+          <LinearGradient colors={T.cover} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={[styles.ring, { width: 260, height: 260, right: -70, top: -60 }]} />
+          <View style={[styles.ring, { width: 170, height: 170, right: -20, top: 10 }]} />
+          <Text style={styles.coverMark} numberOfLines={1}>{kind.toUpperCase()}</Text>
+          <LinearGradient colors={['transparent', BG]} style={styles.coverFade} />
+
+          <View style={[styles.nav, { top: topPad + 6 }]}>
+            <TouchableOpacity onPress={() => router.back()} style={styles.navBtn} hitSlop={8}>
+              <Ionicons name="chevron-back" size={20} color={TEXT} />
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity onPress={share} style={styles.navBtn} hitSlop={8}>
+                <Ionicons name="share-outline" size={19} color={TEXT} />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setMenuOpen((v) => !v)} style={styles.navBtn} hitSlop={8}>
+                <Ionicons name="ellipsis-horizontal" size={20} color={TEXT} />
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
 
-        {/* ── TOP NAV BAR ── */}
-        <View style={[styles.topNav, { paddingTop: topPad + 8 }]}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={styles.iconBtn}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="chevron-back" size={20} color={TEXT_PRIMARY} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setShowDropdown(v => !v)}
-            style={styles.iconBtn}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="ellipsis-vertical" size={20} color={TEXT_PRIMARY} />
-          </TouchableOpacity>
-        </View>
-
-        {/* ── DROPDOWN MENU ── */}
-        {showDropdown && (
-          <View style={[styles.dropdown, { top: topPad + 60 }]}>
+        {menuOpen && (
+          <View style={[styles.menu, { top: topPad + 58 }]}>
+            {[
+              { icon: 'create-outline' as const, label: `Edit ${kind} Profile`, onPress: editProfile },
+              { icon: 'swap-horizontal-outline' as const, label: 'Switch / Add Profile', onPress: () => router.push('/switch-role' as any) },
+              { icon: 'settings-outline' as const, label: 'Settings', onPress: () => router.push('/settings' as any) },
+            ].map((m) => (
+              <TouchableOpacity key={m.label} style={styles.menuItem} activeOpacity={0.7} onPress={() => { setMenuOpen(false); m.onPress(); }}>
+                <Ionicons name={m.icon} size={18} color={TEXT} />
+                <Text style={styles.menuText}>{m.label}</Text>
+              </TouchableOpacity>
+            ))}
             <TouchableOpacity
-              style={styles.dropdownItem}
+              style={[styles.menuItem, { borderBottomWidth: 0 }]}
               activeOpacity={0.7}
               onPress={() => {
-                setShowDropdown(false);
-                router.push('/Brands-completeprofile' as any);
-              }}
-            >
-              <Ionicons name="create-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
-              <Text style={styles.dropdownText}>Edit {kind} Profile</Text>
-            </TouchableOpacity>
-            <View style={styles.dropdownDivider} />
-            <TouchableOpacity
-              style={styles.dropdownItem}
-              activeOpacity={0.7}
-              onPress={() => {
-                setShowDropdown(false);
-                router.push('/switch-role' as any);
-              }}
-            >
-              <Ionicons name="swap-horizontal-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
-              <Text style={styles.dropdownText}>Switch / Add Profile</Text>
-            </TouchableOpacity>
-            <View style={styles.dropdownDivider} />
-            <TouchableOpacity
-              style={styles.dropdownItem}
-              activeOpacity={0.7}
-              onPress={async () => {
-                setShowDropdown(false);
-                try {
-                  await Share.share({ message: `Check out ${displayName} on DigiTag!`, title: displayName });
-                } catch {}
-              }}
-            >
-              <Ionicons name="share-social-outline" size={18} color={TEXT_PRIMARY} style={{ marginRight: 10 }} />
-              <Text style={styles.dropdownText}>Share Profile</Text>
-            </TouchableOpacity>
-            <View style={styles.dropdownDivider} />
-            <TouchableOpacity
-              style={styles.dropdownItem}
-              activeOpacity={0.7}
-              onPress={() => {
-                setShowDropdown(false);
+                setMenuOpen(false);
                 Alert.alert('Logout', 'Are you sure you want to logout?', [
                   { text: 'Cancel', style: 'cancel' },
                   { text: 'Logout', style: 'destructive', onPress: () => { logout(); router.replace('/role-selection'); } },
                 ]);
               }}
             >
-              <Ionicons name="log-out-outline" size={18} color="#FF3B3B" style={{ marginRight: 10 }} />
-              <Text style={[styles.dropdownText, { color: '#FF3B3B' }]}>Logout</Text>
+              <Ionicons name="log-out-outline" size={18} color="#FF5A5F" />
+              <Text style={[styles.menuText, { color: '#FF5A5F' }]}>Logout</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* ── HEADER CARD ── */}
-        <View style={styles.headerCard}>
-          <BlurView intensity={35} tint="dark" style={StyleSheet.absoluteFill} />
-
-          {/* Logo + Name & Industry */}
-          <View style={styles.headerTopRow}>
-            {/* Avatar & Verified Badge */}
-            <View style={styles.avatarContainer}>
-              <View style={styles.brandLogoWrap}>
-                {brandProfile?.profilePicture ? (
-                  <Image
-                    source={{ uri: brandProfile.profilePicture }}
-                    style={styles.brandLogoImage}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <LinearGradient
-                    colors={['#2A7BFF', '#6C47FF']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.brandLogoFallback}
-                  >
-                    <Text style={styles.brandLogoInitials}>{initials}</Text>
-                  </LinearGradient>
-                )}
-              </View>
-              {/* Verified Check Badge — approved brands only */}
-              {approval === 'APPROVED' ? (
-                <View style={styles.verifiedBadge}>
-                  <Ionicons name="checkmark-circle" size={18} color="#2A7BFF" />
-                </View>
-              ) : null}
+        {/* ── IDENTITY ── */}
+        <View style={styles.identity}>
+          <View style={styles.logoRow}>
+            <View style={[styles.logoRing, { borderColor: BG }]}>
+              {profile?.profilePicture ? (
+                <Image source={{ uri: profile.profilePicture }} style={styles.logo} />
+              ) : (
+                <LinearGradient colors={T.cta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.logo, styles.logoFallback]}>
+                  <Text style={[styles.logoInitials, { color: T.ctaText }]}>{initials}</Text>
+                </LinearGradient>
+              )}
             </View>
-
-            {/* Name & Industry Tag */}
-            <View style={{ flex: 1, marginLeft: 16 }}>
-              <Text style={styles.brandName} numberOfLines={1}>{displayName}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {industry ? (
-                  <View style={styles.industryTag}>
-                    <Text style={styles.industryTagText}>{industry}</Text>
-                  </View>
-                ) : null}
-                {approval && approval !== 'APPROVED' ? (
-                  <View style={[styles.industryTag, { backgroundColor: approval === 'REJECTED' ? 'rgba(255,90,90,0.14)' : 'rgba(245,195,68,0.14)' }]}>
-                    <Text style={[styles.industryTagText, { color: approval === 'REJECTED' ? '#FF7A7A' : '#F5C344' }]}>
-                      {approval === 'REJECTED' ? 'Not approved' : 'Pending approval'}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          </View>
-
-          {/* Meta Information Rows */}
-          <View style={styles.metaContainer}>
-            <View style={styles.metaRow}>
-              {location ? (
-                <View style={styles.metaItem}>
-                  <Ionicons name="location-outline" size={16} color={TEXT_SECONDARY} />
-                  <Text style={styles.metaText}>{location}</Text>
-                </View>
-              ) : null}
-              {partnerSince ? (
-                <View style={styles.metaItem}>
-                  <Ionicons name="calendar-outline" size={16} color={TEXT_SECONDARY} />
-                  <Text style={styles.metaText}>{partnerSince}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            {website ? (
-              <TouchableOpacity
-                style={styles.websiteRow}
-                activeOpacity={0.7}
-                onPress={() => Linking.openURL(website.startsWith('http') ? website : `https://${website}`).catch(() => {})}
-              >
-                <Ionicons name="link-outline" size={16} color="#9B82FF" />
-                <Text style={styles.websiteText} numberOfLines={1}>
-                  {website.replace(/^https?:\/\//, '')}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-
-          {/* About Section */}
-          <View style={styles.aboutSection}>
-            <Text style={styles.sectionLabel}>About</Text>
-            <Text style={styles.aboutText}>{bio}</Text>
-          </View>
-
-          {/* Action Buttons */}
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => router.push('/Brand-Create-Campaign' as any)}
-              style={styles.actionBtnFillWrap}
-            >
-              <LinearGradient
-                colors={['#2A7BFF', '#6C47FF']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.actionBtnFillGradient}
-              >
-                <Text style={styles.actionBtnFillText}>Create Campaign</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.actionBtnOutline}
-              activeOpacity={0.8}
-              onPress={() => router.push('/Brands-completeprofile' as any)}
-            >
-              <Text style={styles.actionBtnOutlineText}>Edit Profile</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* ── BRAND STATS & SOCIAL LINKS WRAPPER WITH RIGHT SIDE GRADIENT ── */}
-        <View style={styles.statsAndSocialWrapper}>
-          {/* Right side cyan/mint background gradient scoped ONLY to Stats & Social links */}
-          <View style={styles.rightSideGradient} pointerEvents="none">
-            {/* Horizontal cyan glow layer */}
-            <LinearGradient
-              colors={[
-                'rgba(0, 229, 195, 0.22)',
-                'rgba(0, 229, 195, 0.12)',
-                'rgba(0, 229, 195, 0.04)',
-                'transparent',
-              ]}
-              locations={[0, 0.35, 0.7, 1.0]}
-              start={{ x: 1, y: 0.5 }}
-              end={{ x: 0, y: 0.5 }}
-              style={StyleSheet.absoluteFill}
-            />
-            {/* Vertical top & bottom mask layer merging seamlessly with #08080F */}
-            <LinearGradient
-              colors={[
-                '#08080F',
-                'transparent',
-                'transparent',
-                '#08080F',
-              ]}
-              locations={[0, 0.18, 0.82, 1.0]}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
-
-          {/* ── BRAND STATS ── */}
-          <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>{kind} Stats</Text>
-            <View style={styles.statsGrid}>
-              {stats.map((stat, i) => (
-                <View key={i} style={styles.statCard}>
-                  <Text style={styles.statValue}>{stat.value}</Text>
-                  <Text style={styles.statLabel}>{stat.label}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* ── SOCIAL LINKS ── */}
-          <View style={styles.sectionContainer}>
-            <Text style={styles.sectionTitle}>Social links</Text>
-            {socialCards.length === 0 ? (
-              <TouchableOpacity activeOpacity={0.8} onPress={() => router.push('/Brands-completeprofile' as any)}>
-                <Text style={styles.emptyText}>No social links yet — add Instagram, YouTube or your website.</Text>
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.socialRow}>
-                {socialCards.map((card) => (
-                  <TouchableOpacity
-                    key={card.platform}
-                    style={styles.socialCard}
-                    activeOpacity={0.8}
-                    onPress={() => card.url && Linking.openURL(card.url).catch(() => {})}
-                  >
-                    <View style={[styles.socialIconBox, { backgroundColor: card.iconColor }]}>
-                      <Ionicons name={card.icon} size={18} color="#FFFFFF" />
-                    </View>
-                    <Text style={styles.socialValue} numberOfLines={1}>
-                      {card.followers ?? card.handle}
-                    </Text>
-                    <Text style={styles.socialSubLabel}>{card.followers ? 'Followers' : card.platform === 'Website' ? 'Visit site' : card.platform}</Text>
-                  </TouchableOpacity>
-                ))}
+            {rating && (
+              <View style={styles.ratingChip}>
+                <Ionicons name="star" size={13} color="#FFB800" />
+                <Text style={styles.ratingValue}>{rating.average.toFixed(1)}</Text>
+                <Text style={styles.ratingCount}>({rating.count})</Text>
               </View>
             )}
           </View>
-        </View>
 
-        {/* ── BRAND TOOLS ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>{kind} tools</Text>
-          <View style={styles.statsGrid}>
-            {tools.map((t) => (
-              <TouchableOpacity key={t.label} style={[styles.statCard, styles.toolCard]} activeOpacity={0.8} onPress={() => router.push(t.route as any)}>
-                <Ionicons name={t.icon} size={20} color="#9B82FF" />
-                <Text style={styles.toolLabel}>{t.label}</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.nameRow}>
+            <Text style={styles.name} numberOfLines={2}>{name}</Text>
+            {approval === 'APPROVED' && <Ionicons name="checkmark-circle" size={20} color={T.accent} />}
+          </View>
+
+          <View style={styles.badgeRow}>
+            <View style={[styles.kindBadge, { backgroundColor: T.accentSoft }]}>
+              <Ionicons name={userRole === 'AGENCY' ? 'business' : 'bag-handle'} size={11} color={T.accent} />
+              <Text style={[styles.kindBadgeText, { color: T.accent }]}>{kind.toUpperCase()}</Text>
+            </View>
+            {!!industry && <View style={styles.chip}><Text style={styles.chipText}>{industry}</Text></View>}
+            {approval && approval !== 'APPROVED' && (
+              <View style={[styles.chip, { backgroundColor: approval === 'REJECTED' ? 'rgba(255,90,90,0.14)' : 'rgba(245,195,68,0.14)', borderColor: 'transparent' }]}>
+                <Text style={[styles.chipText, { color: approval === 'REJECTED' ? '#FF7A7A' : '#F5C344' }]}>
+                  {approval === 'REJECTED' ? 'Not approved' : 'Pending approval'}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {(!!location || !!joined) && (
+            <View style={styles.metaRow}>
+              {!!location && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="location-outline" size={14} color={MUTED} />
+                  <Text style={styles.metaText} numberOfLines={1}>{location}</Text>
+                </View>
+              )}
+              {!!joined && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="calendar-outline" size={14} color={MUTED} />
+                  <Text style={styles.metaText}>Joined {joined}</Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Actions */}
+          <View style={styles.actions}>
+            <TouchableOpacity activeOpacity={0.85} style={{ flex: 1 }} onPress={() => router.push('/Brand-Create-Campaign' as any)}>
+              <LinearGradient colors={T.cta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryBtn}>
+                <Ionicons name="add-circle" size={18} color={T.ctaText} />
+                <Text style={[styles.primaryText, { color: T.ctaText }]}>Create Campaign</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity activeOpacity={0.8} style={styles.secondaryBtn} onPress={editProfile}>
+              <Ionicons name="create-outline" size={17} color={TEXT} />
+              <Text style={styles.secondaryText}>Edit</Text>
+            </TouchableOpacity>
           </View>
         </View>
+
+        {/* ── PROFILE STRENGTH ── */}
+        {strength < 100 && (
+          <TouchableOpacity activeOpacity={0.85} onPress={editProfile} style={[styles.card, styles.strength]}>
+            <View style={{ flex: 1 }}>
+              <View style={styles.strengthHead}>
+                <Text style={styles.strengthTitle}>Profile strength</Text>
+                <Text style={[styles.strengthPct, { color: T.accent }]}>{strength}%</Text>
+              </View>
+              <View style={styles.track}>
+                <LinearGradient colors={T.cta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.fill, { width: `${Math.max(strength, 6)}%` }]} />
+              </View>
+              <Text style={styles.strengthHint} numberOfLines={2}>
+                Add {missing.join(', ')} — complete profiles get more creator replies.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={MUTED} />
+          </TouchableOpacity>
+        )}
+
+        {/* ── STATS ── */}
+        <View style={[styles.card, styles.statsCard]}>
+          {stats.map((s, i) => (
+            <View key={s.label} style={[styles.stat, i > 0 && styles.statDivider]}>
+              <View style={[styles.statIcon, { backgroundColor: T.accentSoft }]}>
+                <Ionicons name={s.icon} size={15} color={T.accent} />
+              </View>
+              <Text style={styles.statValue}>{s.value}</Text>
+              <Text style={styles.statLabel}>{s.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* ── ABOUT ── */}
+        <Section title="About">
+          {bio ? (
+            <View style={styles.card}><Text style={styles.about}>{bio}</Text></View>
+          ) : (
+            <EmptyCard
+              icon="document-text-outline"
+              text="Tell creators who you are and what you're looking for."
+              action="Add a bio"
+              accent={T.accent}
+              onPress={editProfile}
+            />
+          )}
+        </Section>
+
+        {/* ── SOCIALS ── */}
+        <Section title="Find us on">
+          {socials.length === 0 ? (
+            <EmptyCard
+              icon="link-outline"
+              text="Add Instagram, YouTube or your website so creators can check you out."
+              action="Add links"
+              accent={T.accent}
+              onPress={editProfile}
+            />
+          ) : (
+            <View style={{ gap: 10 }}>
+              {socials.map((s) => (
+                <TouchableOpacity key={s.key} activeOpacity={0.8} style={[styles.card, styles.socialRow]} onPress={() => Linking.openURL(s.url).catch(() => {})}>
+                  <LinearGradient colors={s.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.socialIcon}>
+                    <Ionicons name={s.icon} size={18} color="#fff" />
+                  </LinearGradient>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.socialLabel}>{s.label}</Text>
+                    <Text style={styles.socialValue} numberOfLines={1}>{s.value}</Text>
+                  </View>
+                  <Ionicons name="open-outline" size={16} color={MUTED} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </Section>
 
         {/* ── CAMPAIGNS ── */}
-        <View style={styles.sectionContainer}>
-          <Text style={styles.sectionTitle}>Campaigns</Text>
+        <Section
+          title="Campaigns"
+          right={campaigns.length > 0 ? (
+            <TouchableOpacity onPress={() => router.push('/brands/campaign' as any)} hitSlop={8}>
+              <Text style={[styles.seeAll, { color: T.accent }]}>Manage all</Text>
+            </TouchableOpacity>
+          ) : undefined}
+        >
+          <View style={styles.segment}>
+            {(['Active', 'Past'] as const).map((t) => {
+              const on = tab === t;
+              return (
+                <TouchableOpacity key={t} activeOpacity={0.8} onPress={() => setTab(t)} style={[styles.segmentBtn, on && { backgroundColor: T.accentSoft }]}>
+                  <Text style={[styles.segmentText, on && { color: T.accent }]}>
+                    {t === 'Active' ? `Live${liveCount ? ` · ${liveCount}` : ''}` : 'Past'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-          {/* Tab filter */}
-          <View style={styles.tabRow}>
-            {(['Active', 'Past'] as const).map(tab => (
-              <TouchableOpacity
-                key={tab}
-                style={[styles.tabChip, activeCampaignTab === tab && styles.tabChipActive]}
-                activeOpacity={0.7}
-                onPress={() => setActiveCampaignTab(tab)}
-              >
-                <Text style={[styles.tabChipText, activeCampaignTab === tab && styles.tabChipTextActive]}>
-                  {tab}
-                </Text>
+          {shown.length === 0 ? (
+            <EmptyCard
+              icon="megaphone-outline"
+              text={tab === 'Active' ? 'No live campaigns right now.' : 'No past campaigns yet.'}
+              action={tab === 'Active' ? 'Create a campaign' : undefined}
+              accent={T.accent}
+              onPress={() => router.push('/Brand-Create-Campaign' as any)}
+            />
+          ) : (
+            <View style={{ gap: 10 }}>
+              {shown.map((c) => {
+                const st = STATUS_STYLE[c.status];
+                const closing = c.status === 'Active' ? closesIn(c.applyBy) : null;
+                return (
+                  <TouchableOpacity
+                    key={c.id}
+                    activeOpacity={0.85}
+                    style={[styles.card, styles.campaign]}
+                    onPress={() => router.push({ pathname: '/requirement-responses', params: { requirementId: c.id } } as any)}
+                  >
+                    {c.image ? (
+                      <Image source={{ uri: c.image }} style={styles.thumb} />
+                    ) : (
+                      <LinearGradient colors={T.cta} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.thumb, styles.thumbFallback]}>
+                        <Ionicons name="megaphone" size={20} color={T.ctaText} />
+                      </LinearGradient>
+                    )}
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={styles.campaignTop}>
+                        <Text style={styles.campaignTitle} numberOfLines={1}>{c.title}</Text>
+                        {c.newCount > 0 && (
+                          <View style={[styles.newPill, { backgroundColor: T.accent }]}>
+                            <Text style={[styles.newPillText, { color: T.ctaText }]}>{c.newCount} new</Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={styles.campaignMetaRow}>
+                        <Text style={styles.campaignMeta}>
+                          {c.responses} {c.responses === 1 ? 'response' : 'responses'} · {c.spots ? `${c.hired}/${c.spots}` : c.hired} hired
+                        </Text>
+                      </View>
+                      <View style={styles.campaignMetaRow}>
+                        <View style={[styles.statusPill, { backgroundColor: st.bg }]}>
+                          <View style={[styles.dot, { backgroundColor: st.fg }]} />
+                          <Text style={[styles.statusText, { color: st.fg }]}>{c.status === 'Active' ? 'Live' : c.status}</Text>
+                        </View>
+                        <Text style={[styles.campaignMeta, closing?.urgent && { color: '#FF7A7F' }]}>
+                          {closing ? closing.label : `Posted ${c.posted}`}
+                        </Text>
+                      </View>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={MUTED} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+        </Section>
+
+        {/* ── TOOLS ── */}
+        <Section title={`${kind} tools`}>
+          <View style={styles.toolsGrid}>
+            {tools.map((t) => (
+              <TouchableOpacity key={t.label} activeOpacity={0.8} style={[styles.card, styles.tool]} onPress={() => router.push(t.route as any)}>
+                <View style={[styles.toolIcon, { backgroundColor: `${t.tint}22` }]}>
+                  <Ionicons name={t.icon} size={18} color={t.tint} />
+                </View>
+                <Text style={styles.toolLabel}>{t.label}</Text>
+                <Text style={styles.toolHint}>{t.hint}</Text>
               </TouchableOpacity>
             ))}
           </View>
+        </Section>
 
-          {filteredCampaigns.length === 0 ? (
-            <TouchableOpacity activeOpacity={0.8} onPress={() => activeCampaignTab === 'Active' && router.push('/Brand-Create-Campaign' as any)}>
-              <Text style={styles.emptyText}>
-                {activeCampaignTab === 'Active' ? 'No live campaigns. Tap to create one.' : 'No past campaigns yet.'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            filteredCampaigns.map(c => {
-              const col = statusColor(c.status);
-              return (
-                <TouchableOpacity
-                  key={c.id}
-                  style={styles.campaignCard}
-                  activeOpacity={0.85}
-                  onPress={() => router.push({ pathname: '/requirement-responses', params: { requirementId: c.id } } as any)}
-                >
-                  {/* Thumbnail placeholder */}
-                  <LinearGradient
-                    colors={[PURPLE, '#5129FF']}
-                    style={styles.campaignThumb}
-                  >
-                    <Ionicons name="megaphone" size={18} color="rgba(255,255,255,0.7)" />
-                  </LinearGradient>
-
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={styles.campaignTitle} numberOfLines={1}>{c.title}</Text>
-                    <Text style={styles.campaignMeta}>
-                      {c.dates} · {c.responses} {c.responses === 1 ? 'response' : 'responses'}
-                    </Text>
-                  </View>
-
-                  <View style={[styles.statusPill, { backgroundColor: col.bg, borderColor: col.border }]}>
-                    <Text style={[styles.statusPillText, { color: col.text }]}>{c.status}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
-          )}
-        </View>
-
-        {/* ── EDIT PROFILE CTA ── */}
-        <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
-          <TouchableOpacity
-            style={styles.editCta}
-            activeOpacity={0.85}
-            onPress={() => router.push('/Brands-completeprofile' as any)}
-          >
-            <LinearGradient
-              colors={[PURPLE, '#5129FF']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.editCtaGradient}
-            >
-              <Ionicons name="create-outline" size={18} color="#fff" />
-              <Text style={styles.editCtaText}>Edit {kind} Profile</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+        {/* ── REVIEWS (only renders when there are some) ── */}
+        {!!userId && (
+          <View style={{ paddingHorizontal: 16, marginTop: 24 }}>
+            <ProfileReviews userId={userId} />
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 }
 
-/* ─── styles ────────────────────────────────────────────────────── */
+/* ─── small pieces ─────────────────────────────────────────────── */
+function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {right}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function EmptyCard({ icon, text, action, accent, onPress }: {
+  icon: keyof typeof Ionicons.glyphMap;
+  text: string;
+  action?: string;
+  accent: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity activeOpacity={action ? 0.85 : 1} onPress={action ? onPress : undefined} style={styles.empty}>
+      <Ionicons name={icon} size={20} color={MUTED} />
+      <Text style={styles.emptyText}>{text}</Text>
+      {!!action && (
+        <View style={styles.emptyAction}>
+          <Ionicons name="add" size={15} color={accent} />
+          <Text style={[styles.emptyActionText, { color: accent }]}>{action}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+/* ─── styles ───────────────────────────────────────────────────── */
 const styles = StyleSheet.create({
-  root: {
-     flex: 1,
-    backgroundColor: '#08080F',
+  root: { flex: 1, backgroundColor: BG },
+  center: { flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' },
+
+  /* cover */
+  cover: { overflow: 'hidden' },
+  ring: { position: 'absolute', borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  coverMark: {
+    position: 'absolute', left: 16, bottom: 18, color: 'rgba(255,255,255,0.06)',
+    fontSize: 64, fontFamily: F.bold, letterSpacing: 4,
   },
-  loadingCenter: {
-    flex: 1,
-    backgroundColor: '#08080F',
-    alignItems: 'center',
-    justifyContent: 'center',
+  coverFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 },
+  nav: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  navBtn: {
+    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
   },
 
-  topGlow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 410,
-    zIndex: 0,
+  /* menu */
+  menu: {
+    position: 'absolute', right: 16, zIndex: 50, minWidth: 220, borderRadius: 16, overflow: 'hidden',
+    backgroundColor: '#17172A', borderWidth: 1, borderColor: BORDER,
+    shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 20,
   },
+  menuItem: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER,
+  },
+  menuText: { color: TEXT, fontSize: 14, fontFamily: F.medium },
 
-  statsAndSocialWrapper: {
-    position: 'relative',
-    overflow: 'hidden',
+  /* identity */
+  identity: { paddingHorizontal: 16, marginTop: -52 },
+  logoRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  logoRing: { borderWidth: 4, borderRadius: 30, backgroundColor: BG },
+  logo: { width: 92, height: 92, borderRadius: 26 },
+  logoFallback: { alignItems: 'center', justifyContent: 'center' },
+  logoInitials: { fontSize: 30, fontFamily: F.bold },
+  ratingChip: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: 12, borderRadius: 16,
+    backgroundColor: CARD, borderWidth: 1, borderColor: BORDER, marginBottom: 6,
   },
-  rightSideGradient: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: 0,
-    width: '55%',
-    zIndex: 0,
+  ratingValue: { color: TEXT, fontSize: 13, fontFamily: F.semibold },
+  ratingCount: { color: SUB, fontSize: 12, fontFamily: F.regular },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+  name: { color: TEXT, fontSize: 24, lineHeight: 32, fontFamily: F.bold, flexShrink: 1 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  kindBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 9, borderRadius: 12 },
+  kindBadgeText: { fontSize: 10.5, fontFamily: F.bold, letterSpacing: 0.6 },
+  chip: { height: 24, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center', backgroundColor: CARD, borderWidth: 1, borderColor: BORDER },
+  chipText: { color: SUB, fontSize: 11.5, fontFamily: F.medium },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: 10 },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
+  metaText: { color: SUB, fontSize: 12.5, fontFamily: F.regular, flexShrink: 1 },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  primaryBtn: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  primaryText: { fontSize: 14.5, fontFamily: F.semibold },
+  secondaryBtn: {
+    height: 48, paddingHorizontal: 20, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: CARD,
   },
+  secondaryText: { color: TEXT, fontSize: 14, fontFamily: F.medium },
 
-  /* top nav */
-  topNav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 10,
-    zIndex: 10,
-  },
-  navTitle: {
-    color: TEXT_PRIMARY,
-    fontSize: 17,
-    fontFamily: 'Poppins_600SemiBold',
-  },
-  iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
+  /* shared card */
+  card: { backgroundColor: CARD, borderRadius: 18, borderWidth: 1, borderColor: BORDER, padding: 14 },
 
-  /* dropdown */
-  dropdown: {
-    position: 'absolute',
-    right: 16,
-    zIndex: 999,
-    backgroundColor: '#1A1A2A',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    minWidth: 200,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 20,
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-  },
-  dropdownText: {
-    color: TEXT_PRIMARY,
-    fontSize: 14,
-    fontFamily: 'Poppins_500Medium',
-  },
-  dropdownDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: BORDER,
-    marginHorizontal: 18,
-  },
-
-  /* header card */
-  headerCard: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    padding: 20,
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 12,
-    zIndex: 1,
-  },
-  headerGradientBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatarContainer: {
-    position: 'relative',
-  },
-  brandLogoWrap: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  brandLogoImage: {
-    width: '100%',
-    height: '100%',
-  },
-  brandLogoFallback: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandLogoInitials: {
-    color: '#fff',
-    fontSize: 20,
-    fontFamily: 'Poppins_700Bold',
-  },
-  verifiedBadge: {
-    position: 'absolute',
-    bottom: -2,
-    right: -4,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    width: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandName: {
-    color: TEXT_PRIMARY,
-    fontSize: 20,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 2,
-  },
-  industryTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  industryTagText: {
-    color: '#A0A0B8',
-    fontSize: 12,
-    fontFamily: 'Poppins_400Regular',
-  },
-  metaContainer: {
-    marginTop: 18,
-    gap: 10,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 20,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  metaText: {
-    color: '#A0A0B8',
-    fontSize: 13,
-    fontFamily: 'Poppins_400Regular',
-  },
-  websiteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  websiteText: {
-    color: '#9B82FF',
-    fontSize: 13.5,
-    fontFamily: 'Poppins_500Medium',
-    flexShrink: 1,
-  },
-
-  /* about */
-  aboutSection: {
-    marginTop: 18,
-  },
-  sectionLabel: {
-    color: TEXT_PRIMARY,
-    fontSize: 16,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 4,
-  },
-  aboutText: {
-    color: '#A0A0B8',
-    fontSize: 13.5,
-    fontFamily: 'Poppins_300Light',
-    lineHeight: 20,
-  },
-
-  /* action buttons */
-  actionRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 22,
-  },
-  actionBtnFillWrap: {
-    flex: 1,
-    borderRadius: 24,
-    overflow: 'hidden',
-  },
-  actionBtnFillGradient: {
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  }, 
-  actionBtnFillText: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontFamily: 'Poppins_500Medium',
-  },
-  actionBtnOutline: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  actionBtnOutlineText: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontFamily: 'Poppins_500Medium',
-  },
-
-  /* sections */
-  sectionContainer: {
-    marginTop: 24,
-    paddingHorizontal: 16,
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 12,
-  },
+  /* strength */
+  strength: { marginHorizontal: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  strengthHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  strengthTitle: { color: TEXT, fontSize: 14, fontFamily: F.semibold },
+  strengthPct: { fontSize: 14, fontFamily: F.bold },
+  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.08)', marginTop: 8, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  strengthHint: { color: SUB, fontSize: 12, lineHeight: 17, fontFamily: F.regular, marginTop: 8 },
 
   /* stats */
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  statCard: {
-    width: '48%',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 18,
-  },
-  statValue: {
-    color: '#FFFFFF',
-    fontSize: 26,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 4,
-  },
-  statLabel: {
-    color: '#A0A0B8',
-    fontSize: 13,
-    fontFamily: 'Poppins_400Regular',
-  },
+  statsCard: { marginHorizontal: 16, marginTop: 14, flexDirection: 'row', paddingHorizontal: 4, paddingVertical: 16 },
+  stat: { flex: 1, alignItems: 'center' },
+  statDivider: { borderLeftWidth: 1, borderLeftColor: BORDER },
+  statIcon: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  statValue: { color: TEXT, fontSize: 19, lineHeight: 24, fontFamily: F.bold },
+  statLabel: { color: SUB, fontSize: 11, fontFamily: F.regular, marginTop: 2 },
 
-  /* social links */
-  socialRow: {
-    flexDirection: 'row',
-    gap: 10,
+  /* sections */
+  section: { paddingHorizontal: 16, marginTop: 26 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  sectionTitle: { color: TEXT, fontSize: 18, fontFamily: F.semibold },
+  seeAll: { fontSize: 13, fontFamily: F.semibold },
+  about: { color: '#C9CDE0', fontSize: 13.5, lineHeight: 21, fontFamily: F.regular },
+
+  empty: {
+    alignItems: 'center', gap: 8, paddingVertical: 20, paddingHorizontal: 20, borderRadius: 18,
+    borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)',
   },
-  socialCard: {
-    flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    padding: 14,
-    justifyContent: 'space-between',
-  },
-  socialIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  socialValue: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 2,
-  },
-  socialSubLabel: {
-    color: '#A0A0B8',
-    fontSize: 12,
-    fontFamily: 'Poppins_400Regular',
-  },
+  emptyText: { color: SUB, fontSize: 13, lineHeight: 19, fontFamily: F.regular, textAlign: 'center' },
+  emptyAction: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  emptyActionText: { fontSize: 13, fontFamily: F.semibold },
+
+  /* socials */
+  socialRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  socialIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  socialLabel: { color: SUB, fontSize: 11.5, fontFamily: F.regular },
+  socialValue: { color: TEXT, fontSize: 14, fontFamily: F.semibold },
 
   /* campaigns */
-  tabRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-  tabChip: {
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: 'transparent',
-  },
-  tabChipActive: {
-    backgroundColor: PURPLE_LIGHT,
-    borderColor: PURPLE + '55',
-  },
-  tabChipText: {
-    color: TEXT_MUTED,
-    fontSize: 13,
-    fontFamily: 'Poppins_500Medium',
-  },
-  tabChipTextActive: {
-    color: PURPLE,
-  },
-  campaignCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 12,
-    marginBottom: 10,
-  },
-  campaignThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  campaignTitle: {
-    color: TEXT_PRIMARY,
-    fontSize: 14,
-    fontFamily: 'Poppins_600SemiBold',
-    marginBottom: 3,
-  },
-  campaignMeta: {
-    color: TEXT_SECONDARY,
-    fontSize: 12,
-    fontFamily: 'Poppins_400Regular',
-  },
-  statusPill: {
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  statusPillText: {
-    fontSize: 11,
-    fontFamily: 'Poppins_600SemiBold',
-  },
-  toolCard: {
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  toolLabel: {
-    color: TEXT_PRIMARY,
-    fontSize: 14,
-    fontFamily: 'Poppins_500Medium',
-  },
-  emptyText: {
-    color: TEXT_SECONDARY,
-    fontSize: 13,
-    fontFamily: 'Poppins_400Regular',
-    textAlign: 'center',
-    marginTop: 8,
-  },
+  segment: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 14, backgroundColor: CARD, borderWidth: 1, borderColor: BORDER, marginBottom: 12 },
+  segmentBtn: { flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segmentText: { color: SUB, fontSize: 13, fontFamily: F.semibold },
+  campaign: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  thumb: { width: 58, height: 58, borderRadius: 14 },
+  thumbFallback: { alignItems: 'center', justifyContent: 'center' },
+  campaignTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  campaignTitle: { color: TEXT, fontSize: 14, fontFamily: F.semibold, flexShrink: 1 },
+  newPill: { height: 18, paddingHorizontal: 7, borderRadius: 9, justifyContent: 'center' },
+  newPillText: { fontSize: 10, fontFamily: F.bold },
+  campaignMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  campaignMeta: { color: SUB, fontSize: 12, fontFamily: F.regular },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 20, paddingHorizontal: 8, borderRadius: 10 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  statusText: { fontSize: 10.5, fontFamily: F.semibold },
 
-  /* team */
-  teamCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 14,
-    marginBottom: 10,
-  },
-  teamAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: PURPLE_LIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: PURPLE + '44',
-  },
-  teamAvatarText: {
-    color: PURPLE,
-    fontSize: 14,
-    fontFamily: 'Poppins_700Bold',
-  },
-  teamName: {
-    color: TEXT_PRIMARY,
-    fontSize: 14,
-    fontFamily: 'Poppins_600SemiBold',
-  },
-  teamRole: {
-    color: TEXT_SECONDARY,
-    fontSize: 12,
-    fontFamily: 'Poppins_400Regular',
-    marginTop: 1,
-  },
-  atBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: PURPLE_LIGHT,
-    borderWidth: 1,
-    borderColor: PURPLE + '44',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  atBtnText: {
-    color: PURPLE,
-    fontSize: 16,
-    fontFamily: 'Poppins_700Bold',
-  },
-
-  /* reviews */
-  reviewsSummary: {
-    color: TEXT_SECONDARY,
-    fontSize: 13,
-    fontFamily: 'Poppins_400Regular',
-    marginBottom: 12,
-    marginTop: -6,
-  },
-  reviewCard: {
-    backgroundColor: SURFACE,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: BORDER,
-    padding: 14,
-    marginBottom: 10,
-  },
-  reviewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  reviewAvatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: MINT_LIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: MINT + '44',
-  },
-  reviewAvatarText: {
-    color: MINT,
-    fontSize: 12,
-    fontFamily: 'Poppins_700Bold',
-  },
-  reviewerName: {
-    color: TEXT_PRIMARY,
-    fontSize: 13.5,
-    fontFamily: 'Poppins_600SemiBold',
-  },
-  reviewStars: {
-    color: '#F59E0B',
-    fontSize: 13,
-    marginTop: 1,
-  },
-  reviewText: {
-    color: TEXT_SECONDARY,
-    fontSize: 13,
-    fontFamily: 'Poppins_400Regular',
-    lineHeight: 19,
-  },
-
-  /* edit CTA */
-  editCta: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    marginBottom: 12,
-  },
-  editCtaGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 15,
-  },
-  editCtaText: {
-    color: '#fff',
-    fontSize: 15,
-    fontFamily: 'Poppins_700Bold',
-  },
+  /* tools */
+  toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tool: { width: '48.4%', gap: 4 },
+  toolIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  toolLabel: { color: TEXT, fontSize: 14, fontFamily: F.semibold },
+  toolHint: { color: SUB, fontSize: 11.5, fontFamily: F.regular },
 });
