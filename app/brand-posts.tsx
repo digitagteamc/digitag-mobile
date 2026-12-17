@@ -36,7 +36,7 @@ const NICHE_CHIPS: { label: string; niche?: string }[] = [
 type Sort = 'best' | 'newest' | 'pay';
 const SORT_LABEL: Record<Sort, string> = { best: 'Best match', newest: 'Newest', pay: 'Highest pay' };
 
-type Summary = { liveCount: number; weekBudget: number };
+type Summary = { liveCount: number; weekBudget: number; openBudget?: number };
 
 /**
  * "Paid Collabs" — full list behind Home's "Brand Collabs" → View all
@@ -93,6 +93,7 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
     const setSortOpen = onSortOpenChange ?? setOwnSortOpen;
     const [items, setItems] = useState<any[]>([]);
     const [summary, setSummary] = useState<Summary | null>(null);
+    const openBudget = summary ? (summary.openBudget ?? summary.weekBudget) : 0;
     const [total, setTotal] = useState(0);
     const [niche, setNiche] = useState<string | undefined>(undefined);
     const [sort, setSort] = useState<Sort>('best');
@@ -157,9 +158,9 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
                 style={styles.summary}
             >
                 <Text style={styles.summaryRupee}>₹</Text>
-                <Text style={styles.summaryLabel}>Open budget for you this week</Text>
-                <Text style={styles.summaryAmount}>
-                    {summary && summary.weekBudget > 0 ? `₹${compact(summary.weekBudget)}+` : '₹0'}
+                <Text style={styles.summaryLabel}>Open budget across live collabs</Text>
+                <Text style={[styles.summaryAmount, openBudget <= 0 && { fontSize: 18, lineHeight: 34 }]}>
+                    {openBudget > 0 ? `₹${compact(openBudget)}+` : 'New collabs soon'}
                 </Text>
                 <View style={styles.livePill}>
                     <SvgXml xml={PAID_COLLAB_SVGS.dot} width={6} height={6} />
