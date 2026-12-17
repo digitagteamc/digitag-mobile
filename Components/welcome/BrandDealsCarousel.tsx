@@ -1,18 +1,31 @@
 // Generated from Figma "Home – Creator v3 (Illustrations)" (node 13125:16338).
 // Live: the campaign count and the two deal chips are the newest open brand requirements
 // (GET /brand-requirements/open); the creators card shows the most-followed creator.
+// The third card invites channel owners to list their YouTube channel (website signup).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { A } from './assets';
+import ChannelSignupPromo from './ChannelSignupPromo';
 import { dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
 import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
 
-// Row is 764 wide in a 440 viewport: page 2 scrolls by 324 so its card sits 20pt
-// from the right edge and its dots (drawn under each card) stay centred below it.
-const PAGE_OFFSETS = [0, 324];
+// Row is 1132 wide in a 440 viewport: page 2 scrolls by 368 so its card sits where card 1 did,
+// page 3 (the channel signup promo) scrolls by 692 so it sits 20pt from the right edge.
+// Each card draws its own dots underneath, centred below it.
+const PAGE_OFFSETS = [0, 368, 692];
+
+function Dots({ center, active }: { center: number; active: number }) {
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", height: 5, left: center - 20, top: 186, width: 40, flexDirection: "row", gap: 6 }}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ height: 5, width: i === active ? 18 : 5, borderRadius: 3, backgroundColor: i === active ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.28)" }} />
+      ))}
+    </View>
+  );
+}
 
 // The two deal chips: front chip = newest deal (with NEW when posted in the last 3 days), back chip = the one before.
 function DealChip({ deal, colors, badge }: { deal: BrandDeal; colors: readonly [string, string]; badge: boolean }) {
@@ -75,9 +88,9 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
   return (
     <>
     {/* Ads / Collab Carousel */}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={PAGE_OFFSETS} decelerationRate="fast" style={{ position: "absolute", height: 198, left: 0, top: 1180, width: 440 }} contentContainerStyle={{ width: 764, height: 198 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={PAGE_OFFSETS} decelerationRate="fast" style={{ position: "absolute", height: 198, left: 0, top: 1180, width: 440 }} contentContainerStyle={{ width: 1132, height: 198 }}>
       {/* Row */}
-      <View style={{ position: "absolute", height: 198, left: 0, top: 0, width: 764 }}>
+      <View style={{ position: "absolute", height: 198, left: 0, top: 0, width: 1132 }}>
         {/* Ad / Brand Deals */}
         <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 20, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
           <LinearGradient pointerEvents="none" colors={["rgb(26, 74, 168)", "rgb(14, 42, 102)", "rgb(10, 26, 68)"] as any} locations={[0.08, 0.5, 0.85] as any} start={{ x: 0.24, y: -0.32 }} end={{ x: 0.76, y: 1.32 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 24 }} />
@@ -212,20 +225,11 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             {topLabel}
           </T>
         </View>
-        {/* Dots 1 */}
-        <View style={{ position: "absolute", height: 5, left: 183, top: 186, width: 30 }}>
-          {/* Rectangle */}
-          <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.85)", height: 5, left: 0, borderRadius: 3, top: 0, width: 18 }} />
-          {/* Rectangle */}
-          <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.28)", left: 24, borderRadius: 3, width: 5, height: 5, top: 0 }} />
-        </View>
-        {/* Dots 2 */}
-        <View style={{ position: "absolute", height: 5, left: 551, top: 186, width: 30 }}>
-          {/* Rectangle */}
-          <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.28)", left: 0, borderRadius: 3, width: 5, height: 5, top: 0 }} />
-          {/* Rectangle */}
-          <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.85)", height: 5, left: 11, borderRadius: 3, top: 0, width: 18 }} />
-        </View>
+        {/* Ad / List your channel */}
+        <ChannelSignupPromo left={756} />
+        <Dots center={198} active={0} />
+        <Dots center={566} active={1} />
+        <Dots center={934} active={2} />
       </View>
     </ScrollView>
     </>

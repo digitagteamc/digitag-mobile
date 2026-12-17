@@ -1,15 +1,17 @@
 // Built from Figma "Ads / Freelancer Carousel" (frame 13431:48087, 440 x 198).
-// Three promo cards on a row that auto-slides on the shared 18s clock: each card rests ~5s,
-// then the row glides 368pt left (ease 0.65,0,0.35,1); after the third it slides back to the first.
+// Four promo cards on a row that auto-slides on the shared 18s clock: each card rests ~3.6s,
+// then the row glides 368pt left (ease 0.65,0,0.35,1); after the fourth it slides back to the first.
 // The dots stretch to mark the active card. Keyframes live in motionDataFreelancer.ts.
 // Live content (the design's three looks are kept):
 //   1. Brand gigs   — open brand requirements: live count + the two newest deals.
 //   2. Top creators — the two most-followed creators (who freelancers collab with).
 //   3. Open budget  — this week's open budget and live count (Paid Collabs summary) + the two best-paying deals.
+//   4. Channel owners — "List your channel" (opens the website channel signup).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
+import ChannelSignupPromo from './ChannelSignupPromo';
 import { MotionView } from './keyframes';
 import { compact, dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
 import { FILL, T, type SectionProps, type WelcomeRoute } from './primitives';
@@ -139,7 +141,7 @@ function AdCard({ ad, index, onAction }: { ad: Ad; index: number; onAction: Sect
   );
 }
 
-const DOT_IDS = ['13431:48161', '13431:48162', '13431:48163'] as const;
+const DOT_IDS = ['13431:48161', '13431:48162', '13431:48163', 'fa-dot-4'] as const;
 
 export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProps & { top?: number }) {
   const newest = useBrandDeals(2, 'newest');
@@ -198,13 +200,14 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 198, overflow: 'hidden' }}>
       {/* Row (auto-slides) */}
-      <MotionView id="13431:48088" pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: 1132, height: 198 }}>
+      <MotionView id="13431:48088" pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: 1500, height: 198 }}>
         {ads.map((ad, i) => <AdCard key={ad.tag} ad={ad} index={i} onAction={onAction} />)}
+        <ChannelSignupPromo left={1124} bg={['#c4161c', '#7a1a10', '#2e0a06']} />
       </MotionView>
       {/* Dots: the active one stretches to 18pt and brightens (opacity 0.3 → 1).
-          Figma also fills dots 2-3 with 30% white, which would keep them dim even when active,
-          so all three are white and the keyframed opacity does the dimming. */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 200, top: 186, height: 5, flexDirection: 'row', gap: 6 }}>
+          Figma also fills dots 2-4 with 30% white, which would keep them dim even when active,
+          so all four are white and the keyframed opacity does the dimming. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 194, top: 186, height: 5, flexDirection: 'row', gap: 6 }}>
         {DOT_IDS.map((id, i) => (
           <MotionView key={id} id={id} style={{ height: 5, width: i === 0 ? 18 : 5, borderRadius: 3, backgroundColor: '#ffffff' }} />
         ))}
