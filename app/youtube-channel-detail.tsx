@@ -17,12 +17,16 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { contactTeamC } from '../services/roles';
+import { AdPreviewSheet } from '../Components/AdPreviewVideo';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { getChannelById } from '../services/userService';
 import { fonts } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
 
-const AD_TYPES = [
+const TILE_COLORS = ['#15112E', '#DADAFF', '#F1CEFF', '#FCEFB4'];
+type AdTile = { id: string; name: string; accentColor: string; video?: string | null; description?: string | null };
+
+const AD_TYPES: AdTile[] = [
     { id: 'ad-1', name: 'Strip Ad', accentColor: '#15112E' },
     { id: 'ad-2', name: 'Banner Ad', accentColor: '#DADAFF' },
     { id: 'ad-3', name: 'Corner Ads', accentColor: '#F1CEFF' },
@@ -95,6 +99,14 @@ export default function YoutubeChannelDetailScreen() {
     const location = channel ? channel.region || 'India' : params.location || '';
     const joinedDate = channel ? (channel.languages?.length ? channel.languages.join(', ') : 'All languages') : params.joinedDate || '';
     const logoUrl = channel?.logoUrl || params.logoUrl || null;
+
+    // The channel's own ad types (what its rate card prices), else the built-in samples.
+    const adTiles: AdTile[] = channel?.adTypes?.length
+        ? channel.adTypes.map((a: any, i: number) => ({
+            id: a.id, name: a.name, accentColor: TILE_COLORS[i % TILE_COLORS.length], video: a.previewVideoUrl, description: a.description,
+        }))
+        : AD_TYPES;
+    const [previewSheet, setPreviewSheet] = useState<{ name: string; uri: string; description?: string | null } | null>(null);
 
     const pastCollabs: any[] = channel?.pastCollaborations || [];
     // One card per brand; the first showcase supplies its logo, title and media.
@@ -421,12 +433,13 @@ export default function YoutubeChannelDetailScreen() {
                     <FlatList
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        data={AD_TYPES}
+                        data={adTiles}
                         keyExtractor={(item) => item.id}
                         contentContainerStyle={{ paddingTop: 12, gap: 10 }}
                         renderItem={({ item }) => {
                             const accent = item.accentColor;
-                            const isActive = item.id === AD_TYPES[0].id;
+                            const isActive = item.id === adTiles[0]?.id;
+                            const dark = item.accentColor === '#15112E';
                             return (
                                 <TouchableOpacity
                                     activeOpacity={0.8}
@@ -461,26 +474,32 @@ export default function YoutubeChannelDetailScreen() {
                                             justifyContent: 'center',
                                         }}
                                     >
-                                        {/* Play button */}
-                                        <View
+                                        {/* Play button — opens TeamC's real-footage preview when there is one */}
+                                        <TouchableOpacity
+                                            disabled={!item.video}
+                                            onPress={() => item.video && setPreviewSheet({ name: item.name, uri: item.video, description: item.description })}
+                                            hitSlop={10}
                                             style={{
                                                 width: 32,
                                                 height: 32,
                                                 borderRadius: 16,
-                                                backgroundColor: isActive ? '#6C47FF' : '#1E1E2E',
+                                                backgroundColor: item.video ? '#6C47FF' : isActive ? '#6C47FF' : '#1E1E2E',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                             }}
                                         >
                                             <Ionicons name="play" size={13} color="#fff" style={{ marginLeft: 2 }} />
-                                        </View>
+                                        </TouchableOpacity>
+                                        {!!item.video && (
+                                            <Text style={{ position: 'absolute', bottom: 4, color: '#C4B5FD', fontSize: 9, fontFamily: fonts.semibold }}>Watch preview</Text>
+                                        )}
                                     </View>
                                     {/* Label */}
                                     <Text
                                         style={{
                                             fontSize: 11,
                                             fontFamily: fonts.semibold,
-                                            color: isActive ? '#8B6DFF' : '#000',
+                                            color: isActive ? '#8B6DFF' : dark ? '#fff' : '#000',
                                             textAlign: 'center',
                                             marginTop: 6,
                                             marginBottom: 8,
@@ -936,6 +955,7 @@ export default function YoutubeChannelDetailScreen() {
                     </LinearGradient>
                 </TouchableOpacity>
             </View>
+            <AdPreviewSheet preview={previewSheet} onClose={() => setPreviewSheet(null)} />
         </SafeAreaView>
     );
 }

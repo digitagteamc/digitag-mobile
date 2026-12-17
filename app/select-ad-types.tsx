@@ -15,7 +15,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdDurationSheet, { AdDuration } from '../Components/AdDurationSheet';
 import { useAuth } from '../context/AuthContext';
-import { getChannelById } from '../services/userService';
+import { AdPreviewPlayer, AdPreviewSheet, PreviewPill } from '../Components/AdPreviewVideo';
+import { getAdTypes, getChannelById } from '../services/userService';
 import { fonts } from '../theme/colors';
 
 // Same ids as the Ad Types row on youtube-channel-detail.
@@ -51,6 +52,18 @@ const AD_TYPES = [
     },
 ];
 
+/** One selectable ad type: the channel's own (from its rate card) or a built-in sample. */
+type AdTypeOption = {
+    id: string;
+    name: string;
+    short: string;
+    long: string;
+    image?: any;
+    thumb?: any;
+    video?: string | null;
+    poster?: string | null;
+};
+
 const PREVIEW_SECONDS = 30;
 const PREVIEW_START = 12;
 
@@ -75,8 +88,11 @@ export default function SelectAdTypesScreen() {
     const insets = useSafeAreaInsets();
     const { channelId, channelName, adType } = useLocalSearchParams<{ channelId?: string; channelName?: string; adType?: string }>();
 
+    // Built-in samples until the channel's real ad types load (they're what its rate card prices).
+    const [types, setTypes] = useState<AdTypeOption[]>(AD_TYPES);
     const [selected, setSelected] = useState<string[]>([adType || AD_TYPES[0].id]);
     const [previewId, setPreviewId] = useState(adType || AD_TYPES[0].id);
+    const [sheet, setSheet] = useState<{ name: string; uri: string; description?: string | null } | null>(null);
     const [playing, setPlaying] = useState(false);
     const [muted, setMuted] = useState(false);
     const [elapsed, setElapsed] = useState(PREVIEW_START);
@@ -91,13 +107,43 @@ export default function SelectAdTypesScreen() {
         getChannelById(token, channelId).then((res) => {
             if (!active || !res.success || !res.data) return;
             const map: Record<string, string> = {};
-            for (const a of res.data.adTypes || []) {
+            const channelTypes: any[] = res.data.adTypes || [];
+            for (const a of channelTypes) {
                 const price = formatPrice(a.startingPrice);
                 if (!price) continue;
                 map[adTypeKey(a.name)] = price;
                 if (a.slug) map[adTypeKey(a.slug)] = price;
             }
             setPrices(map);
+            if (!channelTypes.length) return;
+            // The channel's own ad types — their names match its rate card, so the request can be priced.
+            const real: AdTypeOption[] = channelTypes.map((a) => {
+                const sample = AD_TYPES.find((t) => adTypeKey(t.name) === adTypeKey(a.name));
+                const text = a.description || sample?.short || `${a.itemCount ?? 1} ${a.itemCount === 1 ? 'option' : 'options'} on this channel`;
+                return {
+                    id: a.id, name: a.name, short: text, long: a.description || sample?.long || text,
+                    image: sample?.image, thumb: sample?.thumb, video: a.previewVideoUrl, poster: a.previewPosterUrl,
+                };
+            });
+            setTypes(real);
+            const pick = real.find((t) => t.id === adType || adTypeKey(t.name) === adTypeKey(AD_TYPES.find((x) => x.id === adType)?.name)) ?? real[0];
+            setSelected([pick.id]);
+            setPreviewId(pick.id);
+        });
+        return () => { active = false; };
+    }, [token, channelId, adType]);
+
+    // Sample channel (no rate card): still show TeamC's preview footage for the built-in types.
+    useEffect(() => {
+        if (!token || channelId) return;
+        let active = true;
+        getAdTypes(token).then((res) => {
+            if (!active || !res.success) return;
+            const byKey = new Map<string, any>((res.data as any[]).map((a) => [adTypeKey(a.name), a]));
+            setTypes((prev) => prev.map((t) => {
+                const a = byKey.get(adTypeKey(t.name));
+                return a?.previewVideoUrl ? { ...t, video: a.previewVideoUrl, poster: a.previewPosterUrl } : t;
+            }));
         });
         return () => { active = false; };
     }, [token, channelId]);
@@ -105,7 +151,7 @@ export default function SelectAdTypesScreen() {
     const priceFor = (name: string) => prices[adTypeKey(name)];
 
     // Keeps the design's order rather than the order they were tapped in.
-    const selectedTypes = AD_TYPES.filter((a) => selected.includes(a.id));
+    const selectedTypes = types.filter((a) => selected.includes(a.id));
     const previewIndex = selectedTypes.findIndex((a) => a.id === previewId);
     const preview = selectedTypes[previewIndex];
 
@@ -201,15 +247,22 @@ export default function SelectAdTypesScreen() {
                     </View>
 
                     <View style={styles.player}>
-                        {preview ? (
+                        {preview?.video ? (
                             <View style={styles.playerImage}>
-                                <Image source={preview.image} style={styles.fill} resizeMode="cover" />
+                                <AdPreviewPlayer key={preview.video} uri={preview.video} style={styles.fill} />
+                            </View>
+                        ) : preview ? (
+                            <View style={[styles.playerImage, styles.playerEmpty]}>
+                                {preview.image || preview.poster
+                                    ? <Image source={preview.image ?? { uri: preview.poster }} style={styles.fill} resizeMode="cover" />
+                                    : <Text style={styles.playerEmptyText}>Preview video coming soon</Text>}
                             </View>
                         ) : (
                             <View style={[styles.playerImage, styles.playerEmpty]}>
                                 <Text style={styles.playerEmptyText}>Select an ad type to preview</Text>
                             </View>
                         )}
+                        {!preview?.video && (<>
                         <View style={styles.progressTrack}>
                             <View style={[styles.progressFill, { width: `${(elapsed / PREVIEW_SECONDS) * 100}%` }]} />
                         </View>
@@ -225,6 +278,7 @@ export default function SelectAdTypesScreen() {
                             <Ionicons name="tablet-landscape-outline" size={18} color="#fff" />
                             <Ionicons name="scan-outline" size={20} color="#fff" />
                         </View>
+                        </>)}
                     </View>
 
                     {!!preview && (
@@ -244,9 +298,11 @@ export default function SelectAdTypesScreen() {
                             <TouchableOpacity
                                 style={styles.learnBtn}
                                 activeOpacity={0.8}
-                                onPress={() => Alert.alert(preview.name, preview.long)}
+                                onPress={() => (preview.video
+                                    ? setSheet({ name: preview.name, uri: preview.video, description: preview.long })
+                                    : Alert.alert(preview.name, preview.long))}
                             >
-                                <Text style={styles.learnText}>Learn more</Text>
+                                <Text style={styles.learnText}>{preview.video ? 'Full screen' : 'Learn more'}</Text>
                             </TouchableOpacity>
                         </View>
                     )}
@@ -261,7 +317,7 @@ export default function SelectAdTypesScreen() {
                 </View>
 
                 <View style={styles.grid}>
-                    {AD_TYPES.map((item) => {
+                    {types.map((item) => {
                         const isOn = selected.includes(item.id);
                         return (
                             <TouchableOpacity
@@ -270,8 +326,15 @@ export default function SelectAdTypesScreen() {
                                 onPress={() => toggle(item.id)}
                                 style={[styles.card, isOn && styles.cardOn]}
                             >
-                                <View style={styles.cardImage}>
-                                    <Image source={item.thumb ?? item.image} style={styles.fill} resizeMode="cover" />
+                                <View style={[styles.cardImage, styles.playerEmpty]}>
+                                    {item.thumb || item.image || item.poster
+                                        ? <Image source={item.thumb ?? item.image ?? { uri: item.poster }} style={styles.fill} resizeMode="cover" />
+                                        : <Ionicons name={item.video ? 'videocam-outline' : 'tv-outline'} size={26} color="#77778A" />}
+                                    {!!item.video && (
+                                        <View style={{ position: 'absolute', left: 8, bottom: 8 }}>
+                                            <PreviewPill onPress={() => setSheet({ name: item.name, uri: item.video!, description: item.long })} />
+                                        </View>
+                                    )}
                                 </View>
                                 <View style={[styles.check, isOn && styles.checkOn]}>
                                     {isOn && <Ionicons name="checkmark" size={16} color="#fff" />}
@@ -308,6 +371,7 @@ export default function SelectAdTypesScreen() {
                 </TouchableOpacity>
             </View>
 
+            <AdPreviewSheet preview={sheet} onClose={() => setSheet(null)} />
             <AdDurationSheet
                 visible={durationOpen}
                 onClose={() => setDurationOpen(false)}
