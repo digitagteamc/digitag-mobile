@@ -4,6 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { updateBrandRequirement } from '../../services/userService';
+import DeliverablePicker, { parseDeliverables } from './DeliverablePicker';
 import { BUDGET_RANGES, DEADLINE_OPTIONS } from './options';
 
 export type EditableCampaign = {
@@ -145,7 +146,7 @@ export default function EditCampaignSheet({ visible, campaign, accent, onClose, 
                         </View>
 
                         <Text style={styles.label}>Deliverables</Text>
-                        <TextInput style={styles.input} value={deliverables} onChangeText={setDeliverables} placeholder="Story + Collab Reel" placeholderTextColor="#6E7180" />
+                        <DeliverablePicker value={parseDeliverables(deliverables)} onChange={(next) => setDeliverables(next.join(' + '))} accent={accent} />
 
                         <Text style={styles.label}>Brief</Text>
                         <TextInput style={[styles.input, { height: 110, textAlignVertical: 'top', paddingTop: 12 }]} value={message} onChangeText={setMessage} multiline placeholder="What's the campaign about?" placeholderTextColor="#6E7180" />

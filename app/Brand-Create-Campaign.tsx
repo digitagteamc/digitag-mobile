@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
+import DeliverablePicker from '../Components/campaign/DeliverablePicker';
 import { BUDGET_RANGES, CREATOR_COUNTS, DEADLINE_OPTIONS } from '../Components/campaign/options';
 import { pickImage } from '../services/pickImage';
 import { createBrandRequirement, getBrandRequirementById, getCategories, uploadImage } from '../services/userService';
@@ -169,14 +170,6 @@ export default function BrandCreateCampaign() {
 
     // Modal pickers state
     const [activeModal, setActiveModal] = useState<'niche' | 'budget' | 'category' | 'creators' | null>(null);
-
-    const toggleDeliverable = (item: string) => {
-        if (deliverables.includes(item)) {
-            setDeliverables(deliverables.filter((d) => d !== item));
-        } else {
-            setDeliverables([...deliverables, item]);
-        }
-    };
 
     const handleLaunchCampaign = async () => {
         if (!requireProfile('launch a campaign')) return;
@@ -494,28 +487,7 @@ export default function BrandCreateCampaign() {
                 {/* 8. Deliverables */}
                 <View className="gap-2">
                     <Text className="text-white text-base tracking-tight mb-1">Deliverables</Text>
-                    <View className="flex-row flex-wrap gap-4 mt-1">
-                        {[
-                            { id: 'Story', label: 'Story' },
-                            { id: 'Collab Reel', label: 'Collab Reel' },
-                            { id: 'Non-Collab Reel', label: 'Non-Collab Reel' },
-                        ].map((item) => {
-                            const isChecked = deliverables.includes(item.id);
-                            return (
-                                <TouchableOpacity
-                                    key={item.id}
-                                    activeOpacity={0.8}
-                                    onPress={() => toggleDeliverable(item.id)}
-                                    className="flex-row items-center gap-2.5"
-                                >
-                                    <View className={isChecked ? 'w-5 h-5 rounded border items-center justify-center' : 'w-5 h-5 rounded border border-white/40 items-center justify-center bg-transparent'} style={isChecked ? { backgroundColor: A.accent, borderColor: A.accent } : undefined}>
-                                        {isChecked && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
-                                    </View>
-                                    <Text className="text-white text-base">{item.label}</Text>
-                                </TouchableOpacity>
-                            );
-                        })}
-                    </View>
+                    <DeliverablePicker value={deliverables} onChange={setDeliverables} accent={A.accent} />
                 </View>
 
                 {/* CTA Action Buttons */}
