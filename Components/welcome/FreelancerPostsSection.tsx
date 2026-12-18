@@ -14,7 +14,7 @@ import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
 import { creatorRoute } from './liveData';
 import { RatingPill } from '../reviews/ProfileReviews';
-import { Avatar, formatBudgetK, POSTS_THEMES, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
+import { Avatar, formatBudgetK, POSTS_THEMES, PostsCarousel, useActiveGlowStyle, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
 const PINK = '#ed2a91';
@@ -220,6 +220,8 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
 
   const shown = key === 'verified' ? ver.posts : posts;
   const loading = key === 'verified' ? ver.loading : allLoading;
+  const pos = useSharedValue(0);
+  const glowStyle = useActiveGlowStyle(pos, GEO);
 
   return (
     <PostActionsProvider>
@@ -227,6 +229,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
       <FreelancerTabs active={tab} onSelect={setTab} theme={theme} />
       <PostsCarousel
         key={TABS[tab].key}
+        pos={pos}
         posts={shown}
         loading={loading}
         onAction={onAction}
@@ -237,9 +240,10 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} />}
       />
       {/* Active Card Glow: conic gradient in the tab's colour spinning once every 3s, masked to the card rim */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6 }, glowStyle]}>
       <MaskedView
         pointerEvents="none"
-        style={{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
+        style={{ position: 'absolute', left: 0, top: 0, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
         maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
@@ -248,7 +252,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
       </MaskedView>
       <MaskedView
         pointerEvents="none"
-        style={{ position: 'absolute', left: CARD_LEFT - 1, top: CARDS_TOP - 1, width: CARD_W + 2, height: CARD_H + 2 }}
+        style={{ position: 'absolute', left: 2, top: 2, width: CARD_W + 2, height: CARD_H + 2 }}
         // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
         maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
@@ -256,6 +260,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
           <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
         </MotionView>
       </MaskedView>
+      </Animated.View>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
       <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 30px ${th.shadow}` }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}

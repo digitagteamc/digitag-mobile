@@ -426,14 +426,31 @@ type CarouselProps = {
   /** Spinner colour and empty-state copy. */
   accent?: string;
   emptyTitle?: string;
+  /** Carousel position, owned by the parent so the centre-card glow can follow it. */
+  pos?: SharedValue<number>;
 };
 
+/** Makes a centre-card overlay (the glow rim) slide/scale with the card nearest the centre and fade at the hand-off. */
+export function useActiveGlowStyle(pos: SharedValue<number>, geo: CarouselGeo = CREATOR_GEO) {
+  return useAnimatedStyle(() => {
+    const o = Math.round(pos.value) - pos.value;
+    const a = Math.abs(o);
+    return {
+      opacity: Math.max(0, 1 - a * 2.5),
+      transform: [{ translateX: o * geo.side }, { scale: interpolate(a, [0, 1], [1, geo.sideScale]) }],
+    };
+  });
+}
+
 /** Looping, autoplaying, swipeable card carousel shared by the role versions of the posts section. */
-export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREATOR_GEO, top = 68, accent = '#f26930', emptyTitle = 'No posts yet' }: CarouselProps) {
+export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREATOR_GEO, top = 68, accent = '#f26930', emptyTitle = 'No posts yet', pos: posProp }: CarouselProps) {
   const { width } = useWindowDimensions();
   const screenScale = width / DESIGN_WIDTH;
   const n = posts.length;
-  const pos = useSharedValue(0);
+  const ownPos = useSharedValue(0);
+  const pos = posProp ?? ownPos;
+  // A parent-owned position outlives a remount (tab switch) — start each carousel at card 0.
+  useEffect(() => { pos.value = 0; }, [pos]);
   const index = useRef(0);
   const dragging = useRef(false);
 
@@ -590,6 +607,8 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
   useEffect(() => { if (verified) setVerifiedOpened(true); }, [verified]);
   const ver = usePublicPosts(ownerRole, true, verifiedOpened);
   const { posts: shown, loading } = verified ? ver : all;
+  const pos = useSharedValue(0);
+  const glowStyle = useActiveGlowStyle(pos);
 
   return (
     <PostActionsProvider>
@@ -599,9 +618,10 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
       </View>
       {/* Active Card Glow: conic gradient spinning once every 3s, masked to the 2pt rim around
           the centre card so the gradient never shows behind cards while they slide */}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', height: 374, left: 75, top: 703, width: 290 }, glowStyle]}>
       <MaskedView
         pointerEvents="none"
-        style={{ position: 'absolute', height: 374, left: 75, top: 703, width: 290 }}
+        style={{ position: 'absolute', height: 374, left: 0, top: 0, width: 290 }}
         // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
         maskElement={<View style={{ width: 290, height: 374, borderRadius: 26, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
@@ -609,11 +629,13 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
           <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
         </MotionView>
       </MaskedView>
+      </Animated.View>
       {/* Posts feed */}
       <View style={{ position: 'absolute', height: 438, left: 0, top: 637, width: 440 }}>
         <PostsTabs verified={verified} onSelect={setVerified} theme={theme} />
         <PostsCarousel
           key={verified ? 'verified' : 'latest'}
+          pos={pos}
           posts={shown}
           loading={loading}
           onAction={onAction}
