@@ -764,7 +764,8 @@ export default function CampaignScreen() {
             {/* Tab switcher */}
             <TabBar active={activeTab} onPress={(k) => { setActiveTab(k); }} />
 
-            {/* Quotation requests sent to TV / YouTube channels */}
+            {/* Quotation requests sent to TV / YouTube channels (Brand only: agencies have no channel access) */}
+            {userRole !== 'AGENCY' && (
             <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() => router.push('/my-ad-requests' as any)}
@@ -774,6 +775,7 @@ export default function CampaignScreen() {
                 <Text style={styles.adRequestsText}>Channel ad requests & quotations</Text>
                 <Ionicons name="chevron-forward" size={16} color="#A1A2A4" />
             </TouchableOpacity>
+            )}
 
             {/* Dashboard: what needs attention across all campaigns */}
             {!!summary && (
