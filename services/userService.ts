@@ -191,7 +191,7 @@ export const requestOtp = async (
     role: 'CREATOR' | 'FREELANCER' = 'CREATOR',
 ) => {
     try {
-        console.log(`📱 Requesting OTP for ${phoneNumber} as ${role}...`);
+        console.log(`📱 Requesting OTP as ${role}...`);
         const body = await request('/auth/send-otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -216,7 +216,7 @@ export const verifyOtp = async (
     role: 'CREATOR' | 'FREELANCER' = 'CREATOR',
 ) => {
     try {
-        console.log(`🔐 Verifying OTP for ${phoneNumber} as ${role}...`);
+        console.log(`🔐 Verifying OTP as ${role}...`);
         const body = await request('/auth/verify-otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
