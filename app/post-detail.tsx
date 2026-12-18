@@ -43,6 +43,7 @@ import {
 } from '../services/userService';
 import { getRoleTheme, useRoleTheme } from '../theme/useRoleTheme';
 import { backOrHome } from '../services/homeNavigation';
+import { UserRatingPill } from '../Components/reviews/ProfileReviews';
 
 
 function timeAgo(dateStr?: string) {
@@ -486,6 +487,8 @@ export default function PostDetail() {
                 {!!post.category && (
                   <Text style={styles.categoryText} numberOfLines={1}>{post.category}</Text>
                 )}
+
+                <UserRatingPill userId={owner.id} size={13} style={{ marginTop: 4, alignSelf: 'flex-start' }} />
 
                 {/* Experience badge — same gradient-border/gradient-star
                     treatment as the Home screen's post card. */}

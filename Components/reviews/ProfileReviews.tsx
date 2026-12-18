@@ -25,6 +25,19 @@ export function RatingPill({ summary, size = 12, chip = false, style }: {
 const ROLE = (r?: string) => (r ? r.charAt(0) + r.slice(1).toLowerCase() : '');
 
 /** Profile section: average stars + the latest reviews. Renders nothing until there's at least one. */
+/** RatingPill that loads the user's summary itself — for screens whose data has no rating. */
+export function UserRatingPill({ userId, size = 12, style }: { userId?: string | null; size?: number; style?: StyleProp<ViewStyle> }) {
+    const { token } = useAuth();
+    const [summary, setSummary] = useState<ReviewSummary | null>(null);
+    useEffect(() => {
+        if (!token || !userId) return;
+        let live = true;
+        getUserReviews(token, userId).then((res) => { if (live && res.success) setSummary(res.summary); });
+        return () => { live = false; };
+    }, [token, userId]);
+    return <RatingPill summary={summary} size={size} style={style} />;
+}
+
 export default function ProfileReviews({ userId }: { userId: string }) {
     const { token } = useAuth();
     const [summary, setSummary] = useState<ReviewSummary | null>(null);
