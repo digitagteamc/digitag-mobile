@@ -137,7 +137,7 @@ export default function NotificationsScreen() {
     const loadNotifications = useCallback(async () => {
         if (!token) { setNotifLoading(false); return; }
         const [notifRes, sugRes] = await Promise.all([
-            getNotifications(token, { limit: 30 }),
+            getNotifications(token, { limit: 20 }),
             getFollowSuggestions(token, { limit: 20 }),
         ]);
         setNotifications(notifRes.success ? notifRes.data : []);
@@ -194,7 +194,7 @@ export default function NotificationsScreen() {
     const loadMoreNotifications = async () => {
         if (!token || !notifNextCursor || notifLoadingMore) return;
         setNotifLoadingMore(true);
-        const res = await getNotifications(token, { cursor: notifNextCursor, limit: 30 });
+        const res = await getNotifications(token, { cursor: notifNextCursor, limit: 20 });
         if (res.success) {
             setNotifications((prev) => [...prev, ...res.data]);
             setNotifNextCursor(res.nextCursor);
@@ -399,8 +399,6 @@ export default function NotificationsScreen() {
                     keyExtractor={(n) => n.id}
                     refreshControl={<RefreshControl refreshing={notifRefreshing} onRefresh={onRefreshNotifications} tintColor={theme.primary} />}
                     contentContainerStyle={{ paddingBottom: 140 }}
-                    onEndReachedThreshold={0.4}
-                    onEndReached={loadMoreNotifications}
                     renderItem={({ item }) => (
                         <NotificationItem
                             name={item.title}
@@ -427,6 +425,15 @@ export default function NotificationsScreen() {
                                 <View style={{ paddingVertical: 16 }}>
                                     <ActivityIndicator color={theme.primary} />
                                 </View>
+                            ) : notifNextCursor && notifications.length > 0 ? (
+                                <TouchableOpacity
+                                    style={[styles.seeMoreBtn, { borderColor: theme.primary }]}
+                                    activeOpacity={0.8}
+                                    onPress={loadMoreNotifications}
+                                >
+                                    <Text style={[styles.seeMoreText, { color: theme.primary }]}>See more</Text>
+                                    <Ionicons name="chevron-down" size={16} color={theme.primary} />
+                                </TouchableOpacity>
                             ) : null}
 
                             {suggestions.length > 0 ? (
@@ -463,6 +470,19 @@ export default function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
+    seeMoreBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        alignSelf: 'center',
+        gap: 6,
+        marginVertical: 14,
+        paddingHorizontal: 22,
+        paddingVertical: 9,
+        borderRadius: 20,
+        borderWidth: 1,
+    },
+    seeMoreText: { fontSize: 14, fontWeight: '600' },
     safe: { flex: 1, backgroundColor: palette.background },
     header: {
         flexDirection: 'row',
