@@ -5,24 +5,14 @@ import { useAuth } from '../../context/AuthContext';
 import { getUserReviews, type ReviewSummary, type UserReview } from '../../services/userService';
 
 /** "★ 4.8 · 12 reviews" — compact, for cards and headers. */
-export function RatingPill({ summary, size = 12, chip = false, hideEmpty = false, style }: {
+export function RatingPill({ summary, size = 12, chip = false, style }: {
     summary?: ReviewSummary | null;
     size?: number;
     /** Dark translucent backing, for sitting on photos. */
     chip?: boolean;
-    /** Render nothing (instead of a grey "No ratings") when the user is unrated. */
-    hideEmpty?: boolean;
     style?: StyleProp<ViewStyle>;
 }) {
-    if (!summary || !summary.count || summary.average == null) {
-        if (hideEmpty) return null;
-        return (
-            <View style={[styles.pill, chip && styles.pillChip, style]}>
-                <Ionicons name="star-outline" size={size} color="rgba(255,255,255,0.45)" />
-                <Text numberOfLines={1} style={[styles.pillCount, { fontSize: size - 1 }]}>No ratings</Text>
-            </View>
-        );
-    }
+    if (!summary || !summary.count || summary.average == null) return null;
     return (
         <View style={[styles.pill, chip && styles.pillChip, style]}>
             <Ionicons name="star" size={size} color="#FFB800" />
@@ -39,20 +29,13 @@ const ROLE = (r?: string) => (r ? r.charAt(0) + r.slice(1).toLowerCase() : '');
 export function UserRatingPill({ userId, size = 12, style }: { userId?: string | null; size?: number; style?: StyleProp<ViewStyle> }) {
     const { token } = useAuth();
     const [summary, setSummary] = useState<ReviewSummary | null>(null);
-    const [loaded, setLoaded] = useState(false);
     useEffect(() => {
         if (!token || !userId) return;
         let live = true;
-        setLoaded(false);
-        getUserReviews(token, userId).then((res) => {
-            if (!live || !res.success) return;
-            setSummary(res.summary);
-            setLoaded(true);
-        });
+        getUserReviews(token, userId).then((res) => { if (live && res.success) setSummary(res.summary); });
         return () => { live = false; };
     }, [token, userId]);
-    // Stay hidden until the summary arrives so "No ratings" never flashes before real stars.
-    return <RatingPill summary={summary} size={size} hideEmpty={!loaded} style={style} />;
+    return <RatingPill summary={summary} size={size} style={style} />;
 }
 
 export default function ProfileReviews({ userId }: { userId: string }) {
