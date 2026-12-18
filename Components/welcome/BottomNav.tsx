@@ -33,16 +33,16 @@ const fourTabs = (home: number, compass: number, chat: number, user: number): Na
   { key: 'profile', label: 'Profile', icon: user, iconLeft: 384, labelLeft: 378.5, hitLeft: 356, action: 'Hit/Profile' },
 ];
 
-// Brand / Agency: Home · Messages · (post) · Profile · Explore.
+// Brand / Agency: Home · Explore · (post) · Messages · Profile — same order as the Creator nav.
 const BRAND_ITEMS: NavItem[] = [
   { key: 'home', label: 'Home', icon: BRAND_HOME, iconLeft: 32, labelLeft: 27, hitLeft: 4, action: 'Hit/Home' },
-  { key: 'messages', label: 'Messages', icon: BRAND_CHAT, iconLeft: 120, labelLeft: 103.5, hitLeft: 92, action: 'Hit/Messages' },
-  { key: 'profile', label: 'Profile', icon: BRAND_USER, iconLeft: 296, labelLeft: 290.5, hitLeft: 268, action: 'Hit/Profile' },
-  { key: 'explore', label: 'Explore', icon: BRAND_COMPASS, iconLeft: 384, labelLeft: 375.5, hitLeft: 356, action: 'Hit/Explore' },
+  { key: 'explore', label: 'Explore', icon: BRAND_COMPASS, iconLeft: 120, labelLeft: 111.5, hitLeft: 92, action: 'Hit/Explore' },
+  { key: 'messages', label: 'Messages', icon: BRAND_CHAT, iconLeft: 296, labelLeft: 279.5, hitLeft: 268, action: 'Hit/Messages' },
+  { key: 'profile', label: 'Profile', icon: BRAND_USER, iconLeft: 384, labelLeft: 378.5, hitLeft: 356, action: 'Hit/Profile' },
 ];
 
 // Freelancer: Figma "Bottom Nav (Freelancer)" (13471:151530): same bar, orange active Home.
-// Brand: Figma "Home – Brand v3" → "Bottom Nav" (13506:19434): blue, Home · Messages · (post) · Profile · Explore
+// Brand: Figma "Home – Brand v3" → "Bottom Nav" (13506:19434): blue, Home · Explore · (post) · Messages · Profile
 // (Explore took the design's Shortlist slot; it shows Creator posts for Brand accounts).
 const NAV_VARIANTS = {
   creator: { bar: A.imgBar, dot: A.imgActiveDot, active: '#ff7ab6', items: fourTabs(A.imgIconHome, A.imgIconCompass, A.imgIconChat, A.imgIconUser) },
