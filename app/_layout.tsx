@@ -55,6 +55,30 @@ Sentry.init({
     tracesSampleRate: 0.1,
 });
 
+// Screens that only make sense with a session. Reached without one (deep link,
+// notification tap after logout, expired refresh token) they used to spin
+// forever because their loaders bail out on a missing token — send to Login.
+const MEMBER_ONLY = new Set([
+    'my-collabs', 'my-posts', 'saved-posts', 'notifications', 'privacysettings', 'shortlist',
+    'my-requirements', 'my-ad-requests', 'requirement-responses', 'blocked-users', 'profile-viewers',
+    'analytics', 'analytics-brand', 'create-post', 'Brand-Create-Campaign', 'select-ad-types',
+    'switch-role', 'suggestions', 'chat', 'call', 'apply-collab', 'brands',
+]);
+const MEMBER_ONLY_BRANDS_PUBLIC = new Set(['/brands']); // the /brands list itself is browsable
+
+function AuthRouteGuard() {
+    const router = useRouter();
+    const pathname = usePathname();
+    const { token, isLoading } = useAuth();
+    useEffect(() => {
+        if (isLoading || token) return;
+        const first = pathname.split('/').filter(Boolean)[0] || '';
+        if (!MEMBER_ONLY.has(first) || MEMBER_ONLY_BRANDS_PUBLIC.has(pathname)) return;
+        router.replace('/login' as any);
+    }, [isLoading, token, pathname, router]);
+    return null;
+}
+
 function NotificationHandler() {
     const router = useRouter();
     const { token, userRole } = useAuth();
@@ -231,6 +255,7 @@ function RootLayout() {
                     <ProfileGateProvider>
                     <CallProvider>
                         <NotificationHandler />
+                        <AuthRouteGuard />
                         <OngoingCallBar />
                         <Stack
                             screenOptions={{

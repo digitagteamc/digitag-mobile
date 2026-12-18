@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { contactTeamC } from '../services/roles';
+import { contactTeamC, isCompanyRole } from '../services/roles';
 import { AdPreviewSheet } from '../Components/AdPreviewVideo';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { getChannelById } from '../services/userService';
@@ -120,6 +120,11 @@ export default function YoutubeChannelDetailScreen() {
     const openQuote = (adTypeId?: string) => {
         // Agencies book channel ads through TeamC, like all their outreach.
         if (userRole === 'AGENCY') { contactTeamC(`advertising on ${channelName}`); return; }
+        // Channel ads are booked by Brands; the quote API refuses everyone else.
+        if (userRole && !isCompanyRole(userRole)) {
+            Alert.alert('For brands', 'Channel ads are booked by brand accounts. Switch to a Brand profile to request a quote.');
+            return;
+        }
         if (!requireProfile('request an ad')) return;
         if (!channel) {
             // Home falls back to built-in sample channels when the server has
@@ -359,7 +364,7 @@ export default function YoutubeChannelDetailScreen() {
                                 lineHeight: 18,
                             }}
                         >
-                            {description}
+                            {description || 'This channel hasn’t added a description yet.'}
                         </Text>
                     </View>
 
@@ -940,7 +945,8 @@ export default function YoutubeChannelDetailScreen() {
                 )}
             </ScrollView>
 
-            {/* Collaboration button */}
+            {/* Collaboration button — Brands/Agencies (and guests, who get the login prompt) */}
+            {(!userRole || isCompanyRole(userRole)) && (
             <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 12 }}>
                 <TouchableOpacity onPress={() => openQuote()} activeOpacity={0.85} style={{ borderRadius: 26, overflow: 'hidden' }}>
                     <LinearGradient
@@ -955,6 +961,7 @@ export default function YoutubeChannelDetailScreen() {
                     </LinearGradient>
                 </TouchableOpacity>
             </View>
+            )}
             <AdPreviewSheet preview={previewSheet} onClose={() => setPreviewSheet(null)} />
         </SafeAreaView>
     );

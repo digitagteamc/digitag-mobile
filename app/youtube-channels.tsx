@@ -196,8 +196,13 @@ export default function YoutubeChannelsScreen() {
                         <View style={{ alignItems: 'center', marginTop: 60, gap: 10 }}>
                             <Ionicons name="logo-youtube" size={40} color={palette.borderStrong} />
                             <Text style={{ color: palette.textMuted, fontSize: 14, fontFamily: fonts.regular }}>
-                                No channels found
+                                {token ? 'No channels found' : 'Log in to see channels'}
                             </Text>
+                            {!token && (
+                                <TouchableOpacity onPress={() => router.push('/login' as any)} activeOpacity={0.85} style={{ marginTop: 6, backgroundColor: BRAND_PRIMARY, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 }}>
+                                    <Text style={{ color: '#fff', fontSize: 13, fontFamily: fonts.semibold }}>Log in</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
                         <View style={{ alignItems: 'center', marginTop: 60 }}>

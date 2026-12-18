@@ -44,6 +44,23 @@ export function PostActionsProvider({ children }: { children: React.ReactNode })
 
   const isSelf = useCallback((p: ActionPost) => Boolean(userId) && p.ownerId === userId, [userId]);
 
+  // Chat and calls unlock only after the owner accepts a collab (backend rule). Instead of
+  // a raw error, explain it and offer the post, where the collab request is sent.
+  const explainLocked = useCallback((p: ActionPost, what: 'chat' | 'call', error?: string) => {
+    if (error && /collaboration/i.test(error)) {
+      Alert.alert(
+        'Send a collab request first',
+        `${what === 'chat' ? 'Chat' : 'Calls'} with ${p.name || 'this member'} unlock once they accept your collab request.`,
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'View post', onPress: () => router.push({ pathname: '/post-detail', params: { postId: p.id } } as any) },
+        ],
+      );
+      return true;
+    }
+    return false;
+  }, [router]);
+
   const toggleSave = useCallback(async (p: ActionPost) => {
     if (!requireProfile('save this post') || !token) return;
     const was = saved.has(p.id);
@@ -59,8 +76,8 @@ export function PostActionsProvider({ children }: { children: React.ReactNode })
     if (isSelf(p)) { Alert.alert('This is your post', 'You can’t message yourself.'); return; }
     const res = await openConversationWith(token, p.ownerId);
     if (res.success && res.data?.id) router.push({ pathname: '/chat/[id]', params: { id: res.data.id } } as any);
-    else Alert.alert('Could not open chat', (res as any).error || 'Please try again.');
-  }, [requireProfile, token, isSelf, router]);
+    else if (!explainLocked(p, 'chat', (res as any).error)) Alert.alert('Could not open chat', (res as any).error || 'Please try again.');
+  }, [requireProfile, token, isSelf, router, explainLocked]);
 
   const call = useCallback(async (p: ActionPost) => {
     if (blockAgencyContact()) return;
@@ -82,13 +99,13 @@ export function PostActionsProvider({ children }: { children: React.ReactNode })
             remoteImage: p.avatarUri || '',
           },
         } as any);
-      } else {
+      } else if (!explainLocked(p, 'call', (res as any).error)) {
         Alert.alert('Could not start call', (res as any).error || 'Please try again.');
       }
     } catch (err: any) {
       Alert.alert('Could not start call', err?.message || 'Network error.');
     }
-  }, [requireProfile, token, isSelf, callCtx, router]);
+  }, [requireProfile, token, isSelf, callCtx, router, explainLocked]);
 
   const share = useCallback(async (p: ActionPost) => {
     try {

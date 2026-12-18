@@ -74,7 +74,7 @@ export default function PostButton({ onAction, variant = 'creator' }: SectionPro
   return (
     <>
     {/* Post Button (fixed) */}
-    <View style={{ position: "absolute", bottom: 0, height: 124, left: 0, width: 440 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", bottom: 0, height: 124, left: 0, width: 440 }}>
       {/* Post FAB */}
       <Pressable onPress={() => onAction("Post FAB")} style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)", left: 192, borderRadius: 28, width: 56, height: 56, top: 18, boxShadow: `0px 6px 8px ${v.shadow}` }}>
         <LinearGradient pointerEvents="none" colors={v.gradient} locations={[0.14, 0.86]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 28 }} />

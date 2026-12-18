@@ -246,7 +246,8 @@ export default function CreatePostSection({ onAction, variant = 'creator' }: Sec
           </T>
         </View>
       </Pressable>
-      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 15, color: "#8a90a0", fontSize: 9, top: 148.06, letterSpacing: 1, width: 1000 }}>
+      {/* Narrow box: at width 1000 this label sat on top of the chips and swallowed most taps on them. */}
+      <T style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 15, color: "#8a90a0", fontSize: 9, top: 148.06, letterSpacing: 1, width: 54 }} numberOfLines={1}>
         {"POPULAR"}
       </T>
       {/* How it works */}

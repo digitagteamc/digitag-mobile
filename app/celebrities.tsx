@@ -147,8 +147,13 @@ export default function CelebritiesScreen() {
                         <View style={{ alignItems: 'center', marginTop: 60, gap: 10 }}>
                             <Ionicons name="star-outline" size={40} color={palette.borderStrong} />
                             <Text style={{ color: palette.textMuted, fontSize: 14, fontFamily: fonts.regular }}>
-                                No celebrities found
+                                {token ? 'No celebrities found' : 'Log in to see celebrities'}
                             </Text>
+                            {!token && (
+                                <TouchableOpacity onPress={() => router.push('/login' as any)} activeOpacity={0.85} style={{ marginTop: 6, backgroundColor: BRAND_PRIMARY, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 }}>
+                                    <Text style={{ color: '#fff', fontSize: 13, fontFamily: fonts.semibold }}>Log in</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
                         <View style={{ alignItems: 'center', marginTop: 60 }}>

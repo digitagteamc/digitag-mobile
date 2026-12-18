@@ -20,7 +20,7 @@ import { backOrHome } from '../services/homeNavigation';
 
 export default function AnalyticsScreen() {
   const router = useRouter();
-  const { token, isProfileCompleted, userRole } = useAuth();
+  const { token, isProfileCompleted, userRole, isLoading } = useAuth();
   const theme = useRoleTheme();
 
   const [loading, setLoading] = useState(true);
@@ -33,6 +33,9 @@ export default function AnalyticsScreen() {
   const [postCount, setPostCount] = useState(0);
 
   useEffect(() => {
+    // Wait for session restore — opened from a link/notification on a cold
+    // start, token is still null for a moment and this bounced signed-in users to Login.
+    if (isLoading) return;
     if (!token) {
       router.replace('/login' as any);
       return;
@@ -71,7 +74,7 @@ export default function AnalyticsScreen() {
       }
     };
     load();
-  }, [token]);
+  }, [token, isLoading]);
 
   if (!token || !isProfileCompleted) return null;
 

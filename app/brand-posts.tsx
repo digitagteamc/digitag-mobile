@@ -11,6 +11,7 @@ import CollabListCard from '../Components/CollabListCard';
 import { useBrandPostActions } from '../Components/OpportunitiesSection';
 import { PAID_COLLAB_SVGS } from '../Components/paidCollabSvgs';
 import { useAuth } from '../context/AuthContext';
+import { isCompanyRole } from '../services/roles';
 import { getOpenRequirements } from '../services/userService';
 import { fonts } from '../theme/colors';
 
@@ -87,7 +88,10 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
 }) {
     const router = useRouter();
     const insets = useSafeAreaInsets();
-    const { token } = useAuth();
+    const { token, userRole } = useAuth();
+    // Open collabs are for Creators / Freelancers to apply to — the API 403s
+    // Brands/Agencies, which used to read as "No collabs here yet".
+    const isCompany = isCompanyRole(userRole);
     const [ownSortOpen, setOwnSortOpen] = useState(false);
     const sortOpen = sortOpenProp ?? ownSortOpen;
     const setSortOpen = onSortOpenChange ?? setOwnSortOpen;
@@ -106,7 +110,7 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
     const openApply = (item: any) => router.push({ pathname: '/apply-collab', params: { id: item.id } } as any);
 
     const load = useCallback(async (opts: { niche?: string; sort: Sort }) => {
-        if (!token) { setLoading(false); return; }
+        if (!token || isCompany) { setLoading(false); setRefreshing(false); return; }
         const res = await getOpenRequirements(token, { niche: opts.niche, sort: opts.sort, page: 1, limit: PAGE_SIZE });
         if (res.success) {
             setItems(res.data);
@@ -117,12 +121,12 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
         }
         setLoading(false);
         setRefreshing(false);
-    }, [token]);
+    }, [token, isCompany]);
 
     useFocusEffect(useCallback(() => { load({ niche, sort }); }, [load, niche, sort]));
 
     const loadMore = async () => {
-        if (!token || loadingMore || !hasMoreRef.current) return;
+        if (!token || isCompany || loadingMore || !hasMoreRef.current) return;
         setLoadingMore(true);
         const next = pageRef.current + 1;
         const res = await getOpenRequirements(token, { niche, sort, page: next, limit: PAGE_SIZE });
@@ -214,12 +218,30 @@ export function BrandPostsList({ sortOpen: sortOpenProp, onSortOpenChange, botto
                     loading ? (
                         <ActivityIndicator color="#1A8CFF" size="large" style={{ marginTop: 60 }} />
                     ) : (
-                        <View style={styles.empty}>
-                            <Text style={styles.emptyTitle}>No collabs here yet</Text>
-                            <Text style={styles.emptyText}>
-                                {niche ? 'Try another category, or check back soon.' : 'New brand collabs will show up here.'}
-                            </Text>
-                        </View>
+                        !token ? (
+                            <View style={styles.empty}>
+                                <Text style={styles.emptyTitle}>Log in to see paid collabs</Text>
+                                <Text style={styles.emptyText}>Brands post paid work here for creators and freelancers.</Text>
+                                <TouchableOpacity onPress={() => router.push('/login' as any)} style={styles.emptyBtn} activeOpacity={0.85}>
+                                    <Text style={styles.emptyBtnText}>Log in</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ) : isCompany ? (
+                            <View style={styles.empty}>
+                                <Text style={styles.emptyTitle}>Paid collabs are for creators</Text>
+                                <Text style={styles.emptyText}>Creators and freelancers apply to campaigns here. Manage yours in My campaigns.</Text>
+                                <TouchableOpacity onPress={() => router.push('/my-requirements' as any)} style={styles.emptyBtn} activeOpacity={0.85}>
+                                    <Text style={styles.emptyBtnText}>My campaigns</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ) : (
+                            <View style={styles.empty}>
+                                <Text style={styles.emptyTitle}>No collabs here yet</Text>
+                                <Text style={styles.emptyText}>
+                                    {niche ? 'Try another category, or check back soon.' : 'New brand collabs will show up here.'}
+                                </Text>
+                            </View>
+                        )
                     )
                 }
                 ListFooterComponent={loadingMore ? <ActivityIndicator color="#1A8CFF" style={{ marginTop: 16 }} /> : null}
@@ -322,7 +344,9 @@ const styles = StyleSheet.create({
 
     empty: { alignItems: 'center', marginTop: 60, gap: 6 },
     emptyTitle: { color: '#fff', fontSize: 15, fontFamily: fonts.semibold },
-    emptyText: { color: '#A9B8DA', fontSize: 12, fontFamily: fonts.regular, textAlign: 'center' },
+    emptyText: { color: '#A9B8DA', fontSize: 12, fontFamily: fonts.regular, textAlign: 'center', paddingHorizontal: 24 },
+    emptyBtn: { marginTop: 12, backgroundColor: '#1A8CFF', borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 },
+    emptyBtnText: { color: '#fff', fontSize: 13, fontFamily: fonts.semibold },
 
     sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
     sheet: {
