@@ -241,6 +241,7 @@ export default function BrandProfileScreen() {
     { label: 'My Campaigns', hint: 'Manage & review', icon: 'megaphone', tint: '#4C8DFF', route: '/brands/campaign' },
     { label: 'Analytics', hint: 'Reach & responses', icon: 'stats-chart', tint: '#22C55E', route: '/analytics-brand' },
     { label: 'Ad Requests', hint: 'YouTube ad slots', icon: 'tv', tint: '#FF5A6E', route: '/my-ad-requests' },
+    { label: 'Shortlist', hint: 'Saved creators', icon: 'bookmark', tint: '#A78BFA', route: '/shortlist' },
     { label: 'Celebrities', hint: 'Book star talent', icon: 'star', tint: '#FFB800', route: '/celebrities' },
   ];
 

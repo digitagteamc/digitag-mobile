@@ -70,7 +70,7 @@ export default function TabsLayout() {
                     case 'Hit/Explore': navigateTab(props, 'explore'); return;
                     case 'Hit/Messages': navigateTab(props, 'messages'); return;
                     case 'Hit/Profile': navigateTab(props, 'profile'); return;
-                    case 'Hit/Shortlist': router.push('/coming-soon' as any); return;
+                    case 'Hit/Shortlist': router.push('/shortlist' as any); return;
                     case 'Post FAB':
                         if (isBrand) {
                             if (!requireProfile('create a campaign')) return;

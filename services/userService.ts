@@ -1129,6 +1129,34 @@ export const getSavedPostIds = async (token: string) => {
     }
 };
 
+// ── Shortlist (Brands / Agencies save creators & freelancers) ──
+export const getShortlistIds = async (token: string) => {
+    try {
+        const body = await request('/shortlist/ids', { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as string[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as string[] };
+    }
+};
+
+export const getShortlist = async (token: string) => {
+    try {
+        const body = await request('/shortlist', { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[] };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: [] as any[] };
+    }
+};
+
+export const setShortlisted = async (token: string, userId: string, on: boolean) => {
+    try {
+        await request(`/shortlist/${userId}`, { method: on ? 'POST' : 'DELETE', headers: authHeaders(token) });
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
 export const getSavedPosts = async (token: string) => {
     try {
         const body = await request('/posts/saved/list', { method: 'GET', headers: authHeaders(token) });

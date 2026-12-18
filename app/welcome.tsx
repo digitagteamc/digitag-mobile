@@ -100,7 +100,7 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     'Hit/Profile': '/(tabs)/profile',
     'Log in': '/(tabs)/profile',
     Search: '/searchbar',
-    'Hit/Shortlist': '/coming-soon',
+    'Hit/Shortlist': '/shortlist',
     Notifications: '/notifications',
     Chat: '/(tabs)/messages',
     'Post FAB': '/create-post',

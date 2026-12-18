@@ -57,6 +57,7 @@ import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import ReportModal from '../Components/ui/ReportModal';
 import PortfolioImageCarousel from '../Components/PortfolioImageCarousel';
+import { useShortlist } from '../services/shortlist';
 import { backOrHome } from '../services/homeNavigation';
 
 export default function CreatorDetails() {
@@ -66,6 +67,7 @@ export default function CreatorDetails() {
     const { width: screenWidth } = useWindowDimensions();
     const cardMaxWidth = Math.min(408, screenWidth - 40);
     const { token, userId: myId, userRole } = useAuth();
+    const shortlist = useShortlist();
     const call = useCall();
     const { requireProfile, isProfileCompleted } = useProfileGate();
     const { id: paramId, userId: paramUserId, postId: paramPostId } = useLocalSearchParams<{ id?: string; userId?: string; postId?: string }>();
@@ -538,6 +540,11 @@ export default function CreatorDetails() {
                             {contactUnlocked && (
                                 <TouchableOpacity style={styles.topIconBtn} onPress={handleCall}>
                                     <Ionicons name="call-outline" size={24} color="#fff" />
+                                </TouchableOpacity>
+                            )}
+                            {canInvite && resolvedUserId && (
+                                <TouchableOpacity style={styles.topIconBtn} onPress={() => shortlist.toggle(String(resolvedUserId))} accessibilityLabel="Shortlist">
+                                    <Ionicons name={shortlist.isShortlisted(String(resolvedUserId)) ? 'bookmark' : 'bookmark-outline'} size={22} color="#fff" />
                                 </TouchableOpacity>
                             )}
                             <TouchableOpacity style={styles.topIconBtn} onPress={() => setShowActionMenu(true)}>
