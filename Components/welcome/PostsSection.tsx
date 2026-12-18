@@ -409,7 +409,7 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
 function CarouselCard({ i, n, pos, geo, children, onPress }: { i: number; n: number; pos: SharedValue<number>; geo: CarouselGeo; children: React.ReactNode; onPress: () => void }) {
   const style = useCardStyle(i, n, pos, geo);
   return (
-    <Animated.View style={[{ position: 'absolute', left: geo.left, top: 0, width: geo.w, height: geo.h }, style]}>
+    <Animated.View style={[{ position: 'absolute', left: geo.left, top: GLOW_PAD, width: geo.w, height: geo.h }, style]}>
       <Pressable onPress={onPress} style={FILL}>{children}</Pressable>
     </Animated.View>
   );
@@ -426,10 +426,32 @@ type CarouselProps = {
   /** Spinner colour and empty-state copy. */
   accent?: string;
   emptyTitle?: string;
+  /** Drawn over the centre card (e.g. the spinning glow rim), in card coordinates; it slides and
+   *  scales with whichever card is nearest the centre and fades out at the hand-off. */
+  activeOverlay?: React.ReactNode;
 };
 
+/** Room above/below the cards so an overlay rim drawn just outside the card isn't clipped. */
+const GLOW_PAD = 4;
+
+function ActiveOverlay({ pos, geo, children }: { pos: SharedValue<number>; geo: CarouselGeo; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => {
+    const o = Math.round(pos.value) - pos.value;
+    const a = Math.abs(o);
+    return {
+      opacity: Math.max(0, 1 - a * 2.5),
+      transform: [{ translateX: o * geo.side }, { scale: interpolate(a, [0, 1], [1, geo.sideScale]) }],
+    };
+  });
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: geo.left, top: GLOW_PAD, width: geo.w, height: geo.h, zIndex: 200 }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Looping, autoplaying, swipeable card carousel shared by the role versions of the posts section. */
-export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREATOR_GEO, top = 68, accent = '#f26930', emptyTitle = 'No posts yet' }: CarouselProps) {
+export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREATOR_GEO, top = 68, accent = '#f26930', emptyTitle = 'No posts yet', activeOverlay }: CarouselProps) {
   const { width } = useWindowDimensions();
   const screenScale = width / DESIGN_WIDTH;
   const n = posts.length;
@@ -474,9 +496,9 @@ export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREA
 
   return (
     <GestureDetector gesture={pan}>
-      <View style={{ position: 'absolute', height: geo.h, left: 0, overflow: 'hidden', top, width: 440 }}>
+      <View style={{ position: 'absolute', height: geo.h + GLOW_PAD * 2, left: 0, overflow: 'hidden', top: top - GLOW_PAD, width: 440 }}>
         {loading || n === 0 ? (
-          <View style={{ position: 'absolute', left: geo.left, top: 0, width: geo.w, height: geo.h, borderRadius: 24, backgroundColor: '#121212', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <View style={{ position: 'absolute', left: geo.left, top: GLOW_PAD, width: geo.w, height: geo.h, borderRadius: 24, backgroundColor: '#121212', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             {loading ? <ActivityIndicator color={accent} /> : (
               <>
                 <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 16, color: '#ffffff' }}>{emptyTitle}</T>
@@ -502,6 +524,7 @@ export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREA
             {renderCard(post)}
           </CarouselCard>
         ))}
+        {!loading && n > 0 && !!activeOverlay && <ActiveOverlay pos={pos} geo={geo}>{activeOverlay}</ActiveOverlay>}
       </View>
     </GestureDetector>
   );
@@ -597,18 +620,6 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
       <View pointerEvents="none" style={{ position: 'absolute', height: 485.57, left: 0, top: 682.43, width: 440 }}>
         <LinearGradient colors={[`${th.tray}0.07)`, `${th.tray}0.03)`, `${th.tray}0)`]} locations={[0, 0.55, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
       </View>
-      {/* Active Card Glow: conic gradient spinning once every 3s, masked to the 2pt rim around
-          the centre card so the gradient never shows behind cards while they slide */}
-      <MaskedView
-        pointerEvents="none"
-        style={{ position: 'absolute', height: 374, left: 75, top: 703, width: 290 }}
-        // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
-        maskElement={<View style={{ width: 290, height: 374, borderRadius: 26, borderWidth: 2, borderColor: '#ffffff' }} />}
-      >
-        <MotionView id="13125:17400" style={{ position: 'absolute', left: -115, width: 520, height: 520, top: -73 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
-        </MotionView>
-      </MaskedView>
       {/* Posts feed */}
       <View style={{ position: 'absolute', height: 438, left: 0, top: 637, width: 440 }}>
         <PostsTabs verified={verified} onSelect={setVerified} theme={theme} />
@@ -620,6 +631,20 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
           accent={th.tint}
           emptyTitle={verified ? 'No verified posts yet' : 'No posts yet'}
           renderCard={(post) => (verified ? <VerifiedCard post={post} onAction={onAction} /> : <LatestCard post={post} onAction={onAction} />)}
+          activeOverlay={
+            // Active Card Glow: conic gradient spinning once every 3s, masked to the 2pt rim around
+            // the centre card; it rides with the card while swiping instead of staying put.
+            <MaskedView
+              pointerEvents="none"
+              style={{ position: 'absolute', height: 374, left: -2, top: -2, width: 290 }}
+              // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
+              maskElement={<View style={{ width: 290, height: 374, borderRadius: 26, borderWidth: 2, borderColor: '#ffffff' }} />}
+            >
+              <MotionView id="13125:17400" style={{ position: 'absolute', left: -115, width: 520, height: 520, top: -73 }}>
+                <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+              </MotionView>
+            </MaskedView>
+          }
         />
       </View>
       {/* Btn/Explore now ("View all posts") with the light sweeping along its border */}
