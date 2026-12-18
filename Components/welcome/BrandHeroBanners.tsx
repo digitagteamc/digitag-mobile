@@ -6,7 +6,8 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Image, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { MotionView, useTrackValue } from './keyframes';

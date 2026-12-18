@@ -9,7 +9,6 @@ import {
     ActivityIndicator,
     Alert,
     FlatList,
-    Image,
     ImageBackground,
     Keyboard,
     Linking,
@@ -24,6 +23,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { GestureHandlerRootView, Swipeable } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,7 +1,8 @@
 // Generated from Figma "Home – Creator v3 (Illustrations)" (node 13125:16338).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import React from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Svg, { ClipPath, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { A } from './assets';
 import { FILL, T, type SectionProps } from './primitives';

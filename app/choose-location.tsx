@@ -2,13 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
-    Image,
     SectionList,
     Text,
     TouchableOpacity,
     View,
     useWindowDimensions,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { palette } from '../theme/colors';

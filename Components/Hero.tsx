@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, Image, Dimensions, SafeAreaView } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, Dimensions, SafeAreaView } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/context/AuthContext';

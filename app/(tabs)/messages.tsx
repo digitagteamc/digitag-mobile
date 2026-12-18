@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
-    Image,
     Linking,
     RefreshControl,
     StatusBar,
@@ -13,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../../Components/ui/GlassSearchBar';
 import { useAuth } from '../../context/AuthContext';

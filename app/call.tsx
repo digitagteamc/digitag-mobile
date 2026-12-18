@@ -5,13 +5,13 @@ import React, { useEffect, useRef } from 'react';
 import {
     Alert,
     BackHandler,
-    Image,
     StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';

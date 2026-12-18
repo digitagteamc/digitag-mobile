@@ -16,24 +16,25 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  FlatList,
-  Image,
-  ImageBackground,
-  InteractionManager,
-  Linking,
-  Modal,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Alert,
+    Dimensions,
+    FlatList,
+    ImageBackground,
+    InteractionManager,
+    Linking,
+    Modal,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    Image as RNImage,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -651,7 +652,7 @@ const formatBudgetK = (value: string | number) => {
 };
 
 
-const AnimatedImage = Animated.createAnimatedComponent(Image);
+const AnimatedImage = Animated.createAnimatedComponent(RNImage);
 
 // Filter drawer (Collab Type / Experience / Language / Location) slides in
 // from the right and covers the full screen: a left-side list of filter

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Image, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 
 const Pill = ({ label, style, className }: { label: string; style?: any; className?: string }) => (

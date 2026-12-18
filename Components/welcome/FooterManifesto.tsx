@@ -5,7 +5,8 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useContext } from 'react';
-import { Image, ImageSourcePropType, Pressable, View } from 'react-native';
+import { ImageSourcePropType, Pressable, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { A } from './assets';

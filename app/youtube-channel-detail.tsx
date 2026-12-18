@@ -6,7 +6,6 @@ import {
     ActivityIndicator,
     Alert,
     FlatList,
-    Image,
     SafeAreaView,
     ScrollView,
     StatusBar,
@@ -14,6 +13,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { contactTeamC, isCompanyRole } from '../services/roles';

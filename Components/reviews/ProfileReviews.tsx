@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { useAuth } from '../../context/AuthContext';
 import { getUserReviews, type ReviewSummary, type UserReview } from '../../services/userService';
 

@@ -7,7 +7,6 @@ import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    Image,
     Modal,
     SafeAreaView,
     ScrollView,
@@ -18,6 +17,7 @@ import {
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import DeliverablePicker from '../Components/campaign/DeliverablePicker';

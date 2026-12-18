@@ -20,7 +20,6 @@ import {
     ActivityIndicator,
     Alert,
     FlatList,
-    Image,
     ListRenderItemInfo,
     RefreshControl,
     StyleSheet,
@@ -28,6 +27,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { deletePost, getMyBrandRequirements, updatePostStatus, type CampaignSummary } from '../../services/userService';

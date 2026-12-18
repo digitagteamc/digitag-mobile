@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { Ionicons } from '@expo/vector-icons';
 import { fonts, palette, Role } from '../../theme/colors';
 import { getRoleTheme } from '../../theme/useRoleTheme';

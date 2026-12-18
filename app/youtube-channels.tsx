@@ -4,11 +4,11 @@ import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
-    Image,
     Text,
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Circle, Defs, RadialGradient, Stop, Svg } from 'react-native-svg';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';

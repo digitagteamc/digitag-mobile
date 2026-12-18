@@ -6,7 +6,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
     FlatList,
-    Image,
     ImageBackground,
     ActivityIndicator,
     Linking,
@@ -17,6 +16,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';

@@ -5,7 +5,6 @@ import React, { useEffect, useRef } from 'react';
 import {
     Animated,
     Dimensions,
-    Image,
     Modal,
     Pressable,
     StyleSheet,
@@ -13,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 
 const { width } = Dimensions.get('window');
 

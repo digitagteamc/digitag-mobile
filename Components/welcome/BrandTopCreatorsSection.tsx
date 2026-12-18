@@ -6,7 +6,8 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
 import { RatingPill } from '../reviews/ProfileReviews';

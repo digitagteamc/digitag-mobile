@@ -12,7 +12,6 @@ import {
     ActivityIndicator,
     Alert,
     BackHandler,
-    Image,
     KeyboardAvoidingView,
     Linking,
     Modal,
@@ -22,8 +21,9 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    View
+    View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import ProfileTypeDropdown from '../../Components/ui/ProfileTypeDropdown';

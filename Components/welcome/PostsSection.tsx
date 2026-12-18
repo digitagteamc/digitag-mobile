@@ -5,8 +5,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, interpolate, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -14,7 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getFeed } from '../../services/userService';
 import { creatorRoute } from './liveData';
 import { RatingPill } from '../reviews/ProfileReviews';
-import { MotionView } from './keyframes';
+import { MotionView, PageScrollingContext } from './keyframes';
 import { useSectionActive } from './motion';
 import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
@@ -462,11 +463,13 @@ export function PostsCarousel({ posts, loading, onAction, renderCard, geo = CREA
   // Autoplay, like the Figma carousel (paused while the user is dragging, while the section is
   // scrolled off screen and while another screen is on top; it resumes from the same card).
   const active = useSectionActive();
+  // Don't slide cards while the page itself is scrolling (same reason the page clock pauses).
+  const pageScrolling = useContext(PageScrollingContext);
   useEffect(() => {
     if (n < 2 || !active) return;
-    const t = setInterval(() => { if (!dragging.current) goTo(index.current + 1); }, AUTOPLAY_MS);
+    const t = setInterval(() => { if (!dragging.current && !pageScrolling?.value) goTo(index.current + 1); }, AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [n, goTo, active]);
+  }, [n, goTo, active, pageScrolling]);
 
   const setDragging = useCallback((v: boolean) => { dragging.current = v; }, []);
   const settle = useCallback((target: number) => { dragging.current = false; goTo(target); }, [goTo]);

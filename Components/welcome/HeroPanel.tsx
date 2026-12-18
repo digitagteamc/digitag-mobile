@@ -2,7 +2,8 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { A } from './assets';
 import { AgencyBanners } from './BrandHeroBanners';

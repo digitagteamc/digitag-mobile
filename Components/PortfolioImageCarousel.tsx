@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 
 /** Up to 3 portfolio work-sample images in a single image slot — swipe to see
  *  the rest, with paging dots when there's more than one. Measures its own

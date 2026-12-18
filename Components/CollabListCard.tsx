@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SvgXml } from 'react-native-svg';
 import { fonts } from '../theme/colors';
 import { formatBudget, pickBySeed, postedAgo } from './BrandPostCard';

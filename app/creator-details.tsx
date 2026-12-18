@@ -10,7 +10,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    Image,
     ImageBackground,
     Linking,
     Modal,
@@ -21,8 +20,9 @@ import {
     Text,
     TouchableOpacity,
     useWindowDimensions,
-    View
+    View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useCall } from '../context/CallContext';

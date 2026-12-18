@@ -5,7 +5,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
     ActivityIndicator,
     FlatList,
-    Image,
     Linking,
     Modal,
     PanResponder,
@@ -18,6 +17,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';

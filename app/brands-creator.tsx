@@ -7,7 +7,6 @@ import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
-    Image,
     Linking,
     Modal,
     ScrollView,
@@ -18,6 +17,7 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ConfirmActionModal from '../Components/ui/ConfirmActionModal';
 import CustomAlert from '../Components/ui/CustomAlert';

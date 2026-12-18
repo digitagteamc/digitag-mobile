@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
     Alert,
-    Image,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -12,6 +11,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdDurationSheet, { AdDuration } from '../Components/AdDurationSheet';
 import { useAuth } from '../context/AuthContext';

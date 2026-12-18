@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Dimensions,
-    Image,
     KeyboardAvoidingView,
     Platform,
     StyleSheet,
@@ -15,6 +14,7 @@ import {
     View,
     Linking,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 

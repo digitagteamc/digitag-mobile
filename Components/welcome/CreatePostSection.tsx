@@ -5,7 +5,8 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useContext, useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { A } from './assets';
 import { ClockContext, MotionView, sampleTrack } from './keyframes';

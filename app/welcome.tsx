@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
@@ -23,7 +23,7 @@ import FreelancerAdsCarousel from '../Components/welcome/FreelancerAdsCarousel';
 import FreelancerCategorySection from '../Components/welcome/FreelancerCategorySection';
 import FreelancerPostsSection from '../Components/welcome/FreelancerPostsSection';
 import HeroPanel from '../Components/welcome/HeroPanel';
-import { MotionClock, SectionClock, ViewportContext } from '../Components/welcome/keyframes';
+import { MotionClock, PageScrollingContext, SectionClock, ViewportContext } from '../Components/welcome/keyframes';
 import PostButton from '../Components/welcome/PostButton';
 import PostsSection from '../Components/welcome/PostsSection';
 import { DESIGN_WIDTH, WelcomeCanvas, type WelcomeRoute } from '../Components/welcome/primitives';
@@ -267,12 +267,21 @@ export default function WelcomeScreen() {
 
     // Page scroll in design units, tracked on the UI thread for SectionClock.
     const scrollY = useSharedValue(0);
-    const onScroll = useAnimatedScrollHandler((e) => {
-        scrollY.value = (e.contentOffset.y - topPad) / scale;
+    // Dragging or gliding: the page's animations hold still (see PageScrollingContext).
+    const dragging = useSharedValue(false);
+    const gliding = useSharedValue(false);
+    const scrolling = useDerivedValue(() => dragging.value || gliding.value);
+    const onScroll = useAnimatedScrollHandler({
+        onScroll: (e) => { scrollY.value = (e.contentOffset.y - topPad) / scale; },
+        onBeginDrag: () => { dragging.value = true; },
+        onEndDrag: () => { dragging.value = false; },
+        onMomentumBegin: () => { gliding.value = true; },
+        onMomentumEnd: () => { gliding.value = false; },
     }, [topPad, scale]);
     const viewport = useMemo(() => ({ y: scrollY, height: height / scale }), [scrollY, height, scale]);
 
     return (
+        <PageScrollingContext.Provider value={scrolling}>
         <MotionClock>
         <ViewportContext.Provider value={viewport}>
         <View style={styles.root}>
@@ -304,6 +313,7 @@ export default function WelcomeScreen() {
         </View>
         </ViewportContext.Provider>
         </MotionClock>
+        </PageScrollingContext.Provider>
     );
 }
 

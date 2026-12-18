@@ -5,7 +5,8 @@
 // Every icon layer with keyframes plays on the shared 18s page clock (motionDataFreelancer.ts).
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { startTransition, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { A } from './assets';
 import { FC_CARDS, FC_IMG, type FcCard, type FcLayer } from './freelancerCategoryData';
 import { MotionReveal, MotionView } from './keyframes';

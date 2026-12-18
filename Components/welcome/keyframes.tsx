@@ -30,14 +30,24 @@ const START_DELAY_MS = 350;
 // Longest step the clock takes in one frame, so a dropped frame / resume doesn't jump the timeline.
 const MAX_FRAME_STEP_MS = 100;
 
+/**
+ * True while the page is being dragged or is gliding (momentum). The page clock holds still then:
+ * every animated layer that changes in a frame costs a native commit, and dozens of them each frame
+ * were competing with the scroll itself — the cause of the home page's scroll lag. Animations
+ * resume from the same moment as soon as the page comes to rest.
+ */
+export const PageScrollingContext = createContext<SharedValue<boolean> | null>(null);
+
 export function MotionClock({ children }: { children: React.ReactNode }) {
     const clock = useSharedValue(0);
+    const scrolling = useContext(PageScrollingContext);
     // Screens pushed on top (Explore, Messages, Profile…) leave this page mounted underneath:
     // the clock only ticks while the page is focused, so hidden animations cost nothing.
     const focused = useIsFocused();
     const [started, setStarted] = useState(false);
     const frame = useFrameCallback((info) => {
         'worklet';
+        if (scrolling && scrolling.value) return;
         const dt = Math.min(info.timeSincePreviousFrame ?? 0, MAX_FRAME_STEP_MS);
         clock.value = (clock.value + dt) % MOTION_DURATION;
     }, false);

@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    Image,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -17,6 +16,7 @@ import {
     TouchableWithoutFeedback,
     View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ProfileTypeDropdown from '../Components/ui/ProfileTypeDropdown';
 import { useAuth } from '../context/AuthContext';

@@ -7,7 +7,8 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { MotionText, MotionView } from './keyframes';
 import { useCreatorCities } from './liveData';
 import { FILL, T, type SectionProps } from './primitives';

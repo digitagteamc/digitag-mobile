@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import { SvgXml } from 'react-native-svg';
 import { fonts } from '../theme/colors';
 import { BRAND_COLLAB_SVGS, BRAND_LOGO_SVGS } from './brandCollabSvgs';

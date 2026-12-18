@@ -8,7 +8,6 @@ import {
     ActivityIndicator,
     BackHandler,
     Dimensions,
-    Image,
     Keyboard,
     KeyboardAvoidingView,
     Linking,
@@ -19,8 +18,9 @@ import {
     TextInput,
     TouchableOpacity,
     useWindowDimensions,
-    View
+    View,
 } from 'react-native';
+import { Image } from '@/Components/ui/AppImage';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomAlert from '../Components/ui/CustomAlert';
