@@ -1210,13 +1210,21 @@ export default function ProfileScreen() {
                         onPress={() => handleMenuPress(item.id)}
                       >
                         {/* Icon circle */}
-                        <View style={{
-
-                        }}>
+                        <View>
                           {item.imgSrc ? (
                             <Image source={item.imgSrc} style={{ width: 36, height: 36 }} resizeMode="contain" />
                           ) : (
-                            <Ionicons name={item.icon} size={20} color={isSpecial ? theme.primary : '#fff'} />
+                            // Same badge as the PNG menu icons: dark disc with a light-to-dark metallic rim.
+                            <LinearGradient
+                              colors={['#8a8a8a', '#1c1c1c', '#4a4a4a']}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 1 }}
+                              style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' }}
+                            >
+                              <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#0b0b0b', alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name={item.icon} size={17} color={isSpecial ? theme.primary : '#fff'} />
+                              </View>
+                            </LinearGradient>
                           )}
                         </View>
                         <View style={{ flex: 1 }}>
