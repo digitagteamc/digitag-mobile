@@ -235,32 +235,27 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         accent={PINK}
         emptyTitle={TABS[tab].key === 'verified' ? 'No verified posts yet' : 'No posts yet'}
         renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} />}
-        // Glow rides with the centre card while swiping instead of staying put.
-        activeOverlay={
-          <>
-            {/* Active Card Glow: conic gradient in the tab's colour spinning once every 3s, masked to the card rim */}
-            <MaskedView
-              pointerEvents="none"
-              style={{ position: 'absolute', left: -3, top: -3, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
-              maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
-            >
-              <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
-                <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
-              </MotionView>
-            </MaskedView>
-            <MaskedView
-              pointerEvents="none"
-              style={{ position: 'absolute', left: -1, top: -1, width: CARD_W + 2, height: CARD_H + 2 }}
-              // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
-              maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
-            >
-              <MotionView id="13125:17400" style={{ position: 'absolute', left: -145, top: -64.5, width: 600, height: 600 }}>
-                <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
-              </MotionView>
-            </MaskedView>
-          </>
-        }
       />
+      {/* Active Card Glow: conic gradient in the tab's colour spinning once every 3s, masked to the card rim */}
+      <MaskedView
+        pointerEvents="none"
+        style={{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
+        maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
+      >
+        <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
+          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+        </MotionView>
+      </MaskedView>
+      <MaskedView
+        pointerEvents="none"
+        style={{ position: 'absolute', left: CARD_LEFT - 1, top: CARDS_TOP - 1, width: CARD_W + 2, height: CARD_H + 2 }}
+        // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
+        maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
+      >
+        <MotionView id="13125:17400" style={{ position: 'absolute', left: -145, top: -64.5, width: 600, height: 600 }}>
+          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+        </MotionView>
+      </MaskedView>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
       <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 30px ${th.shadow}` }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}
