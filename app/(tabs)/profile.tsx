@@ -26,6 +26,7 @@ import {
 import RazorpayCheckout from 'react-native-razorpay';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Defs, RadialGradient, Stop, Svg } from 'react-native-svg';
+import ListYourChannelBanner from '../../Components/ListYourChannelBanner';
 import IgVerifyModal from '../../Components/IgVerifyModal';
 import BrandProfileScreen from '../brands/BrandProfileScreen';
 import CompleteProfileModal from '../../Components/ui/CompleteProfileModal';
@@ -1217,6 +1218,9 @@ export default function ProfileScreen() {
                   );
                 })}
               </View>
+
+              {/* ══════════ LIST YOUR CHANNEL (everyone, guests too) ══════════ */}
+              <ListYourChannelBanner style={{ marginHorizontal: 20, marginTop: 16 }} />
 
               {/* ══════════ INSTAGRAM ACCOUNTS ══════════
                   Guests have no profile to attach links to, and a non-guest lands
