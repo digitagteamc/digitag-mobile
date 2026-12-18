@@ -187,27 +187,44 @@ function useBannerPlayer(first: { uri: string; useCaching: boolean }) {
   });
 }
 
-function Banner({ index, player, bg }: { index: number; player: VideoPlayer | null; bg: readonly [string, string] }) {
+/** Banner background (shown until a video's first frame is ready); the video itself is a PlayerLayer. */
+function Banner({ index, bg }: { index: number; bg: readonly [string, string] }) {
+  const wrap = useWrap(index);
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: index * SLIDE_STEP, top: 0, width: 400, height: 200, overflow: 'hidden', borderRadius: 24 }, wrap]}>
+      <LinearGradient pointerEvents="none" colors={bg} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+    </Animated.View>
+  );
+}
+
+/** Banner 0 also sits after the last banner once the track wraps around. */
+function useWrap(index: number) {
   const clock = useContext(ClockContext);
-  const wrap = useAnimatedStyle(() => {
+  return useAnimatedStyle(() => {
     if (index !== 0 || !clock) return { transform: [{ translateX: 0 }] };
     return { transform: [{ translateX: clock.value >= WRAP_AT_MS ? N * SLIDE_STEP : 0 }] };
   }, [clock, index]);
+}
+
+/**
+ * One VideoView per player, mounted for the carousel's whole lifetime and only MOVED to the banner
+ * its player holds. Mounting / unmounting VideoViews on every slide (4x per loop) while the player
+ * swaps items crashed iOS: AVKit's AVPlayerController was torn down while its background
+ * asset-track lookup was still running (NSKVODeallocate in AVPlayerController dealloc → SIGABRT).
+ */
+function PlayerLayer({ index, player }: { index: number; player: VideoPlayer }) {
+  const wrap = useWrap(index);
   return (
-    <Animated.View style={[{ position: 'absolute', left: index * SLIDE_STEP, top: 0, width: 400, height: 200, overflow: 'hidden', borderRadius: 24 }, wrap]}>
-      {/* Shown until the video's first frame is ready */}
-      <LinearGradient pointerEvents="none" colors={bg} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
-      {player && (
-        <VideoView
-          player={player}
-          nativeControls={false}
-          contentFit="cover"
-          // textureView: the banner moves inside a translated, rounded, clipped track; SurfaceView can't follow that on Android.
-          surfaceType="textureView"
-          pointerEvents="none"
-          style={{ position: 'absolute', left: 0, top: 0, width: 400, height: 200 }}
-        />
-      )}
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: index * SLIDE_STEP, top: 0, width: 400, height: 200, overflow: 'hidden', borderRadius: 24 }, wrap]}>
+      <VideoView
+        player={player}
+        nativeControls={false}
+        contentFit="cover"
+        // textureView: the banner moves inside a translated, rounded, clipped track; SurfaceView can't follow that on Android.
+        surfaceType="textureView"
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, top: 0, width: 400, height: 200 }}
+      />
     </Animated.View>
   );
 }
@@ -317,10 +334,15 @@ function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerV
   }, [slide, active, peekPrev]);
 
   const next = peekPrev ? (slide + N - 1) % N : (slide + 1) % N;
+  // Banner each player is showing: banner i always uses player i % 2 (N is even).
+  const shownBy = [slide % 2 === 0 ? slide : next, slide % 2 === 1 ? slide : next];
   return (
     <>
       {videos.map((_, i) => (
-        <Banner key={i} index={i} player={i === slide || i === next ? players[i % 2] : null} bg={bg} />
+        <Banner key={i} index={i} bg={bg} />
+      ))}
+      {players.map((p, k) => (
+        <PlayerLayer key={k} index={shownBy[k]} player={p} />
       ))}
     </>
   );
