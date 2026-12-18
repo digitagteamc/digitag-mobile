@@ -285,10 +285,15 @@ export default function RoleSelectionScreen() {
     const imgSize = cardWidth * 0.88;
     const imgOverflow = imgSize * 0.48; // how much image floats above card top
 
+    const goBack = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/welcome');
+    };
+
     useEffect(() => {
         const backAction = () => {
             if (needsRoleSelection) leaveSignup();
-            else router.replace('/welcome');
+            else goBack();
             return true;
         };
         const backHandler = BackHandler.addEventListener('hardwareBackPress', backAction);
@@ -335,15 +340,18 @@ export default function RoleSelectionScreen() {
                 pointerEvents="none"
             />
 
-            {/* Header - Back Button Only */}
-            {/* <View className="px-2 pt-2  mt-2">
+            {/* Back: to wherever this was opened from (home), or home if nothing is underneath. */}
+            <View className="px-3 pt-1">
                 <TouchableOpacity
-                    onPress={() => router.replace('/onboarding/splash1?step=4')}
-                    className="p-1 w-10"
+                    onPress={goBack}
+                    className="w-10 h-10 items-center justify-center"
+                    accessibilityRole="button"
+                    accessibilityLabel="Back"
+                    hitSlop={8}
                 >
-                    <ChevronLeft color="#FFFFFF" size={28} />
+                    <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
                 </TouchableOpacity>
-            </View> */}
+            </View>
 
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
                 <View className="px-5 pb-2 mt-4">

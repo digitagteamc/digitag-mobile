@@ -172,7 +172,7 @@ export default function WelcomeScreen() {
     const insets = useSafeAreaInsets();
     const { width, height } = useWindowDimensions();
     const scale = width / DESIGN_WIDTH;
-    const { token, userRole, needsRoleSelection } = useAuth();
+    const { token, userRole, needsRoleSelection, loginAsGuest } = useAuth();
     const { requireProfile, isNewUser } = useProfileGate();
     const isLoggedIn = Boolean(token);
     // Picked role tab is shared app-wide (activeRoleTab) so the bottom nav on Explore / Messages /
@@ -255,8 +255,20 @@ export default function WelcomeScreen() {
             router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)/explore') as any);
             return;
         }
-        router.replace(name === 'Log in' ? '/login' : '/role-selection');
-    }, [router, isLoggedIn, needsRoleSelection, isNewUser, requireProfile, userRole]);
+        // Logged out. Explore is open to everyone (browse as a guest); Messages / Profile / Log in are
+        // for people who already have an account, so they open Log in; anything else that needs an
+        // account opens the role picker to sign up. All on top of home, so Back returns here.
+        if (name === 'Hit/Explore') {
+            loginAsGuest();
+            router.push('/(tabs)/explore' as any);
+            return;
+        }
+        if (name === 'Log in' || name === 'Hit/Messages' || name === 'Hit/Profile') {
+            router.push('/login' as any);
+            return;
+        }
+        router.push('/role-selection' as any);
+    }, [router, isLoggedIn, needsRoleSelection, isNewUser, requireProfile, userRole, loginAsGuest]);
 
     // Push the canvas below the real status bar when the notch is taller than the design's.
     const topPad = Math.max(0, insets.top - DESIGN_STATUS_BAR * scale);

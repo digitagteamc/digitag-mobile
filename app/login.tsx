@@ -148,6 +148,12 @@ export default function LoginScreen() {
         transform: [{ translateY: otpTranslateY.value }],
     }));
 
+    // Phone step: go back to the screen that opened Log in; with nothing underneath, the old fallback.
+    const leaveLogin = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace(roleChosen ? '/role-selection' : '/onboarding/splash1?step=4');
+    };
+
     // Android back button
     useEffect(() => {
         const backAction = () => {
@@ -155,7 +161,7 @@ export default function LoginScreen() {
                 animatedSetStep(1);
                 return true;
             } else {
-                router.replace(roleChosen ? '/role-selection' : '/onboarding/splash1?step=4');
+                leaveLogin();
                 return true;
             }
         };
@@ -406,6 +412,15 @@ export default function LoginScreen() {
             <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
                 {/* ── STEP 1: Phone ── */}
                 <View className="flex-1">
+                    {/* Back to wherever Log in was opened from (home, role picker…). */}
+                    <TouchableOpacity
+                        className="w-11 h-11 rounded-full border border-[#4d4d63] justify-center items-center ml-6 mt-2"
+                        onPress={leaveLogin}
+                        accessibilityRole="button"
+                        accessibilityLabel="Back"
+                    >
+                        <ChevronLeftIcon color="white" size={22} />
+                    </TouchableOpacity>
                     <KeyboardAvoidingView
                         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                         style={{ flex: 1 }}
