@@ -20,6 +20,7 @@ import { useProfileGate } from '../../context/ProfileGateContext';
 import { useHardwareBackToHome } from '../../services/homeNavigation';
 import { isAgencyRole, TEAMC_EMAIL, TEAMC_PHONE, TEAMC_WHATSAPP } from '../../services/roles';
 import { listConversations, openConversationWith, searchProfiles } from '../../services/userService';
+import { PAGE_SIZE, toPage, usePagedList } from '../../services/usePagedList';
 import { useRoleTheme } from '../../theme/useRoleTheme';
 
 
@@ -85,27 +86,30 @@ function MessagesList() {
     const { token, isGuest, userRole, needsRoleSelection } = useAuth();
     const { requireProfile } = useProfileGate();
 
-    const [conversations, setConversations] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
+    // Conversations load 20 at a time (most recent first); the rest load as
+    // the list scrolls.
+    const signedIn = !!token && !isGuest;
+    const paged = usePagedList<any>(
+        async (page) => toPage(await listConversations(token!, { page, limit: PAGE_SIZE })),
+        { enabled: signedIn },
+    );
+    const conversations = signedIn ? paged.items : [];
+    const { loading, refreshing } = paged;
     const [search, setSearch] = useState('');
     const [profileResults, setProfileResults] = useState<any[]>([]);
     const [profileLoading, setProfileLoading] = useState(false);
     const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const load = useCallback(async () => {
-        if (!token || isGuest) { setConversations([]); setLoading(false); return; }
-        const res = await listConversations(token);
-        if (res.success) setConversations(res.data || []);
-        setLoading(false);
-    }, [token, isGuest]);
-
-    useEffect(() => { load(); }, [load]);
-
     // Refetch on every return to this tab — messages read while a chat was
     // open update the server's unread counts, but this tab's own state was
-    // last fetched before that and won't otherwise pick up the change.
-    useFocusEffect(useCallback(() => { load(); }, [load]));
+    // last fetched before that and won't otherwise pick up the change. (The
+    // first focus is the mount, where page 1 is already loading.)
+    const firstFocus = useRef(true);
+    useFocusEffect(useCallback(() => {
+        if (firstFocus.current) { firstFocus.current = false; return; }
+        if (signedIn) paged.reload();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [signedIn]));
 
     useEffect(() => {
         if (searchDebounce.current) clearTimeout(searchDebounce.current);
@@ -120,11 +124,7 @@ function MessagesList() {
         return () => { if (searchDebounce.current) clearTimeout(searchDebounce.current); };
     }, [search, token]);
 
-    const onRefresh = async () => {
-        setRefreshing(true);
-        await load();
-        setRefreshing(false);
-    };
+    const onRefresh = paged.refresh;
 
     const filtered = conversations.filter((c) => {
         if (!search.trim()) return true;
@@ -232,6 +232,9 @@ function MessagesList() {
                     keyExtractor={(c) => c.id}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={accentColor} />}
                     contentContainerStyle={{ paddingBottom: 120 }}
+                    onEndReached={() => { if (!search.trim()) paged.loadMore(); }}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={accentColor} /> : null}
                     renderItem={({ item }) => {
                         const name = item.other?.name || (item.other?.role === 'FREELANCER' ? 'Freelancer' : 'Creator');
                         const pic = item.other?.profilePicture || null;

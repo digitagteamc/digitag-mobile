@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { getSavedPosts, toggleSavePost } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
+import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width - 32;
@@ -30,30 +31,26 @@ export default function SavedPostsScreen() {
   const theme = useRoleTheme();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
 
-  const [posts, setPosts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const fetchSaved = useCallback(async () => {
-    if (!token || isGuest) { setPosts([]); setLoading(false); return; }
-    const res = await getSavedPosts(token);
-    if (res.success && Array.isArray(res.data)) {
-      setPosts(res.data);
-    } else {
-      setPosts([]);
-    }
-    setLoading(false);
-  }, [token, isGuest]);
+  // Saved posts load 20 at a time; the next page loads near the end of the list.
+  const signedIn = !!token && !isGuest;
+  const paged = usePagedList<any>(
+    async (page) => toPage(await getSavedPosts(token!, { page, limit: PAGE_SIZE })),
+    { enabled: signedIn },
+  );
+  const posts = signedIn ? paged.items : [];
+  const setPosts = paged.setItems;
+  const { loading, refreshing } = paged;
+  const onRefresh = paged.refresh;
 
   // Refetch on every focus — unsaving a post from the feed and coming back
-  // here shouldn't still show it as saved.
-  useFocusEffect(useCallback(() => { fetchSaved(); }, [fetchSaved]));
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await fetchSaved();
-    setRefreshing(false);
-  };
+  // here shouldn't still show it as saved. (The first focus is the mount,
+  // where page 1 is already loading.)
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    if (signedIn) paged.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]));
 
   const handleUnsave = async (postId: string) => {
     if (!token) return;
@@ -109,6 +106,8 @@ export default function SavedPostsScreen() {
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={200}
+            onScroll={(e) => { if (nearBottom(e)) paged.loadMore(); }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -171,6 +170,7 @@ export default function SavedPostsScreen() {
                 </TouchableOpacity>
               );
             })}
+            {paged.loadingMore && <ActivityIndicator style={{ marginVertical: 16 }} color="#7352DD" />}
             <View style={{ height: 40 }} />
           </ScrollView>
         )}

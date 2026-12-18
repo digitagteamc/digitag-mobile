@@ -6,7 +6,7 @@ import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -59,6 +59,7 @@ import ReportModal from '../Components/ui/ReportModal';
 import PortfolioImageCarousel from '../Components/PortfolioImageCarousel';
 import { useShortlist } from '../services/shortlist';
 import { backOrHome } from '../services/homeNavigation';
+import { nearBottom, PAGE_SIZE, toPage } from '../services/usePagedList';
 
 export default function CreatorDetails() {
     const router = useRouter();
@@ -76,6 +77,11 @@ export default function CreatorDetails() {
     const [profile, setProfile] = useState<any>(null);
     const [stats, setStats] = useState<any>(null);
     const [posts, setPosts] = useState<any[]>([]);
+    // Posts load 20 at a time; the next page loads as the profile scrolls near its end.
+    const [postsPage, setPostsPage] = useState(1);
+    const [postsHasMore, setPostsHasMore] = useState(false);
+    const [loadingMorePosts, setLoadingMorePosts] = useState(false);
+    const morePostsBusy = useRef(false);
     // Posts section state — mirrors app/(tabs)/explore.tsx's card behavior
     // (bookmark, expand/collapse description, per-post collaboration),
     // scoped locally to this screen's own post list instead of that feed's
@@ -129,10 +135,12 @@ export default function CreatorDetails() {
             // Independent of the token/guest branches below (which stay
             // exactly as they were) — works for both since getUserPosts
             // accepts a null token.
-            getUserPosts(uid, token).then(async (postsRes) => {
+            getUserPosts(uid, token, { page: '1', limit: String(PAGE_SIZE) }).then(async (postsRes) => {
                 if (!(postsRes.success && Array.isArray(postsRes.data))) return;
                 const fetchedPosts: any[] = postsRes.data;
                 setPosts(fetchedPosts);
+                setPostsPage(1);
+                setPostsHasMore(toPage(postsRes)?.hasMore ?? false);
                 if (!token) return;
                 // One request for every post's collaboration state instead of
                 // one per post — a profile with 30 posts used to fire 30
@@ -147,10 +155,11 @@ export default function CreatorDetails() {
                 }
                 const collabMap: Record<string, { status: string; collabId: string | null; busy: boolean }> = {};
                 if (collabRes.success) {
-                    for (const post of fetchedPosts) {
-                        const c = collabRes.data[post.id];
+                    // Every post of this user, not just page 1, so posts loaded
+                    // later by scrolling already know their collab state.
+                    for (const [postId, c] of Object.entries<any>(collabRes.data || {})) {
                         if (c) {
-                            collabMap[post.id] = {
+                            collabMap[postId] = {
                                 status: c.status ?? 'NONE',
                                 collabId: c.id ?? null,
                                 busy: false,
@@ -557,6 +566,27 @@ export default function CreatorDetails() {
         return `${Math.round(diffHrs / 24)}d ago`;
     };
     const profileCategoryNames: string[] = p.categoryNames || [];
+    const loadMorePosts = async () => {
+        if (!resolvedUserId || !postsHasMore || morePostsBusy.current) return;
+        morePostsBusy.current = true;
+        setLoadingMorePosts(true);
+        const next = postsPage + 1;
+        try {
+            const res = await getUserPosts(resolvedUserId, token, { page: String(next), limit: String(PAGE_SIZE) });
+            const pg = toPage<any>(res);
+            if (!pg) return;
+            setPostsPage(next);
+            setPostsHasMore(pg.hasMore);
+            setPosts((prev) => {
+                const seen = new Set(prev.map((p) => p.id));
+                return [...prev, ...pg.items.filter((p) => !seen.has(p.id))];
+            });
+        } finally {
+            morePostsBusy.current = false;
+            setLoadingMorePosts(false);
+        }
+    };
+
     const postCards = posts.map((post) => {
         const owner = post.owner || { id: resolvedUserId, role: profile.role, name, profilePicture: p.profilePicture };
         return {
@@ -588,7 +618,12 @@ export default function CreatorDetails() {
     return (
         <View style={styles.root}>
             <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    showsVerticalScrollIndicator={false}
+                    scrollEventThrottle={200}
+                    onScroll={(e) => { if (nearBottom(e, 600)) loadMorePosts(); }}
+                >
                     {/* Header Gradient */}
                     <LinearGradient
                         colors={headerGradient as any}
@@ -946,6 +981,7 @@ export default function CreatorDetails() {
                                     </View>
                                 );
                             })}
+                            {loadingMorePosts && <ActivityIndicator style={{ marginVertical: 16 }} color="#fff" />}
                         </View>
                     )}
 

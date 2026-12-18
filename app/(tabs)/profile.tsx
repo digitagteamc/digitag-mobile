@@ -160,6 +160,8 @@ export default function ProfileScreen() {
   const [followingCount, setFollowingCount] = useState(0);
   const [collabCount, setCollabCount] = useState(0);
   const [myPosts, setMyPosts] = useState<any[]>([]);
+  // Real total from the server — the list itself only holds the 2 activity cards.
+  const [myPostsTotal, setMyPostsTotal] = useState(0);
   const [myCollabs, setMyCollabs] = useState<any[]>([]);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
@@ -211,7 +213,7 @@ export default function ProfileScreen() {
           // Fetch counts, posts, collabs, and connected Instagram accounts in parallel
           const [countRes, postsRes, collabsRes, igAccountsRes] = await Promise.all([
             getUserStats(token),
-            getMyPosts(token, { limit: '20' }),
+            getMyPosts(token, { limit: '2' }),
             listCollaborations(token, { direction: 'all' }),
             listInstagramAccounts(token),
           ]);
@@ -220,7 +222,11 @@ export default function ProfileScreen() {
             setFollowingCount(countRes.data.followingCount ?? 0);
             setCollabCount(countRes.data.collabCount ?? 0);
           }
-          if (postsRes.success) setMyPosts(Array.isArray(postsRes.data) ? postsRes.data : []);
+          if (postsRes.success) {
+            const list = Array.isArray(postsRes.data) ? postsRes.data : [];
+            setMyPosts(list);
+            setMyPostsTotal(postsRes.meta?.total ?? list.length);
+          }
           // Same filter as the My Collabs screen — a COMPLETED collab is still
           // one of "my collabs", so the menu count must match that list.
           if (collabsRes.success) setMyCollabs((Array.isArray(collabsRes.data) ? collabsRes.data : []).filter((c: any) => c.status === 'ACCEPTED' || c.status === 'COMPLETED'));
@@ -1186,7 +1192,7 @@ export default function ProfileScreen() {
                 >
                 {visibleMenuItems.map((item, index) => {
                   const isSpecial = item.id === 'my_posts' || item.id === 'my_collabs';
-                  const count = item.id === 'my_posts' ? myPosts.length : (item.id === 'my_collabs' ? myCollabs.length : null);
+                  const count = item.id === 'my_posts' ? myPostsTotal : (item.id === 'my_collabs' ? myCollabs.length : null);
                   const countLabel = count != null ? `${count} ${item.id === 'my_posts' ? 'post' : 'collab'}${count !== 1 ? 's' : ''}` : null;
 
                   return (

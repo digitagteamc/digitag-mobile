@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -14,6 +14,7 @@ import { Circle, Defs, RadialGradient, Stop, Svg } from 'react-native-svg';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getYoutubeChannels } from '../services/userService';
+import { PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { openChannelSignup } from '../services/channelSignup';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
@@ -66,19 +67,17 @@ export default function YoutubeChannelsScreen() {
     const router = useRouter();
     const { token } = useAuth();
 
-    const [channels, setChannels] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [query, setQuery] = useState('');
 
-    const load = useCallback(async () => {
-        if (!token) { setLoading(false); return; }
-        const res = await getYoutubeChannels(token);
-        if (res.success) setChannels(res.data || []);
-        setLoading(false);
-    }, [token]);
-
-    useEffect(() => { load(); }, [load]);
+    // 20 at a time; the next page loads as the grid nears its end. (Chips
+    // and search filter what's loaded so far.)
+    const paged = usePagedList<any>(
+        async (page) => toPage(await getYoutubeChannels(token!, { page, limit: PAGE_SIZE })),
+        { enabled: !!token, keyOf: (it: any) => (it?.id != null ? String(it.id) : undefined) },
+    );
+    const channels = paged.items;
+    const loading = paged.loading;
 
     const filteredChannels = useMemo(() => {
         let list = filter === 'All'
@@ -119,6 +118,9 @@ export default function YoutubeChannelsScreen() {
 
             <FlatList
                 data={filteredChannels}
+                onEndReached={paged.loadMore}
+                onEndReachedThreshold={0.5}
+                ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color="#fff" /> : null}
                 keyExtractor={(item) => item.id}
                 numColumns={3}
                 columnWrapperStyle={{ gap: 12 }}

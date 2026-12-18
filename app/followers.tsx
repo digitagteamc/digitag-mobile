@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
 import { getFollowers } from '../services/userService';
+import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 
 export default function FollowersScreen() {
@@ -20,27 +21,24 @@ export default function FollowersScreen() {
   const { userId, name } = useLocalSearchParams<{ userId?: string; name?: string }>();
   const { token } = useAuth();
   const theme = useRoleTheme();
-  const [followers, setFollowers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchFollowers = useCallback(async () => {
-    // Both the own-list and other-user endpoints require auth.
-    if (!token) { setLoading(false); return; }
-    try {
-      const res = await getFollowers(token, userId);
-      if (res.success) {
-        setFollowers(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch (e) {
-      console.error('Failed to fetch followers', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, userId]);
+  // 20 at a time; the next page loads as the list nears its end.
+  // (Both the own-list and other-user endpoints require auth.)
+  const paged = usePagedList<any>(
+    async (page) => toPage(await getFollowers(token!, userId, { page, limit: PAGE_SIZE })),
+    { enabled: !!token },
+  );
+  const followers = paged.items;
+  const loading = paged.loading;
 
   // Refetch on every focus — following/unfollowing elsewhere shouldn't
-  // leave this list stale.
-  useFocusEffect(useCallback(() => { fetchFollowers(); }, [fetchFollowers]));
+  // leave this list stale. (The first focus is the mount, where page 1 is
+  // already loading.)
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    if (token) paged.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, userId]));
 
   return (
     <SafeAreaView className="flex-1 bg-[#060606]" edges={['top', 'bottom']}>
@@ -62,7 +60,12 @@ export default function FollowersScreen() {
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : (
-        <ScrollView className="flex-1 px-4 py-4" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-1 px-4 py-4"
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={200}
+          onScroll={(e) => { if (nearBottom(e)) paged.loadMore(); }}
+        >
           {followers.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
               {name ? 'No followers yet.' : "You don't have any followers yet."}
@@ -99,6 +102,7 @@ export default function FollowersScreen() {
               );
             })
           )}
+          {paged.loadingMore && <ActivityIndicator style={{ marginVertical: 16 }} color={theme.primary} />}
           <View className="h-10" />
         </ScrollView>
       )}

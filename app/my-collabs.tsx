@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,6 +14,7 @@ import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
 import { completeCollab, listCollaborations } from '../services/userService';
+import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import { isCompanyRole } from '../services/roles';
 
@@ -21,8 +22,6 @@ export default function MyCollabsScreen() {
   const router = useRouter();
   const { token, userId, userRole } = useAuth();
   const theme = useRoleTheme();
-  const [allCollabs, setAllCollabs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState<string | null>(null);
   // A COLLAB_DECLINED notification tap deep-links straight to the Rejected tab.
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
@@ -32,32 +31,33 @@ export default function MyCollabsScreen() {
   // Collab being rated in the sheet (id + name + existing review, if any).
   const [rating, setRating] = useState<{ id: string; name: string; initial: any } | null>(null);
 
-  const fetchCollabs = async () => {
-    if (!token) return;
-    try {
-      const res = await listCollaborations(token, { direction: 'all' });
-      if (res.success) {
-        setAllCollabs(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch (e) {
-      console.error('Failed to fetch collabs', e);
-    } finally {
-      setLoading(false);
-    }
+  // Each tab pages on the server (20 at a time): Collabs = accepted +
+  // completed, Rejected = declined.
+  const pagedFor = (status: string) => async (page: number) =>
+    toPage<any>(await listCollaborations(token!, { direction: 'all', status }, { page, limit: PAGE_SIZE }));
+  const activeList = usePagedList<any>(pagedFor('ACCEPTED,COMPLETED'), { enabled: !!token });
+  const rejectedList = usePagedList<any>(pagedFor('DECLINED'), { enabled: !!token });
+  const list = tab === 'rejected' ? rejectedList : activeList;
+  const collabs = list.items;
+  const loading = list.loading;
+  // Row updates (completed, reviewed) apply to whichever list holds the row.
+  const setAllCollabs = (fn: (prev: any[]) => any[]) => {
+    activeList.setItems(fn);
+    rejectedList.setItems(fn);
   };
-
-  const collabs = allCollabs.filter((c: any) =>
-    tab === 'rejected'
-      ? c.status === 'DECLINED'
-      : c.status === 'ACCEPTED' || c.status === 'COMPLETED'
-  );
 
   // Refetch on every focus, not just first mount — this screen can already be
   // mounted when a collab's status changes elsewhere (accepted, completed,
-  // etc), so relying on mount-only data left it showing stale results.
+  // etc), so relying on mount-only data left it showing stale results. (The
+  // first focus is the mount, where page 1 is already loading.)
+  const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      fetchCollabs();
+      if (firstFocus.current) { firstFocus.current = false; return; }
+      if (!token) return;
+      activeList.reload();
+      rejectedList.reload();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [token])
   );
 
@@ -124,7 +124,12 @@ export default function MyCollabsScreen() {
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : (
-        <ScrollView className="flex-1 px-4 py-4" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-1 px-4 py-4"
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={200}
+          onScroll={(e) => { if (nearBottom(e)) list.loadMore(); }}
+        >
           {collabs.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
               {tab === 'rejected' ? 'No rejected collabs.' : 'No collabs found.'}
@@ -265,6 +270,7 @@ export default function MyCollabsScreen() {
               );
             })
           )}
+          {list.loadingMore && <ActivityIndicator style={{ marginVertical: 16 }} color={theme.primary} />}
           <View className="h-10" />
         </ScrollView>
       )}

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { getMyBrandRequirements } from '../services/userService';
+import { PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { fonts, palette } from '../theme/colors';
 
 const BRAND_PRIMARY = '#4F46E5';
@@ -14,17 +15,13 @@ export default function MyRequirementsScreen() {
     const router = useRouter();
     const { token } = useAuth();
 
-    const [requirements, setRequirements] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    const load = useCallback(async () => {
-        if (!token) { setLoading(false); return; }
-        const res = await getMyBrandRequirements(token);
-        if (res.success) setRequirements(res.data);
-        setLoading(false);
-    }, [token]);
-
-    useEffect(() => { load(); }, [load]);
+    // 20 at a time; older requirements load as the list scrolls.
+    const paged = usePagedList<any>(
+        async (page) => toPage(await getMyBrandRequirements(token!, {}, { page, limit: PAGE_SIZE })),
+        { enabled: !!token },
+    );
+    const requirements = token ? paged.items : [];
+    const loading = paged.loading;
 
     return (
         <SafeAreaView style={styles.safe} edges={['top']}>
@@ -44,6 +41,9 @@ export default function MyRequirementsScreen() {
                 <FlatList
                     data={requirements}
                     keyExtractor={(item) => item.id}
+                    onEndReached={paged.loadMore}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={BRAND_PRIMARY} /> : null}
                     contentContainerStyle={{ padding: 16, gap: 12 }}
                     ListEmptyComponent={
                         <View style={styles.centerFill}>

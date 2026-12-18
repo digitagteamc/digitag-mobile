@@ -72,6 +72,11 @@ export function resetAccountSuspendedGuard() {
     _suspendedHandledOnce = false;
 }
 
+/** Optional page request for list endpoints (backend returns meta.hasNextPage when sent). */
+export type PageParams = { page: number; limit: number };
+const pageQs = (paging?: PageParams) => (paging ? `page=${paging.page}&limit=${paging.limit}` : '');
+const withQs = (path: string, extra: string) => (extra ? `${path}${path.includes('?') ? '&' : '?'}${extra}` : path);
+
 async function request(path: string, options: RequestInit = {}, _retry = true) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -641,10 +646,10 @@ export const checkBrandStatus = async (token: string) => {
 /* ──────────────────── BRAND HOME TAB CONTENT ──────────────────── */
 
 /** GET /youtube-channels */
-export const getYoutubeChannels = async (token: string) => {
+export const getYoutubeChannels = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/youtube-channels', { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        const body = await request(withQs('/youtube-channels', pageQs(paging)), { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -661,10 +666,10 @@ export const getAdTypes = async (token: string) => {
 };
 
 /** GET /celebrities */
-export const getCelebrities = async (token: string) => {
+export const getCelebrities = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/celebrities', { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        const body = await request(withQs('/celebrities', pageQs(paging)), { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -776,13 +781,13 @@ export type CampaignSummary = {
 };
 
 /** GET /brand-requirements/mine — my campaigns with response counts; meta.summary drives the dashboard header. */
-export const getMyBrandRequirements = async (token: string, opts: { targetType?: 'CREATORS' | 'AGENCIES'; status?: 'active' | 'closed' | 'done' } = {}) => {
+export const getMyBrandRequirements = async (token: string, opts: { targetType?: 'CREATORS' | 'AGENCIES'; status?: 'active' | 'closed' | 'done' } = {}, paging?: PageParams) => {
     try {
-        const qs = new URLSearchParams({ limit: '100' });
+        const qs = new URLSearchParams(paging ? { page: String(paging.page), limit: String(paging.limit) } : { limit: '100' });
         if (opts.targetType) qs.set('targetType', opts.targetType);
         if (opts.status) qs.set('status', opts.status);
         const body = await request(`/brand-requirements/mine?${qs}`, { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [], summary: (body?.meta?.summary ?? null) as CampaignSummary | null };
+        return { success: true, data: body?.data ?? [], meta: body?.meta, summary: (body?.meta?.summary ?? null) as CampaignSummary | null };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -926,10 +931,10 @@ export const createAdRequest = async (token: string, data: {
 };
 
 /** GET /ad-requests — the brand's own requests */
-export const listMyAdRequests = async (token: string, status?: string) => {
+export const listMyAdRequests = async (token: string, status?: string, paging?: PageParams) => {
     try {
-        const body = await request(`/ad-requests${status ? `?status=${status}` : ''}`, { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        const body = await request(withQs(`/ad-requests${status ? `?status=${status}` : ''}`, pageQs(paging)), { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1139,10 +1144,10 @@ export const getShortlistIds = async (token: string) => {
     }
 };
 
-export const getShortlist = async (token: string) => {
+export const getShortlist = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/shortlist', { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: (body?.data ?? []) as any[] };
+        const body = await request(withQs('/shortlist', pageQs(paging)), { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as any[], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message, data: [] as any[] };
     }
@@ -1157,10 +1162,10 @@ export const setShortlisted = async (token: string, userId: string, on: boolean)
     }
 };
 
-export const getSavedPosts = async (token: string) => {
+export const getSavedPosts = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/posts/saved/list', { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data };
+        const body = await request(withQs('/posts/saved/list', pageQs(paging)), { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data, meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1258,15 +1263,17 @@ export const listCollaborations = async (
     token: string,
     params: {
         direction?: 'incoming' | 'outgoing' | 'all';
-        status?: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+        // One status, or a comma list like 'ACCEPTED,COMPLETED'.
+        status?: string;
         requirementId?: string;
     } = {},
+    paging?: PageParams,
 ) => {
     try {
         const qs = new URLSearchParams(params as any);
-        const path = `/collaborations${qs.toString() ? `?${qs}` : ''}`;
+        const path = withQs(`/collaborations${qs.toString() ? `?${qs}` : ''}`, pageQs(paging));
         const body = await request(path, { method: 'GET', headers: authHeaders(token) });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1414,13 +1421,13 @@ export const getProfileViewers = async (token: string) => {
 /* ─────────────────────── CONVERSATIONS ────────────────────── */
 
 /** GET /conversations — list my conversations with last message + unread count */
-export const listConversations = async (token: string) => {
+export const listConversations = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/conversations', {
+        const body = await request(withQs('/conversations', pageQs(paging)), {
             method: 'GET',
             headers: authHeaders(token),
         });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
@@ -1660,13 +1667,13 @@ export const getBlockStatus = async (token: string, userId: string) => {
 };
 
 /** GET /blocks */
-export const getBlockedUsers = async (token: string) => {
+export const getBlockedUsers = async (token: string, paging?: PageParams) => {
     try {
-        const body = await request('/blocks', {
+        const body = await request(withQs('/blocks', pageQs(paging)), {
             method: 'GET',
             headers: authHeaders(token),
         });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message, data: [] };
     }
@@ -1736,28 +1743,28 @@ export const getReportStatus = async (token: string, type: 'USER' | 'POST', targ
 };
 
 /** GET /follows/followers (own) or /follows/:userId/followers (another user's) */
-export const getFollowers = async (token: string, userId?: string) => {
+export const getFollowers = async (token: string, userId?: string, paging?: PageParams) => {
     try {
-        const path = userId ? `/follows/${userId}/followers` : '/follows/followers';
+        const path = withQs(userId ? `/follows/${userId}/followers` : '/follows/followers', pageQs(paging));
         const body = await request(path, {
             method: 'GET',
             headers: authHeaders(token),
         });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message, data: [] };
     }
 };
 
 /** GET /follows/following (own) or /follows/:userId/following (another user's) */
-export const getFollowing = async (token: string, userId?: string) => {
+export const getFollowing = async (token: string, userId?: string, paging?: PageParams) => {
     try {
-        const path = userId ? `/follows/${userId}/following` : '/follows/following';
+        const path = withQs(userId ? `/follows/${userId}/following` : '/follows/following', pageQs(paging));
         const body = await request(path, {
             method: 'GET',
             headers: authHeaders(token),
         });
-        return { success: true, data: body?.data ?? [] };
+        return { success: true, data: body?.data ?? [], meta: body?.meta };
     } catch (error: any) {
         return { success: false, error: error.message, data: [] };
     }
@@ -1865,14 +1872,18 @@ export const getUserCities = async (
 /* ───────────────────────── SEARCH ─────────────────────────── */
 
 /** GET /search?q=<query>&limit=20 */
-export const searchProfiles = async (token: string, q: string, limit: number = 20) => {
+export const searchProfiles = async (token: string, q: string, limit: number = 20, page: number = 1) => {
     try {
-        const qs = new URLSearchParams({ q, limit: String(limit) });
+        const qs = new URLSearchParams({ q, limit: String(limit), page: String(page) });
         const body = await request(`/search?${qs}`, {
             method: 'GET',
             headers: authHeaders(token),
         });
-        return { success: true, data: body?.data ?? { users: [], posts: [] } };
+        return {
+            success: true,
+            data: body?.data ?? { users: [], posts: [] },
+            meta: (body?.meta ?? null) as { usersHasMore?: boolean; postsHasMore?: boolean } | null,
+        };
     } catch (error: any) {
         return { success: false, error: error.message, data: { users: [], posts: [] } };
     }

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import { boostPost, deletePost, getMyPosts } from '../services/userService';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import PostCard from '../Components/PostCard';
 import { backOrHome } from '../services/homeNavigation';
+import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 
 const FALLBACK_BANNER = null;
 
@@ -29,25 +30,35 @@ export default function MyPostsScreen() {
   const theme = useRoleTheme();
   const remoteConfig = useRemoteConfig(token);
   const [tab, setTab] = useState<Tab>('published');
-  const [posts, setPosts] = useState<any[]>([]);
   const [drafts, setDrafts] = useState<PostDraft[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [draftsLoading, setDraftsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [boostingId, setBoostingId] = useState<string | null>(null);
 
-  const fetchAll = useCallback(async () => {
-    const [postsRes, draftList] = await Promise.all([
-      token ? getMyPosts(token, { limit: '50' }) : Promise.resolve({ success: false, data: [] } as any),
-      listDrafts(),
-    ]);
-    if (postsRes.success) setPosts(Array.isArray(postsRes.data) ? postsRes.data : []);
-    setDrafts(draftList);
-    setLoading(false);
-  }, [token]);
+  // Published posts load 20 at a time; the next page loads as the list nears its end.
+  const paged = usePagedList<any>(
+    async (page) => toPage(await getMyPosts(token!, { page: String(page), limit: String(PAGE_SIZE) })),
+    { enabled: !!token },
+  );
+  const posts = paged.items;
+  const setPosts = paged.setItems;
+  const loading = paged.loading || draftsLoading;
+
+  const loadDrafts = useCallback(async () => {
+    setDrafts(await listDrafts());
+    setDraftsLoading(false);
+  }, []);
 
   // Refetch on every focus — returning from editing a post or a draft should
-  // immediately show the result, not a stale list.
-  useFocusEffect(useCallback(() => { fetchAll(); }, [fetchAll]));
+  // immediately show the result, not a stale list. (The first focus is the
+  // mount, where the paged list already loads page 1.)
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    loadDrafts();
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    if (token) paged.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadDrafts, token]));
 
   const handleEdit = (postId: string) => {
     router.push({ pathname: '/create-post', params: { editPostId: postId } } as any);
@@ -196,7 +207,12 @@ export default function MyPostsScreen() {
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : tab === 'published' ? (
-        <ScrollView className="flex-1 py-4" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-1 py-4"
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={200}
+          onScroll={(e) => { if (nearBottom(e)) paged.loadMore(); }}
+        >
           {cards.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
               No posts found.
@@ -215,6 +231,7 @@ export default function MyPostsScreen() {
               </View>
             ))
           )}
+          {paged.loadingMore && <ActivityIndicator style={{ marginVertical: 16 }} color={theme.primary} />}
           <View className="h-10" />
         </ScrollView>
       ) : (

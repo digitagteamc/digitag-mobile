@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linkin
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { addAdRequestNote, cancelAdRequest, getAdRequestById, listMyAdRequests } from '../services/userService';
+import { PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { fonts, palette } from '../theme/colors';
 
 const BLUE = '#1A8CFF';
@@ -43,22 +44,25 @@ export default function MyAdRequestsScreen() {
     const openedFromPush = useRef<string | null>(null);
     const [drafts, setDrafts] = useState<Record<string, string>>({});
     const [sendingId, setSendingId] = useState<string | null>(null);
-    const [items, setItems] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     const [details, setDetails] = useState<Record<string, any>>({});
     const [busyId, setBusyId] = useState<string | null>(null);
 
-    const load = useCallback(async () => {
-        if (!token) { setLoading(false); return; }
-        const res = await listMyAdRequests(token);
-        if (res.success) setItems(res.data);
-        setLoading(false);
-        setRefreshing(false);
-    }, [token]);
+    // 20 at a time; older requests load as the list scrolls.
+    const paged = usePagedList<any>(
+        async (page) => toPage(await listMyAdRequests(token!, undefined, { page, limit: PAGE_SIZE })),
+        { enabled: !!token },
+    );
+    const { items, setItems, loading, refreshing } = paged;
 
-    useFocusEffect(useCallback(() => { load(); }, [load]));
+    // Refetch on focus (status changes arrive while away). The first focus
+    // is the mount, where page 1 is already loading.
+    const firstFocus = useRef(true);
+    useFocusEffect(useCallback(() => {
+        if (firstFocus.current) { firstFocus.current = false; return; }
+        if (token) paged.reload();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token]));
 
     const toggle = async (id: string) => {
         if (openId === id) { setOpenId(null); return; }
@@ -126,7 +130,10 @@ export default function MyAdRequestsScreen() {
                     data={items}
                     keyExtractor={(item) => item.id}
                     contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={BLUE} />}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={paged.refresh} tintColor={BLUE} />}
+                    onEndReached={paged.loadMore}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={BLUE} /> : null}
                     ListEmptyComponent={
                         <View style={{ alignItems: 'center', marginTop: 80, gap: 10, paddingHorizontal: 24 }}>
                             <Ionicons name="tv-outline" size={40} color={palette.borderStrong} />

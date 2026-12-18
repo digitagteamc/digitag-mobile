@@ -2,7 +2,7 @@
 // to come back to when hiring. Filter by role, open a profile, message (agencies go via TeamC), remove.
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { compact } from '../Components/welcome/liveData';
@@ -11,6 +11,7 @@ import { backOrHome } from '../services/homeNavigation';
 import { blockAgencyContact, isCompanyRole } from '../services/roles';
 import { useShortlist } from '../services/shortlist';
 import { getShortlist, openConversationWith, setShortlisted } from '../services/userService';
+import { toPage, usePagedList } from '../services/usePagedList';
 import { fonts, palette } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
@@ -25,21 +26,27 @@ export default function ShortlistScreen() {
     const router = useRouter();
     const { token, userRole } = useAuth();
     const { forget } = useShortlist();
-    const [people, setPeople] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
     const [filter, setFilter] = useState<Filter>('ALL');
 
-    const load = useCallback(async () => {
-        if (!token || !isCompanyRole(userRole)) { setLoading(false); return; }
-        const res = await getShortlist(token);
-        if (res.success) setPeople(res.data);
-        setLoading(false);
-        setRefreshing(false);
-    }, [token, userRole]);
+    // 50 at a time (the role chips filter what's loaded; more load on scroll).
+    const isCompany = !!token && isCompanyRole(userRole);
+    const paged = usePagedList<any>(
+        async (page) => toPage(await getShortlist(token!, { page, limit: 50 })),
+        { enabled: isCompany },
+    );
+    const people = paged.items;
+    const setPeople = paged.setItems;
+    const { loading, refreshing } = paged;
+    const load = paged.reload;
 
-    // Reload on focus so people shortlisted elsewhere show up.
-    useFocusEffect(useCallback(() => { load(); }, [load]));
+    // Reload on focus so people shortlisted elsewhere show up. (The first
+    // focus is the mount, where page 1 is already loading.)
+    const firstFocus = useRef(true);
+    useFocusEffect(useCallback(() => {
+        if (firstFocus.current) { firstFocus.current = false; return; }
+        if (isCompany) paged.reload();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isCompany]));
 
     const shown = useMemo(() => (filter === 'ALL' ? people : people.filter((p) => p.role === filter)), [people, filter]);
     const counts = useMemo(() => ({
@@ -87,7 +94,7 @@ export default function ShortlistScreen() {
                 <View style={styles.filters}>
                     {FILTERS.map((f) => (
                         <TouchableOpacity key={f.key} onPress={() => setFilter(f.key)} style={[styles.chip, filter === f.key && styles.chipOn]}>
-                            <Text style={[styles.chipText, filter === f.key && styles.chipTextOn]}>{f.label} · {counts[f.key]}</Text>
+                            <Text style={[styles.chipText, filter === f.key && styles.chipTextOn]}>{f.label} · {counts[f.key]}{paged.hasMore ? '+' : ''}</Text>
                         </TouchableOpacity>
                     ))}
                 </View>
@@ -100,7 +107,10 @@ export default function ShortlistScreen() {
                     data={notCompany ? [] : shown}
                     keyExtractor={(item) => item.id}
                     contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
-                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor="#fff" />}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={paged.refresh} tintColor="#fff" />}
+                    onEndReached={paged.loadMore}
+                    onEndReachedThreshold={0.5}
+                    ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color="#fff" /> : null}
                     ListEmptyComponent={
                         <View style={styles.centerFill}>
                             <Ionicons name="bookmark-outline" size={40} color={palette.borderStrong} />

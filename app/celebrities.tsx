@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getCelebrities } from '../services/userService';
+import { PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
 
@@ -43,19 +44,17 @@ export default function CelebritiesScreen() {
     const { token } = useAuth();
     const { width: screenWidth } = useWindowDimensions();
 
-    const [celebrities, setCelebrities] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState('All');
     const [query, setQuery] = useState('');
 
-    const load = useCallback(async () => {
-        if (!token) { setLoading(false); return; }
-        const res = await getCelebrities(token);
-        if (res.success) setCelebrities(res.data || []);
-        setLoading(false);
-    }, [token]);
-
-    useEffect(() => { load(); }, [load]);
+    // 20 at a time; the next page loads as the grid nears its end. (Chips
+    // and search filter what's loaded so far.)
+    const paged = usePagedList<any>(
+        async (page) => toPage(await getCelebrities(token!, { page, limit: PAGE_SIZE })),
+        { enabled: !!token, keyOf: (it: any) => (it?.id != null ? String(it.id) : undefined) },
+    );
+    const celebrities = paged.items;
+    const loading = paged.loading;
 
     // Filter chips come from the roles actually present in the data (Actor,
     // Singer, …) rather than a fixed list, since the API decides the roles.
@@ -92,6 +91,9 @@ export default function CelebritiesScreen() {
 
             <FlatList
                 data={filteredCelebrities}
+                onEndReached={paged.loadMore}
+                onEndReachedThreshold={0.5}
+                ListFooterComponent={paged.loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color="#fff" /> : null}
                 keyExtractor={(item) => String(item.id)}
                 numColumns={3}
                 columnWrapperStyle={{ gap: 8 }}

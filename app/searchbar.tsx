@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getCategories, searchProfiles } from '../services/userService';
+import { nearBottom } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 
 type ResultTab = 'All' | 'Accounts' | 'Posts';
@@ -31,6 +32,12 @@ export default function SearchbarScreen() {
   const [accountResults, setAccountResults] = useState<any[]>([]);
   const [postResults, setPostResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  // Results come 20 at a time; scrolling near the end fetches the next page
+  // for whichever of accounts/posts still has more.
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchHasMore, setSearchHasMore] = useState(false);
+  const [loadingMoreSearch, setLoadingMoreSearch] = useState(false);
+  const searchGen = useRef(0);
   const [resultTab, setResultTab] = useState<ResultTab>('All');
   const [activeCategory, setActiveCategory] = useState('All');
   const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -101,17 +108,47 @@ export default function SearchbarScreen() {
       return;
     }
     setSearchLoading(true);
+    const gen = ++searchGen.current;
     searchDebounce.current = setTimeout(async () => {
       if (!token) { setSearchLoading(false); return; }
       const res = await searchProfiles(token, searchQuery.trim());
+      if (gen !== searchGen.current) return;
       setAccountResults(res.success && Array.isArray(res.data?.users) ? res.data.users : []);
       setPostResults(res.success && Array.isArray(res.data?.posts) ? res.data.posts : []);
+      setSearchPage(1);
+      setSearchHasMore(!!(res.success && (res.meta?.usersHasMore || res.meta?.postsHasMore)));
       setSearchLoading(false);
     }, 350);
     return () => {
       if (searchDebounce.current) clearTimeout(searchDebounce.current);
     };
   }, [searchQuery, token]);
+
+  const loadMoreSearch = async () => {
+    const q = searchQuery.trim();
+    if (!token || !q || !searchHasMore || loadingMoreSearch || searchLoading) return;
+    const gen = searchGen.current;
+    const next = searchPage + 1;
+    setLoadingMoreSearch(true);
+    try {
+      const res = await searchProfiles(token, q, 20, next);
+      if (gen !== searchGen.current || !res.success) return;
+      const users: any[] = Array.isArray(res.data?.users) ? res.data.users : [];
+      const posts: any[] = Array.isArray(res.data?.posts) ? res.data.posts : [];
+      setAccountResults((prev) => {
+        const seen = new Set(prev.map((u) => `${u.role}-${u.userId}`));
+        return [...prev, ...users.filter((u) => !seen.has(`${u.role}-${u.userId}`))];
+      });
+      setPostResults((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return [...prev, ...posts.filter((p) => !seen.has(p.id))];
+      });
+      setSearchPage(next);
+      setSearchHasMore(!!(res.meta?.usersHasMore || res.meta?.postsHasMore));
+    } finally {
+      setLoadingMoreSearch(false);
+    }
+  };
 
   const openAccount = (userId: string) => {
     if (!requireProfile('view this profile')) return;
@@ -235,7 +272,13 @@ export default function SearchbarScreen() {
         </>
       )}
 
-      <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1 px-4"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={200}
+        onScroll={(e) => { if (nearBottom(e)) loadMoreSearch(); }}
+      >
         {searchQuery.trim().length > 0 ? (
           searchLoading ? (
             <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: 40 }} />
@@ -311,6 +354,7 @@ export default function SearchbarScreen() {
                   })}
                 </View>
               )}
+              {loadingMoreSearch && <ActivityIndicator color={theme.primary} style={{ marginVertical: 16 }} />}
             </>
           )
         ) : null}

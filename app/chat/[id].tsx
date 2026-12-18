@@ -61,6 +61,17 @@ interface QuotedMessage {
     isDeleted?: boolean;
 }
 
+/** Merge the latest page into what is on screen: rows older than that page
+ *  (loaded via scroll-up) stay; the latest page replaces everything it covers
+ *  so edits, reactions and deletions still refresh. */
+function mergeLatest(prev: ChatMessage[], latest: ChatMessage[]): ChatMessage[] {
+    if (!latest.length) return latest; // conversation emptied — same as before paging
+    const oldest = new Date(latest[0].createdAt).getTime();
+    const ids = new Set(latest.map((m) => m.id));
+    const older = prev.filter((m) => !ids.has(m.id) && !m.id.startsWith('optimistic') && new Date(m.createdAt).getTime() < oldest);
+    return [...older, ...latest];
+}
+
 interface ChatMessage {
     id: string;
     conversationId: string;
@@ -228,6 +239,10 @@ export default function ChatScreen() {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [calls, setCalls] = useState<CallLogEntry[]>([]);
     const [loading, setLoading] = useState(true);
+    // Older history: cursor = oldest loaded message; fetched when scrolling to the top.
+    const [olderCursor, setOlderCursor] = useState<string | null>(null);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    const olderLoadedRef = useRef(false);
     const [sending, setSending] = useState(false);
     const [sendingLocation, setSendingLocation] = useState(false);
     const [input, setInput] = useState('');
@@ -270,7 +285,10 @@ export default function ChatScreen() {
             otherRef.current = convRes.data.other;
             setCollabStatus(convRes.data.collabStatus ?? null);
         }
-        if (msgsRes.success) setMessages(msgsRes.data || []);
+        if (msgsRes.success) {
+            setMessages((prev) => mergeLatest(prev, msgsRes.data || []));
+            if (!olderLoadedRef.current) setOlderCursor((msgsRes as any).meta?.nextCursor ?? null);
+        }
         if (callsRes.success) setCalls(callsRes.data || []);
         setLoading(false);
         // Anchor to the latest message on open, same as WhatsApp — without this the
@@ -282,6 +300,25 @@ export default function ChatScreen() {
     }, [token, id]);
 
     useEffect(() => { load(); }, [load]);
+
+    const loadOlder = useCallback(async () => {
+        if (!token || !id || !olderCursor || loadingOlder) return;
+        setLoadingOlder(true);
+        try {
+            const res = await listMessages(token, String(id), { cursor: olderCursor, limit: 50 });
+            if (res.success) {
+                olderLoadedRef.current = true;
+                const page: ChatMessage[] = res.data || [];
+                setMessages((prev) => {
+                    const have = new Set(prev.map((m) => m.id));
+                    return [...page.filter((m) => !have.has(m.id)), ...prev];
+                });
+                setOlderCursor((res as any).meta?.nextCursor ?? null);
+            }
+        } finally {
+            setLoadingOlder(false);
+        }
+    }, [token, id, olderCursor, loadingOlder]);
 
     const [refreshing, setRefreshing] = useState(false);
     const onRefresh = useCallback(async () => {
@@ -308,7 +345,7 @@ export default function ChatScreen() {
                     getConversationCalls(token, String(id)),
                 ]);
                 if (!active) return;
-                if (msgsRes.success) setMessages(msgsRes.data || []);
+                if (msgsRes.success) setMessages((prev) => mergeLatest(prev, msgsRes.data || []));
                 if (convRes.success && convRes.data?.other) {
                     setOther(convRes.data.other);
                     otherRef.current = convRes.data.other;
@@ -333,7 +370,7 @@ export default function ChatScreen() {
             if (!data) return;
             if (data.type === 'NEW_MESSAGE' && data.conversationId === String(id)) {
                 const msgsRes = await listMessages(token, String(id), { limit: 50 });
-                if (msgsRes.success) setMessages(msgsRes.data || []);
+                if (msgsRes.success) setMessages((prev) => mergeLatest(prev, msgsRes.data || []));
             } else if (data.type === 'CALL_ENDED' || data.type === 'CALL_DECLINED' || data.type === 'CALL_ACCEPTED') {
                 const callsRes = await getConversationCalls(token, String(id));
                 if (callsRes.success) setCalls(callsRes.data || []);
@@ -664,6 +701,14 @@ export default function ChatScreen() {
                         contentContainerStyle={styles.messagesContent}
                         keyboardShouldPersistTaps="handled"
                         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={myTheme.primary} />}
+                        // Inverted: the "end" is the top, i.e. the oldest message.
+                        onEndReached={loadOlder}
+                        onEndReachedThreshold={0.3}
+                        ListFooterComponent={loadingOlder ? (
+                            <View style={{ paddingVertical: 14 }}>
+                                <ActivityIndicator color={myTheme.primary} />
+                            </View>
+                        ) : null}
                         ListEmptyComponent={
                             <View style={styles.emptyBox}>
                                 <Ionicons name="chatbubbles-outline" size={42} color="#3A3A47" />

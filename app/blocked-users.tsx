@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -13,36 +13,39 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
 import { getBlockedUsers, unblockUser } from '../services/userService';
+import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 
 export default function BlockedUsersScreen() {
   const router = useRouter();
   const { token } = useAuth();
   const theme = useRoleTheme();
-  const [blocked, setBlocked] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const fetchBlocked = useCallback(async () => {
-    // Blocking is account-only — a guest reaching this screen (e.g. via Settings)
-    // has nothing to show here and would otherwise spin forever (setLoading(false)
-    // was never reached on the old early return).
-    if (!token) { router.replace('/role-selection' as any); return; }
-    try {
-      const res = await getBlockedUsers(token);
-      if (res.success) {
-        setBlocked(Array.isArray(res.data) ? res.data : []);
-      }
-    } catch (e) {
-      console.error('Failed to fetch blocked users', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+  // 20 at a time; the rest load as the list scrolls.
+  const paged = usePagedList<any>(
+    async (page) => toPage(await getBlockedUsers(token!, { page, limit: PAGE_SIZE })),
+    { enabled: !!token },
+  );
+  const blocked = paged.items;
+  const setBlocked = paged.setItems;
+  const loading = paged.loading;
+
+  // Blocking is account-only — a guest reaching this screen (e.g. via
+  // Settings) has nothing to show here.
+  useEffect(() => {
+    if (!token) router.replace('/role-selection' as any);
+  }, [token, router]);
 
   // Refetch on every focus — unblocking someone elsewhere shouldn't leave
-  // them showing here as still blocked.
-  useFocusEffect(useCallback(() => { fetchBlocked(); }, [fetchBlocked]));
+  // them showing here as still blocked. (The first focus is the mount, where
+  // page 1 is already loading.)
+  const firstFocus = useRef(true);
+  useFocusEffect(useCallback(() => {
+    if (firstFocus.current) { firstFocus.current = false; return; }
+    if (token) paged.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]));
 
   const handleUnblock = async (userId: string) => {
     if (!token || busyId) return;
@@ -77,7 +80,12 @@ export default function BlockedUsersScreen() {
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : (
-        <ScrollView className="flex-1 px-4 py-4" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-1 px-4 py-4"
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={200}
+          onScroll={(e) => { if (nearBottom(e)) paged.loadMore(); }}
+        >
           {blocked.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
               You haven&apos;t blocked anyone.
@@ -128,6 +136,7 @@ export default function BlockedUsersScreen() {
               );
             })
           )}
+          {paged.loadingMore && <ActivityIndicator style={{ marginVertical: 16 }} color={theme.primary} />}
           <View className="h-10" />
         </ScrollView>
       )}
