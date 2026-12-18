@@ -1,6 +1,6 @@
 import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/roles';
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
-import ProfileReviews from '../Components/reviews/ProfileReviews';
+import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -718,6 +718,9 @@ export default function CreatorDetails() {
                                 </View>
                             </LinearGradient>
                         )}
+
+                        {/* Average star rating from completed collabs (hidden when unrated). */}
+                        <UserRatingPill userId={resolvedUserId} size={14} style={{ marginTop: 8, alignSelf: 'flex-start' }} />
 
                         <View style={styles.infoStack}>
                             {location ? (
