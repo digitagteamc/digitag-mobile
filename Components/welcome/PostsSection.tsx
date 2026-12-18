@@ -39,7 +39,8 @@ export type PostCard = {
   isPaid: boolean;
   budget: string | null;
   time: string;
-  isPremium: boolean;
+  /** Owner finished Instagram verification (the Verified tab and badges). */
+  isVerified: boolean;
 };
 
 // Same display rules as the home tab's post cards (app/(tabs)/index.tsx).
@@ -89,7 +90,7 @@ function toCard(post: any): PostCard {
     isPaid: post.collaborationType === 'PAID',
     budget,
     time: post.createdAt ? getTimeAgo(post.createdAt) : '',
-    isPremium: Boolean(owner.isPremium),
+    isVerified: Boolean(owner.isInstagramVerified),
   };
 }
 
@@ -97,24 +98,29 @@ function toCard(post: any): PostCard {
 export const postRoute = (postId: string) => ({ pathname: '/post-detail', params: { postId } });
 
 /**
- * Feed posts for the home posts sections. With `ownerRole` (CREATOR / FREELANCER), only posts by
- * that role are kept, and the feed is asked for them via the `ownerRole` query param.
+ * Feed posts for the home posts sections. With `ownerRole` (CREATOR / FREELANCER) the feed returns
+ * only that role's posts; with `verified`, only posts by Instagram-verified members.
+ * `enabled: false` skips the request (e.g. the Verified tab before it is opened).
  */
-export function usePublicPosts(ownerRole?: string) {
+export function usePublicPosts(ownerRole?: string, verified = false, enabled = true) {
   const { token } = useAuth();
   const [posts, setPosts] = useState<PostCard[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     setLoading(true);
-    getFeed(token, ownerRole ? { ownerRole } : {}).then((res) => {
+    const params: Record<string, string> = {};
+    if (ownerRole) params.ownerRole = ownerRole;
+    if (verified) params.verified = 'true';
+    getFeed(token, params).then((res) => {
       if (!alive) return;
       const raw = res.success && Array.isArray(res.data) ? res.data : [];
       const list = ownerRole ? raw.filter((p: any) => p?.owner?.role === ownerRole) : raw;
       setPosts(list.slice(0, MAX_POSTS).map(toCard));
     }).catch(() => {}).finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [token, ownerRole]);
+  }, [token, ownerRole, verified, enabled]);
   return { posts, loading };
 }
 
@@ -285,7 +291,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
 // ── Verified card (Figma "VCard 1") ───────────────────────────────────────────
 // The feed has no rating / projects / on-time / reply-time data, so the Figma stats
 // strip and "Replies in" chip are left out and the description takes their space.
-// "VERIFIED PRO" + the avatar tick only show for premium owners.
+// "VERIFIED" + the avatar tick only show for Instagram-verified owners.
 
 const GOLD = ['#ffe7a3', '#f2c14e', '#d89a2b'] as const;
 
@@ -307,11 +313,11 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
       </View>
       {/* Verified Chip + Posted Time */}
       <View style={{ position: 'absolute', left: 17, top: 17, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {post.isPremium && (
+        {post.isVerified && (
           <View style={{ gap: 5, alignItems: 'center', overflow: 'hidden', paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 100, boxShadow: '0px 3px 10px 0px rgba(242,193,78,0.35)', flexDirection: 'row' }}>
             <LinearGradient colors={GOLD} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
             <Image source={PA.verifiedChipIcon} resizeMode="stretch" style={{ width: 14, height: 14 }} />
-            <T style={{ fontFamily: 'Poppins_700Bold', color: '#2a1a05', fontSize: 9, letterSpacing: 0.9 }}>VERIFIED PRO</T>
+            <T style={{ fontFamily: 'Poppins_700Bold', color: '#2a1a05', fontSize: 9, letterSpacing: 0.9 }}>VERIFIED</T>
           </View>
         )}
         {!!post.time && (
@@ -339,7 +345,7 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
       <View style={{ position: 'absolute', left: 22, top: 66 }}>
         <Avatar uri={post.avatarUri} size={56} />
       </View>
-      {post.isPremium && (
+      {post.isVerified && (
         <View style={{ position: 'absolute', left: 65, width: 20, height: 20, top: 107 }}>
           <View style={{ position: 'absolute', top: '-2.5%', right: '-7.5%', bottom: '-12.5%', left: '-7.5%' }}>
             <Image source={PA.verifiedTick} resizeMode="stretch" style={{ width: '100%', height: '100%' }} />
@@ -565,10 +571,13 @@ function PostsTabs({ verified, onSelect, theme }: { verified: boolean; onSelect:
 
 export default function PostsSection({ onAction, ownerRole, theme = 'creator' }: SectionProps & { ownerRole?: string; theme?: PostsTheme }) {
   const th = POSTS_THEMES[theme];
-  const { posts, loading } = usePublicPosts(ownerRole);
   const [verified, setVerified] = useState(false);
-  // Verified tab: posts by verified (premium) members only.
-  const shown = useMemo(() => (verified ? posts.filter((p) => p.isPremium) : posts), [posts, verified]);
+  const all = usePublicPosts(ownerRole);
+  // Verified tab: posts by Instagram-verified members, fetched from the feed once the tab is opened.
+  const [verifiedOpened, setVerifiedOpened] = useState(false);
+  useEffect(() => { if (verified) setVerifiedOpened(true); }, [verified]);
+  const ver = usePublicPosts(ownerRole, true, verifiedOpened);
+  const { posts: shown, loading } = verified ? ver : all;
 
   return (
     <>

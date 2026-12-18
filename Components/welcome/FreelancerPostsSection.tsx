@@ -87,7 +87,7 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
       <View style={{ position: 'absolute', left: 26, top: 64 }}>
         <Avatar uri={post.avatarUri} size={56} />
       </View>
-      {post.isPremium && (
+      {post.isVerified && (
         <View style={{ position: 'absolute', left: 66, top: 104, width: 22, height: 22, borderRadius: 11, backgroundColor: PINK, borderWidth: 2, borderColor: '#1b1b1e', alignItems: 'center', justifyContent: 'center' }}>
           <T style={{ fontFamily: 'Poppins_700Bold', fontSize: 11, lineHeight: 14, color: '#ffffff' }}>✓</T>
         </View>
@@ -199,15 +199,20 @@ function FreelancerTabs({ active, onSelect, theme }: { active: number; onSelect:
 
 export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, theme = 'freelancer' }: SectionProps & { top?: number; ownerRole?: string; theme?: PostsTheme }) {
   const th = POSTS_THEMES[theme];
-  const { posts, loading } = usePublicPosts(ownerRole);
   const [tab, setTab] = useState(0);
+  const key = TABS[tab].key;
+  const { posts, loading: allLoading } = usePublicPosts(ownerRole);
+  // Verified tab: posts by Instagram-verified members, fetched from the feed once the tab is opened.
+  const [verifiedOpened, setVerifiedOpened] = useState(false);
+  useEffect(() => { if (key === 'verified') setVerifiedOpened(true); }, [key]);
+  const ver = usePublicPosts(ownerRole, true, verifiedOpened);
 
   const shown = useMemo(() => {
-    const key = TABS[tab].key;
     if (key === 'instant') return [...posts].sort((a, b) => b.createdMs - a.createdMs);
-    if (key === 'verified') return posts.filter((p) => p.isPremium);
+    if (key === 'verified') return ver.posts;
     return posts;
-  }, [posts, tab]);
+  }, [posts, ver.posts, key]);
+  const loading = key === 'verified' ? ver.loading : allLoading;
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 611 }}>
