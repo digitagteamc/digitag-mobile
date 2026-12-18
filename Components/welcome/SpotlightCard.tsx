@@ -8,6 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { useAuth } from '../../context/AuthContext';
 import { useProfileCompletion } from './liveData';
 import { A } from './assets';
 import { MotionView } from './keyframes';
@@ -89,8 +90,14 @@ export default function SpotlightCard({ onAction, variant = 'creator', top }: Se
   // `top` overrides the variant's own position (used when the page's category section is the other role's).
   const v = top === undefined ? SPOTLIGHT_VARIANTS[variant] : { ...SPOTLIGHT_VARIANTS[variant], top };
   const { data: me } = useProfileCompletion();
+  const { token, userRole } = useAuth();
+  const tabRole = variant === 'freelancer' ? 'FREELANCER' : 'CREATOR';
   // Only score the card when it's the viewer's own role's tab.
-  const mine = me && me.role === (variant === 'freelancer' ? 'FREELANCER' : 'CREATOR') ? me : null;
+  const mine = me && me.role === tabRole ? me : null;
+  // Signed in as another role (e.g. a Brand, or a Creator on the Freelancer tab): there's no
+  // profile of this role to complete, so the button browses this role's people instead.
+  const otherRole = Boolean(token) && userRole !== tabRole;
+  const plural = variant === 'freelancer' ? 'Freelancers' : 'Creators';
   const percent = mine?.percent ?? 0;
   const complete = Boolean(mine && !mine.next);
   const editRoute = variant === 'freelancer' ? '/signup/freelancer' : '/signup/creator';
@@ -98,8 +105,11 @@ export default function SpotlightCard({ onAction, variant = 'creator', top }: Se
     ? `${variant === 'freelancer' ? 'Freelancers' : 'Creators'} with complete profiles get brand invites`
     : complete ? 'Your profile is complete. Brands can find you.' : 'Finish your profile to get brand invites';
   const nextLine = !mine ? 'Build your profile on Digitag' : complete ? 'All set: keep posting' : `Next: ${mine.next}`;
-  const cta = complete ? 'View profile' : 'Complete profile';
-  const ctaRoute = complete ? '/(tabs)/profile' : editRoute;
+  const cta = otherRole ? `See ${plural.toLowerCase()}` : complete ? 'View profile' : 'Complete profile';
+  // Guests (no token) get no route: the home's action handler sends them to sign up.
+  const ctaRoute = otherRole
+    ? { pathname: '/people-results', params: { title: plural, role: tabRole } }
+    : !token ? undefined : complete ? '/(tabs)/profile' : editRoute;
   const filledSteps = Math.round((percent / 100) * 5);
   // Progress ring: r 33 on the 76pt ring, starting at 12 o'clock.
   const ringLength = 2 * Math.PI * 33;
@@ -156,7 +166,7 @@ export default function SpotlightCard({ onAction, variant = 'creator', top }: Se
         {nextLine}
       </T>
       {/* CTA */}
-      <Pressable onPress={() => onAction("CTA", mine ? ctaRoute : undefined)} style={{ position: "absolute", backgroundColor: v.accent, gap: 6, height: 36, alignItems: "center", left: 226, overflow: "hidden", paddingLeft: 16, paddingRight: 14, borderRadius: 100, boxShadow: `0px 4px 12px 0px ${v.ctaShadow}`, top: 133, flexDirection: "row" }}>
+      <Pressable onPress={() => onAction("CTA", ctaRoute)} style={{ position: "absolute", backgroundColor: v.accent, gap: 6, height: 36, alignItems: "center", left: 226, overflow: "hidden", paddingLeft: 16, paddingRight: 14, borderRadius: 100, boxShadow: `0px 4px 12px 0px ${v.ctaShadow}`, top: 133, flexDirection: "row" }}>
         <T style={{ fontFamily: "Poppins_600SemiBold", flexShrink: 0, fontSize: 12, color: "#ffffff" }}>
           {cta}
         </T>

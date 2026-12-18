@@ -152,6 +152,21 @@ function CreatePostButton({ onPress, color, children }: { onPress: () => void; c
   );
 }
 
+// "Popular" chips: each opens Create Post already started for that kind of work. Creators post what
+// they need (category = the freelancer type), freelancers post what they offer.
+const CHIPS = [
+  { label: 'Video edit', icon: 'video', category: 'Editor', need: 'Looking for a video editor for ', offer: 'Available for video editing. ' },
+  { label: 'Thumbnail', icon: 'image', category: null, need: 'Looking for a thumbnail designer for ', offer: 'Available for thumbnail design. ' },
+  { label: 'Script', icon: 'pen', category: 'Script Writers', need: 'Looking for a script writer for ', offer: 'Available for script writing. ' },
+] as const;
+
+function chipRoute(c: (typeof CHIPS)[number], variant: string) {
+  const creator = variant !== 'freelancer';
+  const params: Record<string, string> = { prefill: creator ? c.need : c.offer };
+  if (creator && c.category) params.category = c.category;
+  return { pathname: '/create-post', params };
+}
+
 function Chip({ icon, label, active, v, onPress }: { icon: number; label: string; active: boolean; v: CreatePostVariant; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ backgroundColor: active ? v.chipBg : "rgba(255,255,255,0.05)", borderWidth: 0.82, borderColor: active ? v.chipBorder : "rgba(255,255,255,0.08)", gap: 4.92, alignItems: "center", overflow: "hidden", paddingHorizontal: 9.84, paddingVertical: 5.74, borderRadius: 82, flexShrink: 0, flexDirection: "row" }}>
@@ -199,9 +214,9 @@ export default function CreatePostSection({ onAction, variant = 'creator' }: Sec
       </View>
       {/* Category Chips */}
       <View style={{ position: "absolute", gap: 6.56, alignItems: "flex-start", left: 72, top: 141, flexDirection: "row" }}>
-        <Chip icon={v.icons.video} label="Video edit" active v={v} onPress={() => onAction("Chip/Video edit")} />
-        <Chip icon={v.icons.image} label="Thumbnail" active={false} v={v} onPress={() => onAction("Chip/Thumbnail")} />
-        <Chip icon={v.icons.pen} label="Script" active={false} v={v} onPress={() => onAction("Chip/Script")} />
+        {CHIPS.map((c) => (
+          <Chip key={c.label} icon={v.icons[c.icon]} label={c.label} active={false} v={v} onPress={() => onAction(`Chip/${c.label}`, chipRoute(c, variant))} />
+        ))}
       </View>
       {/* Post Icon */}
       <View style={{ position: "absolute", left: 15, overflow: "hidden", borderRadius: 14, boxShadow: `0px 4px 12px 0px ${v.iconShadow}`, width: 44, height: 44, top: 15 }}>

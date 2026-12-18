@@ -80,7 +80,7 @@ export default function CreatePost() {
   const { requireProfile, isProfileCompleted } = useProfileGate();
   const theme = useRoleTheme();
   // draftId → resume a saved draft; editPostId → edit an already-published post.
-  const { draftId: paramDraftId, editPostId } = useLocalSearchParams<{ draftId?: string; editPostId?: string }>();
+  const { draftId: paramDraftId, editPostId, category: paramCategory, prefill } = useLocalSearchParams<{ draftId?: string; editPostId?: string; category?: string; prefill?: string }>();
   const isEditMode = Boolean(editPostId);
   // Stable identity for this composing session's draft — either the one being
   // resumed, or a fresh id so autosave/manual-save keep updating one entry
@@ -158,6 +158,15 @@ export default function CreatePost() {
   }, [isCreator, token]);
 
   const canUploadImage = !isCreator && matchesPortfolioCategory(ownerCategories);
+
+  // Opened from a home "Create Post" chip (Video edit / Thumbnail / Script): start with that
+  // category picked (when it's one of this role's options) and a starter line in the body.
+  useEffect(() => {
+    if (paramDraftId || editPostId) return;
+    if (paramCategory && categoryOptions.includes(paramCategory)) setSelectedCategory(paramCategory);
+    if (prefill) setBody(prefill);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paramCategory, prefill]);
 
   // Resume a saved draft (opened from My Posts > Drafts).
   useEffect(() => {

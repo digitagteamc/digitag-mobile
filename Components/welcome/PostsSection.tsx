@@ -15,6 +15,7 @@ import { getFeed } from '../../services/userService';
 import { creatorRoute } from './liveData';
 import { MotionView } from './keyframes';
 import { useSectionActive } from './motion';
+import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
 import { DESIGN_WIDTH, FILL, T, type SectionProps } from './primitives';
 
@@ -209,12 +210,13 @@ function Description({ text, lines, style, linkColor }: { text: string; lines: n
 // ── Latest card (Figma "Card 1", 13125:10616) ─────────────────────────────────
 
 function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+  const actions = usePostActions();
   return (
     <>
       <View style={{ position: 'absolute', backgroundColor: '#121212', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', height: CARD_H, left: 0, borderRadius: 24, top: 0, width: CARD_W }} />
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', left: 232, top: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="bookmark-outline" size={16} color="#ffffff" />
+      <Pressable onPress={() => actions.toggleSave(post)} hitSlop={8} style={{ position: 'absolute', left: 232, top: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={actions.isSaved(post.id) ? 'bookmark' : 'bookmark-outline'} size={16} color="#ffffff" />
       </Pressable>
       {/* Avatar ring + photo */}
       <View style={{ position: 'absolute', left: 107, width: 72, height: 72, top: 22 }}>
@@ -296,6 +298,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
 const GOLD = ['#ffe7a3', '#f2c14e', '#d89a2b'] as const;
 
 function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+  const actions = usePostActions();
   const meta = [post.subtitle, post.location].filter(Boolean).join('  ·  ');
   return (
     <View style={{ position: 'absolute', borderWidth: 1, borderColor: 'rgba(242,193,78,0.55)', height: CARD_H, left: 0, overflow: 'hidden', borderRadius: 24, boxShadow: '0px 14px 30px 0px rgba(0,0,0,0.45)', top: 0, width: CARD_W }}>
@@ -328,9 +331,11 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
         )}
       </View>
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', left: 235, borderRadius: 16, width: 32, height: 32, top: 13 }}>
+      <Pressable onPress={() => actions.toggleSave(post)} hitSlop={8} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', left: 235, borderRadius: 16, width: 32, height: 32, top: 13 }}>
         <View style={{ position: 'absolute', left: 7, width: 16, height: 16, top: 7 }}>
-          <Image source={PA.vBookmark} resizeMode="stretch" style={FILL} />
+          {actions.isSaved(post.id)
+            ? <Ionicons name="bookmark" size={16} color="#ffffff" />
+            : <Image source={PA.vBookmark} resizeMode="stretch" style={FILL} />}
         </View>
       </Pressable>
       {/* Avatar Ring / Ring Gap / Avatar / Verified Tick */}
@@ -580,7 +585,7 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
   const { posts: shown, loading } = verified ? ver : all;
 
   return (
-    <>
+    <PostActionsProvider>
       {/* Posts Tray */}
       <View pointerEvents="none" style={{ position: 'absolute', height: 485.57, left: 0, top: 682.43, width: 440 }}>
         <LinearGradient colors={[`${th.tray}0.07)`, `${th.tray}0.03)`, `${th.tray}0)`]} locations={[0, 0.55, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
@@ -626,6 +631,6 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
           </MotionView>
         </MaskedView>
       </Pressable>
-    </>
+    </PostActionsProvider>
   );
 }

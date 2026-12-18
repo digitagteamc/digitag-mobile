@@ -6,7 +6,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
-import { contactTeamC, isAgencyRole, isCompanyRole } from '../services/roles';
+import { contactTeamC, isAgencyRole, isCompanyRole, TEAMC_PHONE, TEAMC_WHATSAPP } from '../services/roles';
 import BottomNav from '../Components/welcome/BottomNav';
 import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
 import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
@@ -112,11 +112,6 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     'Star Creator': '/celebrities',
     'View All creators': '/All-creators',
     'See all': '/(tabs)/explore',
-    WhatsApp: '/help-support',
-    Call: '/help-support',
-    'Chip/Video edit': '/create-post',
-    'Chip/Thumbnail': '/create-post',
-    'Chip/Script': '/create-post',
 };
 
 // Signed in by number but no role yet: these only move around the app (tabs) and stay open;
@@ -220,6 +215,13 @@ export default function WelcomeScreen() {
             Linking.openURL(INSTAGRAM_URL).catch(() => {});
             return;
         }
+        // Footer "Let's Talk" / Call reach the DigiTag (TeamC) team directly, for everyone.
+        if ((name === 'WhatsApp' || name === 'Call') && !route) {
+            const msg = encodeURIComponent('Hi DigiTag team, I have a question.');
+            Linking.openURL(name === 'WhatsApp' ? `https://wa.me/${TEAMC_WHATSAPP}?text=${msg}` : `tel:${TEAMC_PHONE}`)
+                .catch(() => router.push('/help-support' as any));
+            return;
+        }
         // No role yet, or a new user with no completed profile: tabs stay open, every other
         // action shows the "choose your role" pop-up (→ Role Selection → Complete Profile).
         if (isLoggedIn && (needsRoleSelection || isNewUser)) {
@@ -233,6 +235,11 @@ export default function WelcomeScreen() {
                 contactTeamC();
                 return;
             }
+            // Brands and Agencies post campaigns, not feed posts: their + / composer / chips open Create Campaign.
+            if (isCompanyRole(userRole) && (name === 'Post FAB' || name === 'Create Post Button' || name === 'Composer' || name.startsWith('Chip/'))) {
+                if (requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any);
+                return;
+            }
             if (route) {
                 router.push(route as any);
                 return;
@@ -243,11 +250,6 @@ export default function WelcomeScreen() {
                 router.push((slug
                     ? { pathname: '/category-results', params: { slug, label } }
                     : '/(tabs)/explore') as any);
-                return;
-            }
-            // Brands and Agencies post campaigns, not feed posts: their + opens Create Campaign.
-            if (isCompanyRole(userRole) && (name === 'Post FAB' || name === 'Create Post Button' || name === 'Composer')) {
-                if (requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any);
                 return;
             }
             router.push((LOGGED_IN_ROUTES[name] ?? '/(tabs)/explore') as any);

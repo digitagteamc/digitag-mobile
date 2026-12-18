@@ -3,15 +3,17 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 // Cards show real posts from the public feed. The feed has no application deadline, so the design's
 // "Application closes in" countdown is left out and the description takes its place.
+import { Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MotionView } from './keyframes';
+import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
 import { creatorRoute } from './liveData';
-import { Avatar, formatBudgetK, postRoute, POSTS_THEMES, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
+import { Avatar, formatBudgetK, POSTS_THEMES, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
 const PINK = '#ed2a91';
@@ -56,6 +58,7 @@ function ActionButton({ icon, label, left, labelLeft, onPress }: { icon: number;
 }
 
 function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+  const actions = usePostActions();
   const isNew = post.createdMs > 0 && Date.now() - post.createdMs < DAY_MS;
   // Without the "New" badge the posted time takes its place.
   const timeLeft = isNew ? 152 : 99;
@@ -74,8 +77,13 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
         </T>
       </View>
       {/* Bookmark */}
-      <Pressable onPress={() => onAction('Bookmark', postRoute(post.id))} hitSlop={8} style={{ position: 'absolute', left: 252.98, top: 18.07, width: 36.05, height: 36.05 }}>
+      <Pressable onPress={() => actions.toggleSave(post)} hitSlop={8} style={{ position: 'absolute', left: 252.98, top: 18.07, width: 36.05, height: 36.05 }}>
         <Image source={IMG.bookmark} resizeMode="stretch" style={FILL} />
+        {actions.isSaved(post.id) && (
+          <View pointerEvents="none" style={{ ...FILL, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="bookmark" size={16} color="#ffffff" />
+          </View>
+        )}
       </Pressable>
       {/* Avatar */}
       <View style={{ position: 'absolute', left: 18, top: 56, width: 72, height: 72 }}>
@@ -133,11 +141,11 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
       </View>
       {/* Actions Row */}
       <View style={{ position: 'absolute', left: 66, top: 402, width: 176, height: 46 }}>
-        <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => onAction('Chat', creatorRoute(post.ownerId))} />
+        <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => actions.chat(post)} />
         <View style={{ position: 'absolute', left: 52, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => onAction('Call', creatorRoute(post.ownerId))} />
+        <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => actions.call(post)} />
         <View style={{ position: 'absolute', left: 124, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => onAction('Share', postRoute(post.id))} />
+        <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => actions.share(post)} />
       </View>
     </>
   );
@@ -210,6 +218,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
   const loading = key === 'verified' ? ver.loading : allLoading;
 
   return (
+    <PostActionsProvider>
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 611 }}>
       <FreelancerTabs active={tab} onSelect={setTab} theme={theme} />
       <PostsCarousel
@@ -260,5 +269,6 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         </MaskedView>
       </Pressable>
     </View>
+    </PostActionsProvider>
   );
 }

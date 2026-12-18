@@ -300,7 +300,7 @@ export function celebrityRoute(c: Celebrity & Record<string, any>) {
             role: c.role ?? '',
             followerCount: String(c.followerCount ?? 0),
             photoUrl: c.photoUrl ?? '',
-            isVerified: c.isVerified !== false ? 'true' : 'false',
+            isVerified: c.isVerified ? 'true' : 'false',
             instagramHandle: c.instagramHandle ?? '',
             instagramFollowers: String(c.instagramFollowers ?? 0),
             youtubeUrl: c.youtubeUrl ?? '',
