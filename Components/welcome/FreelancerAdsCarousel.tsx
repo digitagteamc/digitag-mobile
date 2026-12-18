@@ -3,10 +3,10 @@
 // then the row glides 368pt left (ease 0.65,0,0.35,1); after the fourth it slides back to the first.
 // The dots stretch to mark the active card. Keyframes live in motionDataFreelancer.ts.
 // Live content (the design's three looks are kept):
+//   0. Channel owners — "List your channel" (opens the website channel signup); first, so it's seen right away.
 //   1. Brand gigs   — open brand requirements: live count + the two newest deals.
 //   2. Top creators — the two most-followed creators (who freelancers collab with).
 //   3. Open budget  — this week's open budget and live count (Paid Collabs summary) + the two best-paying deals.
-//   4. Channel owners — "List your channel" (opens the website channel signup).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
@@ -157,7 +157,7 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
 
   const ads: Ad[] = [
     {
-      left: 20,
+      left: 388,
       bg: ['#c2511f', '#7a2e10', '#3a1507'],
       tag: 'FEATURED · BRAND GIGS',
       tagColor: '#ffd9c2',
@@ -170,7 +170,7 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
       chips: newest.data.items.map((d, i) => dealChip(d, i)),
     },
     {
-      left: 388,
+      left: 756,
       bg: ['#a8550f', '#6b2e0a', '#2e1204'],
       tag: 'TOP FREELANCERS',
       tagColor: '#ffe2b8',
@@ -183,7 +183,7 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
       chips: freelancers.map(freelancerChip),
     },
     {
-      left: 756,
+      left: 1124,
       bg: ['#b03418', '#6a2010', '#2a0a06'],
       tag: 'OPEN BUDGET · THIS WEEK',
       tagColor: '#ffd0c4',
@@ -202,7 +202,7 @@ export default function FreelancerAdsCarousel({ onAction, top = 0 }: SectionProp
       {/* Row (auto-slides) */}
       <MotionView id="13431:48088" pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: 1500, height: 198 }}>
         {ads.map((ad, i) => <AdCard key={ad.tag} ad={ad} index={i} onAction={onAction} />)}
-        <ChannelSignupPromo left={1124} bg={['#c4161c', '#7a1a10', '#2e0a06']} />
+        <ChannelSignupPromo left={20} bg={['#c4161c', '#7a1a10', '#2e0a06']} />
       </MotionView>
       {/* Dots: the active one stretches to 18pt and brightens (opacity 0.3 → 1).
           Figma also fills dots 2-4 with 30% white, which would keep them dim even when active,

@@ -1,7 +1,7 @@
 // Generated from Figma "Home – Creator v3 (Illustrations)" (node 13125:16338).
 // Live: the campaign count and the two deal chips are the newest open brand requirements
 // (GET /brand-requirements/open); the creators card shows the most-followed creator.
-// The third card invites channel owners to list their YouTube channel (website signup).
+// The first card invites channel owners to list their YouTube channel (website signup).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
@@ -12,8 +12,8 @@ import { dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type B
 import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
 
-// Row is 1132 wide in a 440 viewport: page 2 scrolls by 368 so its card sits where card 1 did,
-// page 3 (the channel signup promo) scrolls by 692 so it sits 20pt from the right edge.
+// Row is 1132 wide in a 440 viewport: card 1 is the channel signup promo; page 2 scrolls by 368 so
+// its card sits where card 1 did, page 3 scrolls by 692 so its card sits 20pt from the right edge.
 // Each card draws its own dots underneath, centred below it.
 const PAGE_OFFSETS = [0, 368, 692];
 
@@ -92,7 +92,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
       {/* Row */}
       <View style={{ position: "absolute", height: 198, left: 0, top: 0, width: 1132 }}>
         {/* Ad / Brand Deals */}
-        <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 20, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
+        <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 388, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
           <LinearGradient pointerEvents="none" colors={["rgb(26, 74, 168)", "rgb(14, 42, 102)", "rgb(10, 26, 68)"] as any} locations={[0.08, 0.5, 0.85] as any} start={{ x: 0.24, y: -0.32 }} end={{ x: 0.76, y: 1.32 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 24 }} />
           {/* Glow */}
           <View pointerEvents="none" style={{ position: "absolute", height: 250, left: 169, top: -91, width: 280 }}>
@@ -155,7 +155,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
           </View>
         </View>
         {/* Ad / Creator Collab */}
-        <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 388, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
+        <View style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", height: 172, left: 756, overflow: "hidden", borderRadius: 24, boxShadow: "0px 10px 24px 0px rgba(0,0,0,0.35)", top: 0, width: 356 }}>
           <LinearGradient pointerEvents="none" colors={["rgb(19, 104, 95)", "rgb(11, 63, 58)", "rgb(8, 40, 38)"] as any} locations={[0.08, 0.5, 0.85] as any} start={{ x: 0.24, y: -0.32 }} end={{ x: 0.76, y: 1.32 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 24 }} />
           {/* Glow */}
           <View pointerEvents="none" style={{ position: "absolute", height: 250, left: 169, top: -91, width: 280 }}>
@@ -225,8 +225,8 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             {topLabel}
           </T>
         </View>
-        {/* Ad / List your channel */}
-        <ChannelSignupPromo left={756} />
+        {/* Ad / List your channel (first card, so channel owners see it without swiping) */}
+        <ChannelSignupPromo left={20} />
         <Dots center={198} active={0} />
         <Dots center={566} active={1} />
         <Dots center={934} active={2} />
