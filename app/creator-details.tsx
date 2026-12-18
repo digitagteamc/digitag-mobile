@@ -376,9 +376,73 @@ export default function CreatorDetails() {
 
     if (!profile) {
         return (
-            <View style={styles.loadingWrap}>
-                <Text style={styles.loadingText}>Profile not found</Text>
-            </View>
+            <SafeAreaView style={[styles.loadingWrap, { justifyContent: 'flex-start' }]} edges={['top']}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.companyBack} hitSlop={10}>
+                    <Ionicons name="arrow-back" size={20} color="#fff" />
+                </TouchableOpacity>
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={styles.loadingText}>Profile not found</Text>
+                </View>
+            </SafeAreaView>
+        );
+    }
+
+    // Brands / Agencies reach this screen from chat headers, notifications and
+    // collab cards — show their company card instead of the creator layout
+    // (which rendered them as "Creator" with placeholder bio text).
+    if (isCompanyRole(profile.role)) {
+        const bp = profile.brandProfile || {};
+        const accent = companyAccent(profile.role);
+        const companyName = bp.name || (profile.role === 'AGENCY' ? 'Agency' : 'Brand');
+        const place = [bp.city, bp.state].filter(Boolean).join(', ');
+        const rows: { icon: any; text: string; url?: string }[] = [];
+        if (bp.industry) rows.push({ icon: 'briefcase-outline', text: bp.industry });
+        if (place) rows.push({ icon: 'location-outline', text: place });
+        if (bp.companySize) rows.push({ icon: 'people-outline', text: `${bp.companySize} people` });
+        if (bp.website) rows.push({ icon: 'globe-outline', text: bp.website, url: /^https?:\/\//i.test(bp.website) ? bp.website : `https://${bp.website}` });
+        if (bp.instagramHandle) rows.push({ icon: 'logo-instagram', text: `@${String(bp.instagramHandle).replace(/^@/, '')}`, url: `https://instagram.com/${String(bp.instagramHandle).replace(/^@/, '')}` });
+        return (
+            <SafeAreaView style={{ flex: 1, backgroundColor: '#060606' }} edges={['top']}>
+                <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.companyBack} hitSlop={10}>
+                        <Ionicons name="arrow-back" size={20} color="#fff" />
+                    </TouchableOpacity>
+                    <View style={{ alignItems: 'center', marginTop: 12 }}>
+                        {bp.profilePicture ? (
+                            <Image source={{ uri: bp.profilePicture }} style={[styles.companyLogo, { borderColor: accent }]} />
+                        ) : (
+                            <View style={[styles.companyLogo, { borderColor: accent, alignItems: 'center', justifyContent: 'center', backgroundColor: '#151515' }]}>
+                                <Text style={{ color: accent, fontSize: 30, fontFamily: 'Poppins_700Bold' }}>{companyName.slice(0, 2).toUpperCase()}</Text>
+                            </View>
+                        )}
+                        <Text style={styles.companyName} numberOfLines={2}>{companyName}</Text>
+                        <View style={[styles.companyPill, { borderColor: accent }]}>
+                            <Text style={{ color: accent, fontSize: 12, fontFamily: 'Poppins_600SemiBold' }}>
+                                {profile.role === 'AGENCY' ? 'Agency' : 'Brand'}{bp.tagId ? ` · ${bp.tagId}` : ''}
+                            </Text>
+                        </View>
+                    </View>
+                    {bp.bio ? <Text style={styles.companyBio}>{bp.bio}</Text> : null}
+                    <View style={{ marginTop: 20, gap: 10 }}>
+                        {rows.map((r) => (
+                            <TouchableOpacity
+                                key={r.text}
+                                disabled={!r.url}
+                                activeOpacity={0.75}
+                                onPress={() => r.url && Linking.openURL(r.url).catch(() => {})}
+                                style={styles.companyRow}
+                            >
+                                <Ionicons name={r.icon} size={18} color={accent} />
+                                <Text style={[styles.companyRowText, r.url ? { color: accent } : null]} numberOfLines={1}>{r.text}</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                    <Text style={styles.companyStats}>
+                        {profile.collabCount ?? 0} collab{profile.collabCount === 1 ? '' : 's'} on DigiTag
+                        {profile.createdAt ? ` · Joined ${new Date(profile.createdAt).toLocaleString('en-US', { month: 'long', year: 'numeric' })}` : ''}
+                    </Text>
+                </ScrollView>
+            </SafeAreaView>
         );
     }
 
@@ -1038,6 +1102,14 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontFamily: fonts.regular,
     },
+    companyBack: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c1c1c', alignItems: 'center', justifyContent: 'center', margin: 4 },
+    companyLogo: { width: 96, height: 96, borderRadius: 48, borderWidth: 2 },
+    companyName: { color: '#fff', fontSize: 22, fontFamily: fonts.semibold, marginTop: 14, textAlign: 'center' },
+    companyPill: { marginTop: 8, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+    companyBio: { color: '#BDBDC7', fontSize: 14, lineHeight: 21, fontFamily: fonts.regular, marginTop: 20, textAlign: 'center' },
+    companyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 14, paddingVertical: 12 },
+    companyRowText: { color: '#fff', fontSize: 14, fontFamily: fonts.regular, flexShrink: 1 },
+    companyStats: { color: '#8A8A99', fontSize: 12, fontFamily: fonts.regular, textAlign: 'center', marginTop: 24 },
     topGradient: {
         position: 'absolute',
         top: 0,

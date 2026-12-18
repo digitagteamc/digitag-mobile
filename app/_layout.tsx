@@ -245,7 +245,11 @@ function RootLayout() {
                             <Stack.Screen name="onboarding/splash1" options={{ animation: 'fade', animationDuration: 200 }} />
                             <Stack.Screen name="login" options={{ animation: 'fade', animationDuration: 280 }} />
                             <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 200, contentStyle: { backgroundColor: '#060606' } }} />
-                            <Stack.Screen name="signup" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="signup/brand" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="signup/creator" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="signup/freelancer" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="signup/pending" options={{ animationDuration: 280 }} />
+                            <Stack.Screen name="signup/role-selection" options={{ animationDuration: 280 }} />
                             <Stack.Screen name="welcome" options={{ animation: 'fade', animationDuration: 200, contentStyle: { backgroundColor: '#07090f' } }} />
                             <Stack.Screen name="role-selection" options={{ animation: 'fade', animationDuration: 200 }} />
                             <Stack.Screen name="coming-soon" />

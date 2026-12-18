@@ -485,7 +485,10 @@ export default function ProfileScreen() {
     const iAmSender = collab.sender?.id === userId;
     const other = iAmSender ? collab.receiver : collab.sender;
     const otherProfile = other?.creatorProfile || other?.freelancerProfile;
-    const otherName = otherProfile?.name || other?.role || 'User';
+    const otherName = otherProfile?.name || other?.brandProfile?.name || other?.role || 'User';
+    // Same rule as the backend / My Collabs: in a Brand/Agency collab only the
+    // company marks it done; between Creator/Freelancer it's the Creator.
+    const canComplete = !isCompanyRole(other?.role) && userRole === 'CREATOR';
     const description = collab.post?.description || collab.message || '';
     const isCompleted = collab.status === 'COMPLETED';
     const isCompletingThis = completingCollabId === collab.id;
@@ -527,7 +530,7 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
 
-        {userRole === 'CREATOR' && !isCompleted && (
+        {canComplete && !isCompleted && (
           <TouchableOpacity
             onPress={() => handleCompleteCollab(collab.id, otherName)}
             disabled={isCompletingThis}

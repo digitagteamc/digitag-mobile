@@ -31,7 +31,7 @@ export function AdPreviewPlayer({ uri, style, autoPlay = true, muted = true, pau
             style={style}
             contentFit="contain"
             nativeControls
-            allowsFullscreen
+            fullscreenOptions={{ enable: true }}
             allowsPictureInPicture={false}
         />
     );
