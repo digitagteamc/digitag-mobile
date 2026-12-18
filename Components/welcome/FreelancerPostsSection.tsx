@@ -13,6 +13,7 @@ import { MotionView } from './keyframes';
 import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
 import { creatorRoute } from './liveData';
+import { RatingPill } from '../reviews/ProfileReviews';
 import { Avatar, formatBudgetK, POSTS_THEMES, PostsCarousel, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
@@ -117,12 +118,15 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
       <T numberOfLines={1} style={{ position: 'absolute', left: 99, top: 80, width: 195, fontFamily: 'Poppins_500Medium', fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: '#ffffff' }}>
         {post.name}
       </T>
-      {/* Role Chip */}
-      {!!post.subtitle && (
-        <View style={{ position: 'absolute', left: 99, top: 108, maxWidth: 195, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-          <T numberOfLines={1} style={{ fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 14, letterSpacing: -0.5, color: '#d0d0d6' }}>{post.subtitle}</T>
-        </View>
-      )}
+      {/* Role Chip + collab rating */}
+      <View style={{ position: 'absolute', left: 99, top: 108, width: 195, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {!!post.subtitle && (
+          <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+            <T numberOfLines={1} style={{ fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 14, letterSpacing: -0.5, color: '#d0d0d6' }}>{post.subtitle}</T>
+          </View>
+        )}
+        <RatingPill summary={post.rating} size={11} />
+      </View>
       {/* Budget Box */}
       <View style={{ position: 'absolute', left: 18, top: 142, width: 272, height: 38, borderRadius: 8, backgroundColor: '#131315', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
         <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, lineHeight: 18, letterSpacing: -0.5, color: '#ff4da6' }}>{budgetText(post)}</T>

@@ -1,14 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { getUserReviews, type ReviewSummary, type UserReview } from '../../services/userService';
 
 /** "★ 4.8 · 12 reviews" — compact, for cards and headers. */
-export function RatingPill({ summary, size = 12 }: { summary?: ReviewSummary | null; size?: number }) {
+export function RatingPill({ summary, size = 12, chip = false, style }: {
+    summary?: ReviewSummary | null;
+    size?: number;
+    /** Dark translucent backing, for sitting on photos. */
+    chip?: boolean;
+    style?: StyleProp<ViewStyle>;
+}) {
     if (!summary || !summary.count || summary.average == null) return null;
     return (
-        <View style={styles.pill}>
+        <View style={[styles.pill, chip && styles.pillChip, style]}>
             <Ionicons name="star" size={size} color="#FFB800" />
             <Text style={[styles.pillText, { fontSize: size }]}>{summary.average.toFixed(1)}</Text>
             <Text style={[styles.pillCount, { fontSize: size - 1 }]}>({summary.count})</Text>
@@ -64,6 +70,7 @@ export default function ProfileReviews({ userId }: { userId: string }) {
 
 const styles = StyleSheet.create({
     pill: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+    pillChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.55)' },
     pillText: { color: '#fff', fontFamily: 'Poppins_600SemiBold' },
     pillCount: { color: 'rgba(255,255,255,0.55)', fontFamily: 'Poppins_400Regular' },
     box: { marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', gap: 12 },

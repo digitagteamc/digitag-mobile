@@ -7,6 +7,7 @@ import { useCall } from '@/context/CallContext';
 import { useProfileGate } from '@/context/ProfileGateContext';
 import { useHardwareBackToHome } from '@/services/homeNavigation';
 import { buildCreatorSocialLinks, SocialLink } from '@/services/socialLinks';
+import { RatingPill } from '@/Components/reviews/ProfileReviews';
 import { cancelCollaboration, getFeed, getSavedPostIds, getUserById, initiateCall, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost } from '@/services/userService';
 import { getRoleTheme } from '@/theme/useRoleTheme';
 import { Feather, Ionicons } from '@expo/vector-icons';
@@ -972,6 +973,7 @@ export default function ExploreTab() {
     const name = owner.name || (owner.role === 'FREELANCER' ? 'Freelancer' : 'Creator');
     return {
       id: p.id, ownerId: owner.id, ownerRole: owner.role, name,
+      rating: owner.rating ?? null,
       role: owner.role ? owner.role.charAt(0) + owner.role.slice(1).toLowerCase() : 'User',
       desc: p.description || '',
       imageUrl: p.imageUrl || null,
@@ -1244,6 +1246,7 @@ export default function ExploreTab() {
               <View style={s.cardNameRow}>
                 <Text style={s.cardName} numberOfLines={1} ellipsizeMode="tail">{item.name}</Text>
                 <Ionicons name="shield-checkmark" size={14} color={accent} style={{ marginLeft: 6, flexShrink: 0 }} />
+                <RatingPill summary={item.rating} size={11} style={{ marginLeft: 8, flexShrink: 0 }} />
               </View>
               <View style={s.cardMetaRow}>
                 <TouchableOpacity onPress={() => handlePortfolio(item.ownerId, item.ownerRole)}>

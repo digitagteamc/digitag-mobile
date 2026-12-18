@@ -170,7 +170,7 @@ export default function SuggestionsScreen() {
                         <NotificationItem
                             key={s.id}
                             name={s.name || (s.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}
-                            subtitle={s.categoryNames?.[0] || 'Suggested for you'}
+                            subtitle={`${s.categoryNames?.[0] || 'Suggested for you'}${s.rating?.count && s.rating.average != null ? ` · ★ ${s.rating.average.toFixed(1)} (${s.rating.count})` : ''}`}
                             avatarUri={s.profilePicture || null}
                             role={s.role}
                             variant="suggestion"

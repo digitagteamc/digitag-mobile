@@ -40,6 +40,7 @@ import { HOME_ROUTE } from '../../services/homeNavigation';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../../services/socialLinks';
 import { completeCollab, createSubscription, getFullProfile, getInstagramVerificationStatus, getMyPosts, getUserStats, InstagramAccount, listCollaborations, listInstagramAccounts, removeInstagramAccount, startInstagramVerification, switchRole as apiSwitchRole } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
+import ProfileReviews from '../../Components/reviews/ProfileReviews';
 
 // Ambient glow — an SVG radial gradient rather than RN's shadow* props, so it
 // renders identically on iOS and Android instead of being iOS-only.
@@ -1181,6 +1182,12 @@ export default function ProfileScreen() {
           </View>
           {viewMode === 'main' ? (
               <>
+                {/* Your own collab rating + latest reviews (hidden until someone rates you) */}
+                {!!userId && (
+                  <View className="mx-5">
+                    <ProfileReviews userId={userId} />
+                  </View>
+                )}
                 {/* ══════════ MENU CARD ══════════ */}
                 <View
                   className="mx-5 mt-8 rounded-[28px] border bg-[rgba(0, 0, 0, 0.30)]"

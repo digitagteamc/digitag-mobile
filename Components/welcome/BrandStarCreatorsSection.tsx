@@ -12,6 +12,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { MotionView } from './keyframes';
 import { creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { RatingPill } from '../reviews/ProfileReviews';
 import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
 import { AGENCY_TONE, BRAND_TONE, type Tone } from './tone';
@@ -52,8 +53,10 @@ function buildBrandStarCreatorsSection(P: Tone) {
             <Image source={s.profilePicture ? { uri: s.profilePicture } : PA.defaultAvatar} resizeMode="cover" style={{ width: 50, height: 50, borderRadius: 25 }} />
           </MotionView>
         </View>
-        {/* Status chip (Pro / Verified), in the design's rating slot */}
-        {badge && (
+        {/* The design's rating slot: collab rating when they have one, else Pro / Verified */}
+        {s.rating?.count ? (
+          <RatingPill summary={s.rating} size={10.5} style={{ position: 'absolute', right: 12, top: 13, height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />
+        ) : badge && (
           <View style={{ position: 'absolute', right: 12, top: 13, height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: P.c('rgba(255,255,255,0.08)'), alignItems: 'center', justifyContent: 'center' }}>
             <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 10, lineHeight: 15, color: P.c('#e9d9a6') }}>{badge}</T>
           </View>

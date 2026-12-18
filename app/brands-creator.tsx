@@ -43,6 +43,7 @@ import {
     unblockUser,
     unfollowUser,
 } from '../services/userService';
+import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
 import { compact } from '../Components/welcome/liveData';
@@ -901,6 +902,7 @@ export default function BrandsCreatorScreen() {
                                             <Text style={{ color: '#8E8E93', fontSize: 12, fontFamily: fonts.regular, marginTop: 2 }}>
                                                 {item.categoryNames?.[0] || (item.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}
                                             </Text>
+                                            <RatingPill summary={item.rating} size={11} style={{ marginTop: 4 }} />
                                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
                                                 <Ionicons name="people-outline" size={13} color="#8E8E93" />
                                                 <Text style={{ color: '#8E8E93', fontSize: 14, fontFamily: fonts.regular }}>

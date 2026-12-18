@@ -9,6 +9,7 @@ import React from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { RatingPill } from '../reviews/ProfileReviews';
 import { useShortlist } from '../../services/shortlist';
 import { PA } from './postsAssets';
 import { T, type SectionProps } from './primitives';
@@ -42,6 +43,8 @@ function buildBrandTopCreatorsSection(P: Tone) {
             <Path d="M 0 0 L 9 0 L 9 13 L 4.5 10 L 0 13 Z" stroke={P.c("#ffffff")} strokeWidth={1.6} strokeLinejoin="round" fill={shortlist.isShortlisted(c.id) ? P.c("#ffffff") : "none"} />
           </Svg>
         </Pressable>
+        {/* Collab rating, on the photo's lower edge */}
+        <RatingPill summary={c.rating} size={10.5} chip style={{ position: 'absolute', left: 9, top: 114 }} />
         {/* Name + verified (only for verified / premium accounts) */}
         <View style={{ position: 'absolute', left: 11, top: 145, width: 140, height: 18, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Poppins_600SemiBold', fontSize: 13.5, lineHeight: 18, color: P.c('#ffffff') }}>{c.name || 'Creator'}</T>

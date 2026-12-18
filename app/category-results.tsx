@@ -21,6 +21,7 @@ import {
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
+import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
@@ -551,6 +552,7 @@ export default function CategoryResultsScreen() {
             list.push({
                 id: owner.id,
                 name: owner.name || (isFreelancer ? 'Freelancer' : 'Creator'),
+                rating: owner.rating ?? pObj.rating ?? null,
                 avatar: owner.profilePicture || null,
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
                 specializations,  // Real user-entered data only, up to 3
@@ -777,6 +779,7 @@ export default function CategoryResultsScreen() {
                         <Text style={{ color: '#fff', fontSize: 16, fontWeight: '500', textAlign: 'center', marginTop: 10, fontFamily: fonts.medium }} numberOfLines={1}>
                             {item.name}
                         </Text>
+                        <RatingPill summary={item.rating} size={11} style={{ alignSelf: 'center', marginTop: 2 }} />
 
                         {/* Role | Portfolio */}
                         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, paddingHorizontal: 12 }}>

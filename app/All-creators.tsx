@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { getTopUsers } from '../services/userService';
+import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { compact } from '../Components/welcome/liveData';
 import { fonts, palette } from '../theme/colors';
 
@@ -101,6 +102,7 @@ export default function AllCreatorsScreen() {
             setCreators(res.success ? res.data.map((item: any) => ({
                 id: item.id,
                 name: item.name || 'Creator',
+                rating: item.rating ?? null,
                 category: item.categoryNames?.[0] || '',
                 categories: item.categoryNames || [],
                 location: item.location || '',
@@ -451,6 +453,7 @@ export default function AllCreatorsScreen() {
                             <Text style={styles.creatorName} numberOfLines={1}>
                                 {item.name}
                             </Text>
+                            <RatingPill summary={item.rating} size={11} style={{ marginTop: 2 }} />
 
                             <View style={styles.categoryBadge}>
                                 <Text style={styles.categoryBadgeText} numberOfLines={1}>

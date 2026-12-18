@@ -450,6 +450,8 @@ export default function CreatorDetails() {
                         {profile.collabCount ?? 0} collab{profile.collabCount === 1 ? '' : 's'} on DigiTag
                         {profile.createdAt ? ` · Joined ${new Date(profile.createdAt).toLocaleString('en-US', { month: 'long', year: 'numeric' })}` : ''}
                     </Text>
+                    {/* Ratings creators/freelancers gave this Brand/Agency after collabs and campaigns */}
+                    {!!profile.id && <ProfileReviews userId={profile.id} />}
                 </ScrollView>
             </SafeAreaView>
         );

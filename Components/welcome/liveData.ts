@@ -58,6 +58,8 @@ export type TopUser = {
     isPremium: boolean;
     instagramHandle: string | null;
     facebookHandle: string | null;
+    /** Collab rating (null until someone rates them). */
+    rating?: { average: number | null; count: number } | null;
 };
 
 export function useTopUsers(role: 'CREATOR' | 'FREELANCER', featured = false, limit = 10) {

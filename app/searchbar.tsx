@@ -19,6 +19,7 @@ import { useProfileGate } from '../context/ProfileGateContext';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getCategories, searchProfiles } from '../services/userService';
 import { nearBottom } from '../services/usePagedList';
+import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { useRoleTheme } from '../theme/useRoleTheme';
 
 type ResultTab = 'All' | 'Accounts' | 'Posts';
@@ -307,6 +308,7 @@ export default function SearchbarScreen() {
                         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                           <Text style={[styles.searchResultName, { flexShrink: 1 }]} numberOfLines={1} ellipsizeMode="tail">{item.name}</Text>
                           <VerifiedBadge isPremium={item.isPremium} size={13} />
+                          <RatingPill summary={item.rating} size={11} style={{ marginLeft: 6, flexShrink: 0 }} />
                         </View>
                         <Text style={styles.searchResultMeta} numberOfLines={1}>
                           {item.role.charAt(0) + item.role.slice(1).toLowerCase()}

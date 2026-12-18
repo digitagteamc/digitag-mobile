@@ -13,6 +13,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useAuth } from '../../context/AuthContext';
 import { getFeed } from '../../services/userService';
 import { creatorRoute } from './liveData';
+import { RatingPill } from '../reviews/ProfileReviews';
 import { MotionView } from './keyframes';
 import { useSectionActive } from './motion';
 import { PostActionsProvider, usePostActions } from './postActions';
@@ -42,6 +43,7 @@ export type PostCard = {
   time: string;
   /** Owner finished Instagram verification (the Verified tab and badges). */
   isVerified: boolean;
+  rating?: { average: number | null; count: number } | null;
 };
 
 // Same display rules as the home tab's post cards (app/(tabs)/index.tsx).
@@ -92,6 +94,7 @@ function toCard(post: any): PostCard {
     budget,
     time: post.createdAt ? getTimeAgo(post.createdAt) : '',
     isVerified: Boolean(owner.isInstagramVerified),
+    rating: owner.rating ?? null,
   };
 }
 
@@ -234,6 +237,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
           <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', color: '#9ca3af', fontSize: 12, flexShrink: 1 }}>
             {post.subtitle}
           </T>
+          <RatingPill summary={post.rating} size={11} />
           {!!post.experience && (
             <View style={{ backgroundColor: '#4c2409', borderWidth: 1, borderColor: '#ff982a', gap: 4, height: 23.06, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, borderRadius: 99, flexDirection: 'row' }}>
               <Image source={PA.star} resizeMode="stretch" style={{ width: 12, height: 12 }} />
@@ -361,9 +365,12 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
       <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 97, fontSize: 17, color: '#ffffff', top: 63, width: 172 }}>
         {post.name}
       </T>
-      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 97, color: '#a9a3b5', fontSize: 11.5, top: 87, width: 172 }}>
-        {meta}
-      </T>
+      <View style={{ position: 'absolute', left: 97, top: 87, width: 172, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <T numberOfLines={1} style={{ fontFamily: 'Poppins_400Regular', color: '#a9a3b5', fontSize: 11.5, flexShrink: 1 }}>
+          {meta}
+        </T>
+        <RatingPill summary={post.rating} size={11} />
+      </View>
       {!!post.experience && (
         <View style={{ position: 'absolute', backgroundColor: 'rgba(255,179,71,0.14)', borderWidth: 1, borderColor: 'rgba(255,179,71,0.7)', gap: 4, alignItems: 'center', left: 97, paddingLeft: 7, paddingRight: 9, paddingVertical: 3, borderRadius: 100, top: 109, flexDirection: 'row' }}>
           <Image source={PA.levelIcon} resizeMode="stretch" style={{ width: 11, height: 11 }} />
