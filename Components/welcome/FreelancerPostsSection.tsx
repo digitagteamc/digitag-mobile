@@ -1,11 +1,11 @@
-// Built from Figma Freelancer posts section (frame 13431:48086, 440 x 611): Instant / Latest / Verified tabs,
+// Built from Figma Freelancer posts section (frame 13431:48086, 440 x 611): Latest / Verified tabs,
 // "Brand Collab" post cards (pink, as in the design) in a looping carousel, and the "Explore now" button.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 // Cards show real posts from the public feed. The feed has no application deadline, so the design's
 // "Application closes in" countdown is left out and the description takes its place.
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MotionView } from './keyframes';
@@ -145,15 +145,14 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
 
 // ── tabs (Figma "Group 1707490364"): orange line with a bump under the active tab ──
 
-type TabKey = 'instant' | 'latest' | 'verified';
+type TabKey = 'latest' | 'verified';
 const TABS: { key: TabKey; label: string; left: number; width: number }[] = [
-  { key: 'instant', label: 'Instant Posts', left: 60, width: 104 },
-  { key: 'latest', label: 'Latest Post', left: 203, width: 86 },
-  { key: 'verified', label: 'Verified Post', left: 326, width: 99 },
+  { key: 'latest', label: 'Latest Posts', left: 60, width: 98 },
+  { key: 'verified', label: 'Verified Posts', left: 262, width: 112 },
 ];
 const BUMP_W = 185;
-// Bump centred under the label, kept on screen (Figma only has the Instant state: bump at 15.5).
-const bumpLeft = (i: number) => (i === 0 ? 15.5 : Math.min(440 - BUMP_W, TABS[i].left + TABS[i].width / 2 - BUMP_W / 2));
+// Bump centred under the label, kept on screen.
+const bumpLeft = (i: number) => Math.max(0, Math.min(440 - BUMP_W, TABS[i].left + TABS[i].width / 2 - BUMP_W / 2));
 const TAB_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
 function FreelancerTabs({ active, onSelect, theme }: { active: number; onSelect: (i: number) => void; theme: PostsTheme }) {
@@ -207,11 +206,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
   useEffect(() => { if (key === 'verified') setVerifiedOpened(true); }, [key]);
   const ver = usePublicPosts(ownerRole, true, verifiedOpened);
 
-  const shown = useMemo(() => {
-    if (key === 'instant') return [...posts].sort((a, b) => b.createdMs - a.createdMs);
-    if (key === 'verified') return ver.posts;
-    return posts;
-  }, [posts, ver.posts, key]);
+  const shown = key === 'verified' ? ver.posts : posts;
   const loading = key === 'verified' ? ver.loading : allLoading;
 
   return (
