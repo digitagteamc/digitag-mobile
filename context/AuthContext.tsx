@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -57,8 +58,6 @@ interface AuthContextType {
 }
 
 const STORAGE_KEYS = {
-    TOKEN: '@auth_token',
-    REFRESH_TOKEN: '@auth_refresh_token',
     USER_PHONE: '@auth_phone',
     USER_ID: '@auth_user_id',
     USER_ROLE: '@auth_role',
@@ -67,6 +66,55 @@ const STORAGE_KEYS = {
     HAS_ONBOARDED: '@has_onboarded',
     NEEDS_ROLE_SELECTION: '@needs_role_selection',
 };
+
+// Access and refresh tokens live in SecureStore (iOS Keychain / Android Keystore).
+// AsyncStorage is unencrypted on both platforms, so a rooted device, malware or an
+// unencrypted backup could lift a long-lived refresh token straight off disk.
+// The old AsyncStorage keys are only read once, to move a session over.
+const LEGACY_TOKEN_KEY = '@auth_token';
+const LEGACY_REFRESH_TOKEN_KEY = '@auth_refresh_token';
+
+// Same key names as the store app (1.0.18), so people who update stay signed in.
+// (SecureStore keys can't contain '@'.)
+const SECURE_KEYS = {
+    TOKEN: 'authAccessToken',
+    REFRESH_TOKEN: 'authRefreshToken',
+};
+
+/** Reads a token from SecureStore. Falls back to the old plain AsyncStorage key once:
+ *  a session saved there is moved into SecureStore and the plain copy deleted,
+ *  instead of logging the user out. */
+async function getSecureToken(key: string, legacyKey: string): Promise<string | null> {
+    try {
+        const fromSecure = await SecureStore.getItemAsync(key);
+        if (fromSecure) return fromSecure;
+    } catch { /* SecureStore unavailable — fall through */ }
+    try {
+        const legacy = await AsyncStorage.getItem(legacyKey);
+        if (legacy) {
+            await SecureStore.setItemAsync(key, legacy).catch(() => { });
+            await AsyncStorage.removeItem(legacyKey).catch(() => { });
+            return legacy;
+        }
+    } catch { }
+    return null;
+}
+
+async function setSecureToken(key: string, value: string) {
+    try { await SecureStore.setItemAsync(key, value); } catch { }
+}
+
+async function removeSecureToken(key: string) {
+    try { await SecureStore.deleteItemAsync(key); } catch { }
+}
+
+/** Saves the access + refresh token pair (either may be missing). */
+async function saveTokens(access?: string | null, refresh?: string | null) {
+    await Promise.all([
+        ...(access ? [setSecureToken(SECURE_KEYS.TOKEN, access)] : []),
+        ...(refresh ? [setSecureToken(SECURE_KEYS.REFRESH_TOKEN, refresh)] : []),
+    ]);
+}
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -125,17 +173,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (refreshInFlight.current) return refreshInFlight.current;
 
             refreshInFlight.current = (async () => {
-                const stored = await AsyncStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+                const stored = await getSecureToken(SECURE_KEYS.REFRESH_TOKEN, LEGACY_REFRESH_TOKEN_KEY);
                 if (!stored) return null;
                 try {
                     const res = await apiRefreshToken(stored);
                     if (res.success && res.data?.tokens) {
                         const newAccess = res.data.tokens.accessToken;
                         const newRefresh = res.data.tokens.refreshToken;
-                        await AsyncStorage.multiSet([
-                            [STORAGE_KEYS.TOKEN, newAccess],
-                            [STORAGE_KEYS.REFRESH_TOKEN, newRefresh],
-                        ]);
+                        await saveTokens(newAccess, newRefresh);
                         setToken(newAccess);
                         setRefreshTokenState(newRefresh);
                         return newAccess;
@@ -180,8 +225,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function restoreSession() {
         try {
             const [
-                storedToken,
-                storedRefresh,
                 storedPhone,
                 storedId,
                 storedRole,
@@ -190,8 +233,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 storedOnboarded,
                 storedNeedsRoleSelection,
             ] = await AsyncStorage.multiGet([
-                STORAGE_KEYS.TOKEN,
-                STORAGE_KEYS.REFRESH_TOKEN,
                 STORAGE_KEYS.USER_PHONE,
                 STORAGE_KEYS.USER_ID,
                 STORAGE_KEYS.USER_ROLE,
@@ -201,7 +242,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 STORAGE_KEYS.NEEDS_ROLE_SELECTION,
             ]);
 
-            const rToken = storedRefresh[1];
+            const rToken = await getSecureToken(SECURE_KEYS.REFRESH_TOKEN, LEGACY_REFRESH_TOKEN_KEY);
+            // A fresh access token comes from the refresh below, so an old plain-text
+            // one is never needed again: delete it rather than leave it on disk.
+            AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => { });
             const hasOnboardedFlag = storedOnboarded[1] === 'true';
             setHasOnboarded(hasOnboardedFlag);
             setNeedsRoleSelection(storedNeedsRoleSelection[1] === 'true');
@@ -214,8 +258,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         const newToken = res.data.tokens.accessToken;
                         const newRefresh = res.data.tokens.refreshToken;
 
-                        await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, newToken);
-                        await AsyncStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, newRefresh);
+                        await saveTokens(newToken, newRefresh);
 
                         setToken(newToken);
                         setRefreshTokenState(newRefresh);
@@ -255,15 +298,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     async function clearStorage() {
-        await AsyncStorage.multiRemove([
-            STORAGE_KEYS.TOKEN,
-            STORAGE_KEYS.REFRESH_TOKEN,
-            STORAGE_KEYS.USER_PHONE,
-            STORAGE_KEYS.USER_ID,
-            STORAGE_KEYS.USER_ROLE,
-            STORAGE_KEYS.IS_PROFILE_COMPLETED,
-            STORAGE_KEYS.PROFILES,
-            STORAGE_KEYS.NEEDS_ROLE_SELECTION,
+        await Promise.all([
+            removeSecureToken(SECURE_KEYS.TOKEN),
+            removeSecureToken(SECURE_KEYS.REFRESH_TOKEN),
+            AsyncStorage.multiRemove([
+                LEGACY_TOKEN_KEY,
+                LEGACY_REFRESH_TOKEN_KEY,
+                STORAGE_KEYS.USER_PHONE,
+                STORAGE_KEYS.USER_ID,
+                STORAGE_KEYS.USER_ROLE,
+                STORAGE_KEYS.IS_PROFILE_COMPLETED,
+                STORAGE_KEYS.PROFILES,
+                STORAGE_KEYS.NEEDS_ROLE_SELECTION,
+            ]),
         ]);
     }
 
@@ -280,7 +327,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const mergedProfiles = { ...EMPTY_PROFILES, ...incomingProfiles };
         if (incomingProfiles) setProfilesState(mergedProfiles);
 
-        // Persist to AsyncStorage
+        // Persist to AsyncStorage (tokens go to SecureStore, see saveTokens)
         const pairs: [string, string][] = [
             [STORAGE_KEYS.USER_PHONE, phone],
             [STORAGE_KEYS.IS_PROFILE_COMPLETED, String(Boolean(ipc))],
@@ -288,13 +335,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             [STORAGE_KEYS.HAS_ONBOARDED, 'true'],
             [STORAGE_KEYS.NEEDS_ROLE_SELECTION, String(Boolean(needsRole))],
         ];
-        if (tk) pairs.push([STORAGE_KEYS.TOKEN, tk]);
-        if (rTk) pairs.push([STORAGE_KEYS.REFRESH_TOKEN, rTk]);
         if (role) pairs.push([STORAGE_KEYS.USER_ROLE, role]);
         if (id) pairs.push([STORAGE_KEYS.USER_ID, id]);
 
         setHasOnboarded(true);
-        await AsyncStorage.multiSet(pairs);
+        await Promise.all([AsyncStorage.multiSet(pairs), saveTokens(tk, rTk)]);
     };
 
     const completeSignupRole: AuthContextType['completeSignupRole'] = async (role) => {
@@ -312,9 +357,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfilesState(nextProfiles);
         setIsProfileCompleted(Boolean(data.isProfileCompleted));
         setNeedsRoleSelection(false);
+        await saveTokens(nextToken, nextRefresh);
         await AsyncStorage.multiSet([
-            [STORAGE_KEYS.TOKEN, nextToken],
-            [STORAGE_KEYS.REFRESH_TOKEN, nextRefresh],
             [STORAGE_KEYS.USER_ROLE, role],
             [STORAGE_KEYS.USER_ID, String(data.user?.id || userId || '')],
             [STORAGE_KEYS.PROFILES, JSON.stringify(nextProfiles)],

@@ -172,7 +172,8 @@
       "./plugins/withSentryAuthToken",
       "./plugins/withRecaptchaEnterprise",
       "./plugins/withPushKit",
-      "./plugins/withNotifeeMavenRepo"
+      "./plugins/withNotifeeMavenRepo",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
