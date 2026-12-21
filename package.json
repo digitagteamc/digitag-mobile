@@ -1,7 +1,7 @@
 {
   "name": "digitag",
   "main": "index.js",
-  "version": "1.0.19",
+  "version": "1.0.40",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",

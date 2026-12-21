@@ -2,7 +2,7 @@
   "expo": {
     "name": "digitag",
     "slug": "digitag",
-    "version": "1.0.19",
+    "version": "1.0.40",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "digitag",
@@ -40,7 +40,7 @@
           "voip"
         ]
       },
-      "buildNumber": "7",
+      "buildNumber": "11",
       "icon": "./assets/images/icon-ios.png"
     },
     "android": {
