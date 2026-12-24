@@ -3,14 +3,38 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { SvgXml } from 'react-native-svg';
 import { Image } from '@/Components/ui/AppImage';
 import { A } from './assets';
 import { FC_IMG } from './freelancerCategoryData';
 import { MotionView } from './keyframes';
+import PageDots from './PageDots';
 import { FILL, T, type SectionProps } from './primitives';
 
-export default function CategorySection({ onAction }: SectionProps) {
+const GRID_VIEW_W = 400;
+const GRID_CONTENT_W = 605;
+
+// "Content Writing" isn't in the Figma frame. It's added on the Freelancer tab only (withContentWriting)
+// so the home matches the freelancer categories in Edit Profile, in the free slot after Growth Specialist.
+// Static glass-style icon: tilted gradient page behind, frosted page in front, gradient pen.
+const CONTENT_WRITING_SVG = `<svg width="55" height="55" viewBox="0 0 55 55" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="cwBack" x1="20" y1="6" x2="46" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB547"/><stop offset="1" stop-color="#FF2397"/></linearGradient>
+<linearGradient id="cwGlass" x1="10" y1="14" x2="40" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.15"/></linearGradient>
+<linearGradient id="cwPen" x1="30" y1="44" x2="49" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#FF2397"/><stop offset="1" stop-color="#FF7A2F"/></linearGradient>
+</defs>
+<rect x="21" y="7" width="24" height="31" rx="5" transform="rotate(12 33 22.5)" fill="url(#cwBack)"/>
+<rect x="10" y="14" width="27" height="34" rx="5.5" fill="url(#cwGlass)" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1"/>
+<path d="M16 23H31M16 29H29M16 35H24" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M29.5 44.5L31 39L44.5 25.5L49 30L35.5 43.5Z" fill="url(#cwPen)"/>
+<path d="M29.5 44.5L31 39L35.5 43.5Z" fill="#FFF1E0"/>
+</svg>`;
+
+export default function CategorySection({ onAction, withContentWriting = false }: SectionProps & { withContentWriting?: boolean }) {
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrollX.value = e.contentOffset.x; });
   return (
     <>
     {/* Category Section BG: the Freelancer page's "Neon Flow" background (this is the freelancers
@@ -34,7 +58,7 @@ export default function CategorySection({ onAction }: SectionProps) {
       {"See all"}
     </T>
     {/* Category Grid */}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ position: "absolute", height: 218, left: 20, top: 119, width: 400 }} contentContainerStyle={{ width: 605, height: 218 }}>
+    <Animated.ScrollView horizontal onScroll={onScroll} scrollEventThrottle={16} showsHorizontalScrollIndicator={false} style={{ position: "absolute", height: 218, left: 20, top: 119, width: GRID_VIEW_W }} contentContainerStyle={{ width: GRID_CONTENT_W, height: 218 }}>
       {/* Category/Photography */}
       <Pressable onPress={() => onAction("Category/Photography")} style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.09)", height: 104, left: 0, overflow: "hidden", borderRadius: 18, top: 0, width: 92.5 }}>
         <LinearGradient pointerEvents="none" colors={["rgb(26, 20, 34)", "rgb(26, 20, 34)"] as any} locations={[0, 1] as any} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 18 }} />
@@ -528,7 +552,24 @@ export default function CategorySection({ onAction }: SectionProps) {
           </View>
         </View>
       </Pressable>
-    </ScrollView>
+      {withContentWriting && (
+      /* Category/Content Writing (not in Figma, see CONTENT_WRITING_SVG) */
+      <Pressable onPress={() => onAction("Category/Content Writing")} style={{ position: "absolute", borderWidth: 1, borderColor: "rgba(255,255,255,0.09)", height: 104, left: 512.5, overflow: "hidden", borderRadius: 18, top: 114, width: 92.5 }}>
+        <LinearGradient pointerEvents="none" colors={["rgb(26, 20, 34)", "rgb(26, 20, 34)"] as any} locations={[0, 1] as any} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 18 }} />
+        <LinearGradient pointerEvents="none" colors={["rgba(255, 255, 255, 0.08)", "rgba(255, 255, 255, 0.02)"] as any} locations={[0.14, 0.86] as any} start={{ x: -0.06, y: 0.06 }} end={{ x: 1.06, y: 0.94 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: 18 }} />
+        {/* Label Band */}
+        <View style={{ position: "absolute", backgroundColor: "rgba(255,255,255,0.05)", height: 38, left: -1, top: 65, width: 92.5 }} />
+        <T numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", lineHeight: 13.2, left: 3, color: "#f5f2ed", fontSize: 11, textAlign: "center", top: 71, width: 84.5 }}>
+          {"Content Writing"}
+        </T>
+        <View pointerEvents="none" style={{ position: "absolute", left: 17.65, width: 55.2, height: 55.2, top: 4.4 }}>
+          <SvgXml xml={CONTENT_WRITING_SVG} width={55.2} height={55.2} />
+        </View>
+      </Pressable>
+      )}
+    </Animated.ScrollView>
+    {/* Page dots */}
+    <PageDots scrollX={scrollX} contentWidth={GRID_CONTENT_W} viewWidth={GRID_VIEW_W} center={220} top={349} />
     </>
   );
 }

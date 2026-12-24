@@ -4,12 +4,14 @@
 // Visible background is the static "BG v2 – Neon Flow" layer (the animated "Abstract Art" layer is hidden in Figma).
 // Every icon layer with keyframes plays on the shared 18s page clock (motionDataFreelancer.ts).
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { startTransition, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import React, { startTransition, useContext, useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedReaction, useAnimatedScrollHandler, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { Image } from '@/Components/ui/AppImage';
 import { A } from './assets';
 import { FC_CARDS, FC_IMG, type FcCard, type FcLayer } from './freelancerCategoryData';
-import { MotionReveal, MotionView } from './keyframes';
+import { ClockContext, MotionReveal, MotionView } from './keyframes';
+import PageDots from './PageDots';
 import { FILL, T, type SectionProps } from './primitives';
 
 const CARD_W = 100;
@@ -23,6 +25,31 @@ const GRID_CONTENT_W = (COLS - 1) * COL_STEP + CARD_W + 16;
 // Columns on screen before the grid is scrolled (424pt wide viewport / 116pt columns). Each card carries
 // several keyframed layers, so the other columns mount just after these, as a transition.
 const FIRST_COLS = 4;
+const GRID_VIEW_W = 440 - GRID_LEFT;
+// Column → its cards, in drawing order.
+const COLUMNS = Array.from({ length: COLS }, (_, col) => FC_CARDS.filter((c) => c.col === col));
+
+/**
+ * Hands one grid column a copy of the section's clock that only advances while the column is within a
+ * column's width of the visible part of the grid (the sideways counterpart of SectionClock): most of the
+ * grid's keyframed layers sit in columns that are scrolled out of view.
+ */
+function ColumnClock({ col, scrollX, children }: { col: number; scrollX: SharedValue<number>; children: React.ReactNode }) {
+  const clock = useContext(ClockContext);
+  const local = useSharedValue(0);
+  useAnimatedReaction(
+    () => {
+      if (!clock) return -1;
+      const left = col * COL_STEP - scrollX.value;
+      return left < GRID_VIEW_W + COL_STEP && left + CARD_W > -COL_STEP ? clock.value : -1;
+    },
+    (t) => {
+      if (t >= 0) local.value = t;
+    },
+    [clock, col, scrollX],
+  );
+  return <ClockContext.Provider value={local}>{children}</ClockContext.Provider>;
+}
 
 function Layer({ l }: { l: FcLayer }) {
   const [left, top, width, height] = l.box;
@@ -78,6 +105,8 @@ function CategoryCard({ card, onAction }: { card: FcCard; onAction: SectionProps
 
 export default function FreelancerCategorySection({ onAction, top = 0 }: SectionProps & { top?: number }) {
   const [allCols, setAllCols] = useState(false);
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrollX.value = e.contentOffset.x; });
   useEffect(() => {
     startTransition(() => setAllCols(true));
   }, []);
@@ -97,16 +126,22 @@ export default function FreelancerCategorySection({ onAction, top = 0 }: Section
         Creators by category
       </T>
       {/* Category grid (13 columns x 2 rows, scrolls sideways) */}
-      <ScrollView
+      <Animated.ScrollView
         horizontal
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
         style={{ position: 'absolute', left: GRID_LEFT, top: 70, width: 440 - GRID_LEFT, height: 2 * ROW_STEP - (ROW_STEP - CARD_H) }}
         contentContainerStyle={{ width: GRID_CONTENT_W, height: 2 * ROW_STEP - (ROW_STEP - CARD_H) }}
       >
-        {FC_CARDS.map((c) => (allCols || c.col < FIRST_COLS) && <CategoryCard key={c.label} card={c} onAction={onAction} />)}
-      </ScrollView>
+        {COLUMNS.map((cards, col) => (allCols || col < FIRST_COLS) && (
+          <ColumnClock key={col} col={col} scrollX={scrollX}>
+            {cards.map((c) => <CategoryCard key={c.label} card={c} onAction={onAction} />)}
+          </ColumnClock>
+        ))}
+      </Animated.ScrollView>
       {/* Page dots */}
-      <Image source={FC_IMG.fcDots} resizeMode="stretch" style={{ position: 'absolute', left: GRID_LEFT + 201, top: 70 + 240, width: 22, height: 8 }} />
+      <PageDots scrollX={scrollX} contentWidth={GRID_CONTENT_W} viewWidth={GRID_VIEW_W} center={GRID_LEFT + 212} top={70 + 240} />
     </View>
   );
 }

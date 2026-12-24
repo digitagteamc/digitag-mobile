@@ -10,6 +10,7 @@ import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { A } from './assets';
 import { ClockContext, MotionView, sampleTrack } from './keyframes';
+import { useSectionActive } from './motion';
 import type { Track } from './motionData';
 import { FILL, T, type SectionProps } from './primitives';
 
@@ -120,10 +121,14 @@ export const CREATE_POST_VARIANTS = { creator: CREATOR, freelancer: FREELANCER }
 function ComposerTyping({ script, accent }: { script: Step[]; accent: string }) {
   const [step, setStep] = useState(0);
   const [text, cursor, delay] = script[step % script.length];
+  // Every step is a React commit of the whole page, so typing rests while the section is off screen
+  // (or another screen is on top) and carries on from the same step.
+  const active = useSectionActive();
   useEffect(() => {
+    if (!active) return;
     const timer = setTimeout(() => setStep(s => (s + 1) % script.length), delay);
     return () => clearTimeout(timer);
-  }, [step, delay, script.length]);
+  }, [step, delay, script.length, active]);
   return (
     <View pointerEvents="none" style={{ position: "absolute", left: 55, top: 8, flexDirection: "row" }}>
       <T numberOfLines={1} style={{ fontFamily: "Poppins_500Medium", color: "#f5f3ee", fontSize: 13 }}>

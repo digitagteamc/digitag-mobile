@@ -542,7 +542,10 @@ export default function CategoryResultsScreen() {
                 const n = parseFloat(first.replace(/[^0-9.]/g, ''));
                 return Number.isFinite(n) ? n : null;
             })();
-            const experienceLevelRaw = String(pObj.experienceLevel || '').toUpperCase();
+            // The feed's owner summary sends this as `experience` ("Intermediate"),
+            // the category list as `experienceLevel` — read either, so the
+            // Experience filter and "Most Experienced" sort have something to use.
+            const experienceLevelRaw = String(pObj.experienceLevel || owner.experienceLevel || owner.experience || '').toUpperCase();
             const experienceRank = EXPERIENCE_RANK[experienceLevelRaw] || 0;
             // Title-cased label ("Advanced") to match FILTER_EXPERIENCE_OPTIONS.
             const experienceLabel = experienceLevelRaw
@@ -562,7 +565,10 @@ export default function CategoryResultsScreen() {
                 priceValue,
                 experienceRank,
                 experienceLabel,
-                createdAt: p.createdAt || null,
+                // Post date when there is one, otherwise when the profile was
+                // made — profiles with no post had no date, so "Newest
+                // Profiles" couldn't order them.
+                createdAt: p.createdAt || owner.createdAt || null,
             });
         }
         return list;
@@ -835,11 +841,18 @@ export default function CategoryResultsScreen() {
                             </View>
                         )}
 
+                        {/* Takes up any leftover height, so View Profile always
+                            sits at the bottom even when this card has less
+                            content than the one beside it (cards in a row share
+                            the taller one's height). Same 4px gap as before
+                            when there's nothing extra. */}
+                        <View style={{ flexGrow: 1, minHeight: 4 }} />
+
                         {/* View Profile */}
                         <TouchableOpacity
                             activeOpacity={0.85}
                             onPress={() => openProfile(item.id)}
-                            style={{ marginTop: 4, borderRadius: 0, overflow: 'hidden' }}
+                            style={{ borderRadius: 0, overflow: 'hidden' }}
                         >
                             <LinearGradient
                                 colors={['#FF7A18', '#ED2A91']}

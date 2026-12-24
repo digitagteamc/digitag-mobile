@@ -614,7 +614,7 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
   const glowStyle = useActiveGlowStyle(pos);
 
   return (
-    <PostActionsProvider>
+    <PostActionsProvider theme={theme}>
       {/* Posts Tray */}
       <View pointerEvents="none" style={{ position: 'absolute', height: 485.57, left: 0, top: 682.43, width: 440 }}>
         <LinearGradient colors={[`${th.tray}0.07)`, `${th.tray}0.03)`, `${th.tray}0)`]} locations={[0, 0.55, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
@@ -629,7 +629,7 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
         maskElement={<View style={{ width: 290, height: 374, borderRadius: 26, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -115, width: 520, height: 520, top: -73 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
         </MotionView>
       </MaskedView>
       </Animated.View>

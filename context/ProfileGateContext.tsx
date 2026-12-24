@@ -7,6 +7,12 @@ import { useAuth } from './AuthContext';
 
 interface ProfileGateCtx {
     requireProfile: (action: string) => boolean;
+    /**
+     * Same check for only looking at something (a post, a profile). New users pass: they can browse
+     * everything and are asked for a role only when they act (collab, follow, message, save, post…).
+     * Everyone else gets requireProfile's answer.
+     */
+    requireProfileToView: (action: string) => boolean;
     /** Opens the Complete Profile form (the profile type is picked there, in its dropdown). */
     openCompleteProfile: () => Promise<void>;
     isProfileCompleted: boolean;
@@ -19,6 +25,7 @@ interface ProfileGateCtx {
 
 const ProfileGateContext = createContext<ProfileGateCtx>({
     requireProfile: () => true,
+    requireProfileToView: () => true,
     openCompleteProfile: async () => {},
     isProfileCompleted: false,
     isNewUser: false,
@@ -59,6 +66,11 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
         return false;
     }, [isGuest, token, isProfileCompleted, isNewUser]);
 
+    const requireProfileToView = useCallback(
+        (action: string): boolean => isNewUser || requireProfile(action),
+        [isNewUser, requireProfile],
+    );
+
     const handleGuestGateConfirm = useCallback(() => {
         setGuestGateVisible(false);
         router.push('/role-selection');
@@ -97,7 +109,7 @@ export function ProfileGateProvider({ children }: { children: React.ReactNode })
     }, []);
 
     return (
-        <ProfileGateContext.Provider value={{ requireProfile, openCompleteProfile, isProfileCompleted: !!isProfileCompleted, isNewUser }}>
+        <ProfileGateContext.Provider value={{ requireProfile, requireProfileToView, openCompleteProfile, isProfileCompleted: !!isProfileCompleted, isNewUser }}>
             {children}
             <CompleteProfileModal
                 visible={modalVisible}

@@ -93,7 +93,7 @@ export default function PostDetail() {
   const router = useRouter();
   const { token, userId: myId, userRole } = useAuth();
   const call = useCall();
-  const { requireProfile } = useProfileGate();
+  const { requireProfile, requireProfileToView, isNewUser } = useProfileGate();
   const theme = useRoleTheme();
   const { postId } = useLocalSearchParams<{ postId: string }>();
 
@@ -128,7 +128,7 @@ export default function PostDetail() {
     if (!postId) { setLoading(false); return; }
     // Guests can view a post without an account; only logged-in users are held to the
     // profile-completion gate that was already enforced here.
-    if (token && !requireProfile('view this post')) { setLoading(false); return; }
+    if (token && !requireProfileToView('view this post')) { setLoading(false); return; }
     const res = await getPostById(postId, token);
     if (res.success && res.data) {
       setPost(res.data);
@@ -151,7 +151,7 @@ export default function PostDetail() {
       }
     }
     setLoading(false);
-  }, [token, postId, requireProfile]);
+  }, [token, postId, requireProfileToView]);
 
   // Refetch on every focus, not just first mount — collab status (accepted/
   // declined/cancelled by the other party) can change while this screen sits
@@ -397,7 +397,8 @@ export default function PostDetail() {
   // Collaboration only makes sense across roles (Creator ↔ Freelancer) — the
   // backend already 403s a same-role request. An already-accepted collab is
   // always shown since it could only have been created as a valid pair.
-  const canCollaborate = !!userRole && !!owner.role && userRole !== owner.role;
+  // A new user hasn't picked a role yet: show it, and the tap asks them to choose one.
+  const canCollaborate = isNewUser || (!!userRole && !!owner.role && userRole !== owner.role);
 
   return (
     <View style={styles.root}>

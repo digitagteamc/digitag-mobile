@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { logoutSession, refreshToken as apiRefreshToken, resetAccountSuspendedGuard, setAccountSuspendedCallback, setRefreshTokenCallback, switchRole as apiSwitchRole } from '../services/userService';
+import { isNewInstallWithRestoredData, rememberInstall } from '../services/installState';
 import { setCurrentRole, type AppRole } from '../services/roles';
 
 // Role is deliberately CREATOR|FREELANCER only — it's setActiveRole's type,
@@ -246,7 +247,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // A fresh access token comes from the refresh below, so an old plain-text
             // one is never needed again: delete it rather than leave it on disk.
             AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => { });
-            const hasOnboardedFlag = storedOnboarded[1] === 'true';
+            let hasOnboardedFlag = storedOnboarded[1] === 'true';
+            // A new download shows Get Started after the intro, even when Android restored
+            // the old install's flag from its backup.
+            if (await isNewInstallWithRestoredData()) {
+                hasOnboardedFlag = false;
+                await AsyncStorage.removeItem(STORAGE_KEYS.HAS_ONBOARDED);
+            }
+            await rememberInstall();
             setHasOnboarded(hasOnboardedFlag);
             setNeedsRoleSelection(storedNeedsRoleSelection[1] === 'true');
 

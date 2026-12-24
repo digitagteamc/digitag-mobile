@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import IconButton from '../Components/ui/IconButton';
 import NotificationItem from '../Components/ui/NotificationItem';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { fonts, palette, spacing } from '../theme/colors';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import {
@@ -25,6 +26,7 @@ import {
 export default function SuggestionsScreen() {
     const router = useRouter();
     const { token } = useAuth();
+    const { requireProfile, isNewUser } = useProfileGate();
     const theme = useRoleTheme();
 
     const [suggestions, setSuggestions] = useState<any[]>([]);
@@ -100,6 +102,7 @@ export default function SuggestionsScreen() {
 
     const handleToggleFollow = async (userId: string) => {
         if (!token) return;
+        if (isNewUser && !requireProfile('follow people')) return;
         setBusyId(userId);
         const alreadyFollowing = followingIds.has(userId);
         try {

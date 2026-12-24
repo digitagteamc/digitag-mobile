@@ -49,7 +49,7 @@ function formatNumber(val: any): string {
 
 export default function YoutubeChannelDetailScreen() {
     const router = useRouter();
-    const { requireProfile } = useProfileGate();
+    const { requireProfile, isNewUser } = useProfileGate();
     const params = useLocalSearchParams<{
         channelId?: string;
         name?: string;
@@ -121,7 +121,8 @@ export default function YoutubeChannelDetailScreen() {
         // Agencies book channel ads through TeamC, like all their outreach.
         if (userRole === 'AGENCY') { contactTeamC(`advertising on ${channelName}`); return; }
         // Channel ads are booked by Brands; the quote API refuses everyone else.
-        if (userRole && !isCompanyRole(userRole)) {
+        // (A new user hasn't picked a role yet, so they get the role pop-up below instead.)
+        if (userRole && !isCompanyRole(userRole) && !isNewUser) {
             Alert.alert('For brands', 'Channel ads are booked by brand accounts. Switch to a Brand profile to request a quote.');
             return;
         }

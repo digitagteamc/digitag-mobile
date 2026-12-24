@@ -11,6 +11,7 @@ import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { A } from './assets';
 import { ClockContext, MotionText, MotionView } from './keyframes';
+import { useSectionActive } from './motion';
 import { FILL, T, type SectionProps } from './primitives';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -30,6 +31,7 @@ const CURVE_SEGMENT = 0.4; // lit length as a fraction of the curve
 function TravellingCurveLight({ id, source, d, length, startMs, left }: { id: string; source: ImageSourcePropType; d: string; length: number; startMs: number; left: number }) {
   const clock = useContext(ClockContext);
   const seg = length * CURVE_SEGMENT;
+  const active = useSectionActive();
   const dash = useAnimatedProps(() => {
     const t = clock ? clock.value : 0;
     const local = (((t - startMs) % CURVE_CYCLE) + CURVE_CYCLE) % CURVE_CYCLE;
@@ -40,8 +42,10 @@ function TravellingCurveLight({ id, source, d, length, startMs, left }: { id: st
   return (
     <MotionView id={id} pointerEvents="none" style={{ position: "absolute", height: 530, left, top: -1, width: 90.75 }}>
       <MaskedView
-        // the mask itself animates, which Android only redraws in software mode
-        androidRenderingMode="software"
+        // The mask itself animates, which Android only redraws in software mode. In that mode the view also
+        // invalidates itself on every draw, so it redraws (on the CPU) every frame even when nothing moves:
+        // only use it while the footer is on screen.
+        androidRenderingMode={active ? 'software' : 'hardware'}
         style={{ position: "absolute", top: "-1.74%", right: "-10.14%", bottom: "-1.74%", left: "-10.14%" }}
         maskElement={
           <Svg width="100%" height="100%" viewBox="0 0 109.151 548.401" preserveAspectRatio="none">

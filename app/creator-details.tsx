@@ -70,7 +70,7 @@ export default function CreatorDetails() {
     const { token, userId: myId, userRole } = useAuth();
     const shortlist = useShortlist();
     const call = useCall();
-    const { requireProfile, isProfileCompleted } = useProfileGate();
+    const { requireProfile, isProfileCompleted, isNewUser } = useProfileGate();
     const { id: paramId, userId: paramUserId, postId: paramPostId } = useLocalSearchParams<{ id?: string; userId?: string; postId?: string }>();
     const [resolvedUserId, setResolvedUserId] = useState<string | null>(paramUserId || paramId || null);
 
@@ -209,11 +209,12 @@ export default function CreatorDetails() {
 
     useEffect(() => {
         if (!token) return;
-        if (!isProfileCompleted) {
+        // New users (no role yet) can look at profiles; following, collab, chat etc. still ask for a role.
+        if (!isProfileCompleted && !isNewUser) {
             requireProfile('view this profile');
             backOrHome(router);
         }
-    }, [token, isProfileCompleted]);
+    }, [token, isProfileCompleted, isNewUser]);
 
     const handleFollow = async () => {
         if (!requireProfile('follow this creator')) return;
@@ -462,7 +463,8 @@ export default function CreatorDetails() {
     // ↔ Freelancer) — the backend already 403s a same-role request for
     // either, but showing the buttons at all (e.g. a Creator viewing another
     // Creator) is misleading.
-    const isOppositeRole = !!userRole && !!profile.role && userRole !== profile.role;
+    // A new user hasn't picked a role yet: show Follow, and the tap asks them to choose one.
+    const isOppositeRole = isNewUser || (!!userRole && !!profile.role && userRole !== profile.role);
     // Brands / Agencies can invite a Creator or Freelancer to one of their live campaigns.
     const canInvite = isCompanyRole(userRole) && resolvedUserId !== myId && (profile.role === 'CREATOR' || profile.role === 'FREELANCER');
     const inviteAccent = companyAccent(userRole);

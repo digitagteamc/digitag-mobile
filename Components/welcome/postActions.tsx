@@ -10,6 +10,7 @@ import { useCall } from '../../context/CallContext';
 import { useProfileGate } from '../../context/ProfileGateContext';
 import { blockAgencyContact } from '../../services/roles';
 import { getSavedPostIds, initiateCall, openConversationWith, toggleSavePost } from '../../services/userService';
+import CollabLockedModal, { type LockedContact } from './CollabLockedModal';
 
 type ActionPost = { id: string; ownerId: string; name: string; avatarUri: string | null };
 
@@ -26,12 +27,14 @@ const PostActionsContext = createContext<PostActions>({ isSaved: () => false, to
 
 export const usePostActions = () => useContext(PostActionsContext);
 
-export function PostActionsProvider({ children }: { children: React.ReactNode }) {
+export function PostActionsProvider({ children, theme = 'creator' }: { children: React.ReactNode; theme?: 'creator' | 'freelancer' }) {
   const router = useRouter();
   const { token, userId } = useAuth();
   const { requireProfile } = useProfileGate();
   const callCtx = useCall();
   const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [locked, setLocked] = useState<LockedContact | null>(null);
+  const [lockedVisible, setLockedVisible] = useState(false);
 
   useEffect(() => {
     if (!token) { setSaved(new Set()); return; }
@@ -48,18 +51,19 @@ export function PostActionsProvider({ children }: { children: React.ReactNode })
   // a raw error, explain it and offer the post, where the collab request is sent.
   const explainLocked = useCallback((p: ActionPost, what: 'chat' | 'call', error?: string) => {
     if (error && /collaboration/i.test(error)) {
-      Alert.alert(
-        'Send a collab request first',
-        `${what === 'chat' ? 'Chat' : 'Calls'} with ${p.name || 'this member'} unlock once they accept your collab request.`,
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'View post', onPress: () => router.push({ pathname: '/post-detail', params: { postId: p.id } } as any) },
-        ],
-      );
+      setLocked({ postId: p.id, name: p.name, avatarUri: p.avatarUri, what });
+      setLockedVisible(true);
       return true;
     }
     return false;
-  }, [router]);
+  }, []);
+
+  const dismissLocked = useCallback(() => setLockedVisible(false), []);
+  const viewLockedPost = useCallback(() => {
+    setLockedVisible(false);
+    // After the pop-up has closed (iOS can't open a screen under a closing modal).
+    if (locked) setTimeout(() => router.push({ pathname: '/post-detail', params: { postId: locked.postId } } as any), 250);
+  }, [locked, router]);
 
   const toggleSave = useCallback(async (p: ActionPost) => {
     if (!requireProfile('save this post') || !token) return;
@@ -118,5 +122,10 @@ export function PostActionsProvider({ children }: { children: React.ReactNode })
     toggleSave, chat, call, share,
   }), [saved, toggleSave, chat, call, share]);
 
-  return <PostActionsContext.Provider value={value}>{children}</PostActionsContext.Provider>;
+  return (
+    <PostActionsContext.Provider value={value}>
+      {children}
+      <CollabLockedModal visible={lockedVisible} contact={locked} theme={theme} onViewPost={viewLockedPost} onDismiss={dismissLocked} />
+    </PostActionsContext.Provider>
+  );
 }

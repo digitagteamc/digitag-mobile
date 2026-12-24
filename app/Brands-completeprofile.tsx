@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -103,6 +103,45 @@ export default function BrandsCompleteProfile() {
     // Modal state
     const [activeModal, setActiveModal] = useState<'primaryLang' | 'secLang' | 'category' | null>(null);
     const [loading, setLoading] = useState(false);
+
+    // Logo already saved on the profile — shown until a new one is picked.
+    // Kept apart from logoUri, which is only ever a new local pick to upload.
+    const [savedLogoUrl, setSavedLogoUrl] = useState<string | null>(null);
+
+    // Edit Profile opens this same screen: fill the inputs with what's already
+    // saved. A first-time signup has no profile yet, so nothing changes there.
+    // Only empty fields are filled, so anything typed meanwhile is kept.
+    useEffect(() => {
+        if (!token) return;
+        let cancelled = false;
+        getMyBrandProfile(token).then((res) => {
+            const p = res.success ? res.data : null;
+            if (cancelled || !p) return;
+            const text = (v: any) => (v === null || v === undefined ? '' : String(v));
+            const fill = (setter: React.Dispatch<React.SetStateAction<string>>, v: any) => {
+                const val = text(v);
+                if (val) setter((prev) => prev || val);
+            };
+            const langs: string[] = Array.isArray(p.languages) ? p.languages.filter(Boolean) : [];
+            fill(setFirstName, p.contactPerson);
+            fill(setEmail, p.email);
+            fill(setPrimaryLanguage, p.language || langs[0]);
+            fill(setSecondaryLanguage, langs[1] || langs[0] || p.language);
+            fill(setCategory, p.industry);
+            fill(setBusinessName, p.name);
+            fill(setGstNumber, p.gstin);
+            fill(setInstagramLink, p.instagramHandle);
+            fill(setInstagramFollowers, p.instagramFollowers);
+            fill(setYoutubeLink, p.youtubeHandle);
+            fill(setYoutubeFollowers, p.youtubeFollowers);
+            fill(setSnapchatLink, p.snapchatHandle);
+            fill(setSnapchatFollowers, p.snapchatFollowers);
+            fill(setTwitterLink, p.twitterHandle);
+            fill(setTwitterFollowers, p.twitterFollowers);
+            if (p.profilePicture) setSavedLogoUrl(p.profilePicture);
+        });
+        return () => { cancelled = true; };
+    }, [token]);
 
     const handleVerifyGst = () => {
         if (!gstNumber.trim()) {
@@ -237,17 +276,17 @@ export default function BrandsCompleteProfile() {
                                 style={{
                                     width: 96, height: 96, borderRadius: 48, overflow: 'hidden',
                                     backgroundColor: 'rgba(255,255,255,0.06)',
-                                    borderWidth: 1.5, borderStyle: logoUri ? 'solid' : 'dashed',
-                                    borderColor: logoUri ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.3)',
+                                    borderWidth: 1.5, borderStyle: (logoUri || savedLogoUrl) ? 'solid' : 'dashed',
+                                    borderColor: (logoUri || savedLogoUrl) ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.3)',
                                     alignItems: 'center', justifyContent: 'center',
                                 }}
                             >
-                                {logoUri
-                                    ? <Image source={{ uri: logoUri }} style={{ width: 96, height: 96 }} />
+                                {(logoUri || savedLogoUrl)
+                                    ? <Image source={{ uri: (logoUri || savedLogoUrl) as string }} style={{ width: 96, height: 96 }} />
                                     : <Ionicons name="business-outline" size={34} color="#8A8A99" />}
                             </View>
                             <View style={{ position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: isAgency ? '#E8B04A' : '#5B3FFF', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#060606' }}>
-                                <Ionicons name={logoUri ? 'pencil' : 'camera'} size={14} color="#fff" />
+                                <Ionicons name={(logoUri || savedLogoUrl) ? 'pencil' : 'camera'} size={14} color="#fff" />
                             </View>
                         </TouchableOpacity>
                         <Text className="text-white text-sm mt-2">{kind} Logo <Text className="text-[#8A8A99]">(optional)</Text></Text>

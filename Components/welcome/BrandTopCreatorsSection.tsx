@@ -11,6 +11,7 @@ import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
 import { RatingPill } from '../reviews/ProfileReviews';
+import { useProfileGate } from '../../context/ProfileGateContext';
 import { useShortlist } from '../../services/shortlist';
 import { PA } from './postsAssets';
 import { T, type SectionProps } from './primitives';
@@ -27,6 +28,7 @@ function buildBrandTopCreatorsSection(P: Tone) {
 
   function CreatorCard({ c, rank, onAction }: { c: TopUser; rank: number; onAction: SectionProps['onAction'] }) {
     const shortlist = useShortlist();
+    const { requireProfile, isNewUser } = useProfileGate();
     const niche = c.categoryNames?.length ? c.categoryNames.slice(0, 2).join(' · ') : (c.location || 'Creator');
     // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.
     return (
@@ -39,7 +41,7 @@ function buildBrandTopCreatorsSection(P: Tone) {
           <T style={{ fontFamily: 'Poppins_700Bold', fontSize: 11, lineHeight: 16, color: P.c('#ffffff') }}>#{rank}</T>
         </View>
         {/* Shortlist */}
-        <Pressable onPress={() => shortlist.toggle(c.id)} hitSlop={6} style={[GLASS_CHIP, { position: 'absolute', left: 119, top: 9, width: 30, height: 30, borderRadius: 15 }]}>
+        <Pressable onPress={() => { if (!isNewUser || requireProfile('shortlist creators')) shortlist.toggle(c.id); }} hitSlop={6} style={[GLASS_CHIP, { position: 'absolute', left: 119, top: 9, width: 30, height: 30, borderRadius: 15 }]}>
           <Svg width={11} height={15} viewBox="-1 -1 11 15">
             <Path d="M 0 0 L 9 0 L 9 13 L 4.5 10 L 0 13 Z" stroke={P.c("#ffffff")} strokeWidth={1.6} strokeLinejoin="round" fill={shortlist.isShortlisted(c.id) ? P.c("#ffffff") : "none"} />
           </Svg>

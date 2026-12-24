@@ -2015,7 +2015,7 @@ export function LegacyHomepage() {
           <View style={styles.bharatBtnRow}>
             <TouchableOpacity
               style={[styles.bharatPinkBtn, { backgroundColor: userRole === 'FREELANCER' ? 'rgba(242, 105, 48, 1)' : 'rgba(237, 42, 145, 1)' }]}
-              onPress={() => Linking.openURL('https://www.instagram.com/digitagapp/')}
+              onPress={() => Linking.openURL('https://www.instagram.com/digitagapp?bqrl=bDZrbWJkMThlMTFh/')}
             >
               <Text style={styles.bharatPinkBtnText}>Digitag_official</Text>
             </TouchableOpacity>

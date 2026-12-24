@@ -17,6 +17,7 @@ import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { getTopUsers } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { compact } from '../Components/welcome/liveData';
@@ -64,6 +65,7 @@ const FILTER_DATA: Record<FilterTab, string[]> = {
 export default function AllCreatorsScreen() {
     const router = useRouter();
     const { token } = useAuth();
+    const { requireProfile, isNewUser } = useProfileGate();
 
     const [creators, setCreators] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -313,7 +315,7 @@ export default function AllCreatorsScreen() {
                         <TouchableOpacity
                             style={styles.exploreBtn}
                             activeOpacity={0.8}
-                            onPress={() => router.push('/Brand-Create-Campaign' as any)}
+                            onPress={() => { if (!isNewUser || requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any); }}
                         >
                             <Text style={styles.exploreBtnText}>Start a Campaign</Text>
                             <Ionicons name="arrow-forward" size={14} color="#FFFFFF" style={{ marginLeft: 4 }} />

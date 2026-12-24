@@ -5,7 +5,8 @@
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { Image } from '@/Components/ui/AppImage';
 import { A } from './assets';
 import ChannelSignupPromo from './ChannelSignupPromo';
@@ -15,15 +16,23 @@ import { FILL, T, type SectionProps } from './primitives';
 
 // Row is 1132 wide in a 440 viewport: card 1 is the channel signup promo; page 2 scrolls by 368 so
 // its card sits where card 1 did, page 3 scrolls by 692 so its card sits 20pt from the right edge.
-// Each card draws its own dots underneath, centred below it.
+// One set of dots stays put under the row and follows the scroll.
 const PAGE_OFFSETS = [0, 368, 692];
 
-function Dots({ center, active }: { center: number; active: number }) {
+/** One dot: 5pt and dim, growing to an 18pt bright pill as its card scrolls into place. */
+function Dot({ index, scrollX }: { index: number; scrollX: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const page = interpolate(scrollX.value, PAGE_OFFSETS, [0, 1, 2], 'clamp');
+    const on = Math.max(0, 1 - Math.abs(page - index));
+    return { width: 5 + 13 * on, opacity: 0.28 + 0.57 * on };
+  }, [index, scrollX]);
+  return <Animated.View style={[{ height: 5, borderRadius: 3, backgroundColor: "#ffffff" }, style]} />;
+}
+
+function Dots({ top, scrollX }: { top: number; scrollX: SharedValue<number> }) {
   return (
-    <View pointerEvents="none" style={{ position: "absolute", height: 5, left: center - 20, top: 186, width: 40, flexDirection: "row", gap: 6 }}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ height: 5, width: i === active ? 18 : 5, borderRadius: 3, backgroundColor: i === active ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.28)" }} />
-      ))}
+    <View pointerEvents="none" style={{ position: "absolute", height: 5, left: 200, top, width: 40, flexDirection: "row", gap: 6 }}>
+      {PAGE_OFFSETS.map((_, i) => <Dot key={i} index={i} scrollX={scrollX} />)}
     </View>
   );
 }
@@ -74,6 +83,8 @@ function RingAvatar({ user, ring, left }: { user?: TopUser; ring: number; left: 
 }
 
 export default function BrandDealsCarousel({ onAction }: SectionProps) {
+  const scrollX = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrollX.value = e.contentOffset.x; });
   const { data: deals, loading, canSee } = useBrandDeals(2);
   const { data: creators } = useTopUsers('CREATOR', false, 2);
   const [front, back] = deals.items;
@@ -89,7 +100,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
   return (
     <>
     {/* Ads / Collab Carousel */}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToOffsets={PAGE_OFFSETS} decelerationRate="fast" style={{ position: "absolute", height: 198, left: 0, top: 1180, width: 440 }} contentContainerStyle={{ width: 1132, height: 198 }}>
+    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} horizontal showsHorizontalScrollIndicator={false} snapToOffsets={PAGE_OFFSETS} decelerationRate="fast" style={{ position: "absolute", height: 198, left: 0, top: 1180, width: 440 }} contentContainerStyle={{ width: 1132, height: 198 }}>
       {/* Row */}
       <View style={{ position: "absolute", height: 198, left: 0, top: 0, width: 1132 }}>
         {/* Ad / Brand Deals */}
@@ -228,11 +239,9 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
         </View>
         {/* Ad / List your channel (first card, so channel owners see it without swiping) */}
         <ChannelSignupPromo left={20} />
-        <Dots center={198} active={0} />
-        <Dots center={566} active={1} />
-        <Dots center={934} active={2} />
       </View>
-    </ScrollView>
+    </Animated.ScrollView>
+    <Dots top={1366} scrollX={scrollX} />
     </>
   );
 }

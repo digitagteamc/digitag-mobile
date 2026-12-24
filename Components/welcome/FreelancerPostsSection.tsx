@@ -14,8 +14,10 @@ import { MotionView } from './keyframes';
 import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
 import { creatorRoute } from './liveData';
+import { useMyCollabStates, type PostCollabState } from './collabStates';
+import { useAuth } from '../../context/AuthContext';
 import { RatingPill } from '../reviews/ProfileReviews';
-import { Avatar, formatBudgetK, POSTS_THEMES, PostsCarousel, useActiveGlowStyle, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
+import { Avatar, formatBudgetK, postRoute, POSTS_THEMES, PostsCarousel, useActiveGlowStyle, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
 import { FILL, T, type SectionProps } from './primitives';
 
 const PINK = '#ed2a91';
@@ -59,7 +61,28 @@ function ActionButton({ icon, label, left, labelLeft, onPress }: { icon: number;
   );
 }
 
-function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+/** Bottom button until the owner accepts. Like the Freelancer tab's cards, it opens the post, where the request is sent (or cancelled). */
+function RequestButton({ state, onPress }: { state?: PostCollabState; onPress: () => void }) {
+  const box = { position: 'absolute', left: 18, top: 404, width: 272, height: 40, borderRadius: 99, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 } as const;
+  if (state) {
+    const sent = state === 'sent';
+    const color = sent ? '#ff7ab8' : '#7ddc5a';
+    return (
+      <Pressable onPress={onPress} style={{ ...box, borderWidth: 1, borderColor: sent ? 'rgba(237,42,145,0.6)' : 'rgba(90,191,57,0.5)', backgroundColor: sent ? 'rgba(237,42,145,0.12)' : 'rgba(90,191,57,0.12)' }}>
+        <Ionicons name={sent ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={color} />
+        <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color }}>{sent ? 'Request Sent' : 'Collaborated'}</T>
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable onPress={onPress} style={{ ...box, backgroundColor: PINK, boxShadow: '0px 4px 6px rgba(237,42,145,0.35)' }}>
+      <Image source={PA.send} resizeMode="stretch" style={{ width: 14, height: 14 }} />
+      <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Send Request</T>
+    </Pressable>
+  );
+}
+
+function BrandCollabCard({ post, onAction, collab, isOwn }: { post: PostCard; onAction: SectionProps['onAction']; collab?: PostCollabState; isOwn: boolean }) {
   const actions = usePostActions();
   const isNew = post.createdMs > 0 && Date.now() - post.createdMs < DAY_MS;
   // Without the "New" badge the posted time takes its place.
@@ -67,7 +90,7 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
   return (
     <>
       {/* Card Background */}
-      <View style={{ ...FILL, borderRadius: 24, borderWidth: 1.5, borderColor: PINK, overflow: 'hidden' }}>
+      <View style={{ ...FILL, borderRadius: 24, overflow: 'hidden' }}>
         <LinearGradient colors={['#222226', '#151517']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
         {/* Card Top Glow */}
         <LinearGradient colors={['rgba(237,42,145,0.14)', 'rgba(237,42,145,0)']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height: 150 }} />
@@ -144,14 +167,18 @@ function BrandCollabCard({ post, onAction }: { post: PostCard; onAction: Section
           <T numberOfLines={6} style={{ fontFamily: 'Poppins_300Light', fontSize: 12, lineHeight: 18, color: '#b4b4bc', textAlign: 'center' }}>{post.desc}</T>
         )}
       </View>
-      {/* Actions Row */}
-      <View style={{ position: 'absolute', left: 66, top: 402, width: 176, height: 46 }}>
-        <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => actions.chat(post)} />
-        <View style={{ position: 'absolute', left: 52, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => actions.call(post)} />
-        <View style={{ position: 'absolute', left: 124, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-        <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => actions.share(post)} />
-      </View>
+      {/* Actions Row: Chat / Call / Share once the owner accepts my request (and on my own posts) */}
+      {collab === 'accepted' || isOwn ? (
+        <View style={{ position: 'absolute', left: 66, top: 402, width: 176, height: 46 }}>
+          <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => actions.chat(post)} />
+          <View style={{ position: 'absolute', left: 52, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+          <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => actions.call(post)} />
+          <View style={{ position: 'absolute', left: 124, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
+          <ActionButton icon={IMG.share} label="Share" left={144} labelLeft={147.5} onPress={() => actions.share(post)} />
+        </View>
+      ) : (
+        <RequestButton state={collab} onPress={() => onAction('Send Request', postRoute(post.id))} />
+      )}
     </>
   );
 }
@@ -221,11 +248,13 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
 
   const shown = key === 'verified' ? ver.posts : posts;
   const loading = key === 'verified' ? ver.loading : allLoading;
+  const { userId } = useAuth();
+  const collabs = useMyCollabStates();
   const pos = useSharedValue(0);
   const glowStyle = useActiveGlowStyle(pos, GEO);
 
   return (
-    <PostActionsProvider>
+    <PostActionsProvider theme={theme}>
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 611 }}>
       <FreelancerTabs active={tab} onSelect={setTab} theme={theme} />
       <PostsCarousel
@@ -238,9 +267,9 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         top={CARDS_TOP}
         accent={PINK}
         emptyTitle={TABS[tab].key === 'verified' ? 'No verified posts yet' : 'No posts yet'}
-        renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} />}
+        renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} collab={collabs.get(post.id)} isOwn={!!userId && post.ownerId === userId} />}
       />
-      {/* Active Card Glow: conic gradient in the tab's colour spinning once every 3s, masked to the card rim */}
+      {/* Active Card Glow: Figma's multicolour conic gradient spinning once every 3s, masked to the card rim */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6 }, glowStyle]}>
       <MaskedView
         pointerEvents="none"
@@ -248,7 +277,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
         </MotionView>
       </MaskedView>
       <MaskedView
@@ -258,7 +287,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
         <MotionView id="13125:17400" style={{ position: 'absolute', left: -145, top: -64.5, width: 600, height: 600 }}>
-          <Image source={PA.conicGlow} resizeMode="stretch" style={[FILL, { tintColor: th.tint }]} />
+          <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
         </MotionView>
       </MaskedView>
       </Animated.View>

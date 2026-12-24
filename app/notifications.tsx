@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import IconButton from '../Components/ui/IconButton';
 import NotificationItem from '../Components/ui/NotificationItem';
 import { useAuth } from '../context/AuthContext';
+import { useProfileGate } from '../context/ProfileGateContext';
 import { contactTeamC, isAgencyRole } from '../services/roles';
 import { useNotificationCount } from '../context/NotificationCountContext';
 import { fonts, palette, spacing } from '../theme/colors';
@@ -97,6 +98,7 @@ type Tab = 'requests' | 'notifications';
 export default function NotificationsScreen() {
     const router = useRouter();
     const { token, userRole } = useAuth();
+    const { requireProfile, isNewUser } = useProfileGate();
     const theme = useRoleTheme(); // viewer's role theme
     const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
 
@@ -234,6 +236,7 @@ export default function NotificationsScreen() {
 
     const handleToggleFollow = async (userId: string) => {
         if (!token) return;
+        if (isNewUser && !requireProfile('follow people')) return;
         setBusyId(userId);
         const alreadyFollowing = followingIds.has(userId);
         try {

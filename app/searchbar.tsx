@@ -27,7 +27,7 @@ type ResultTab = 'All' | 'Accounts' | 'Posts';
 export default function SearchbarScreen() {
   const router = useRouter();
   const { token, isGuest, userRole } = useAuth();
-  const { requireProfile } = useProfileGate();
+  const { requireProfileToView } = useProfileGate();
   const theme = useRoleTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [accountResults, setAccountResults] = useState<any[]>([]);
@@ -152,12 +152,12 @@ export default function SearchbarScreen() {
   };
 
   const openAccount = (userId: string) => {
-    if (!requireProfile('view this profile')) return;
+    if (!requireProfileToView('view this profile')) return;
     router.push({ pathname: '/creator-details', params: { userId } } as any);
   };
 
   const openPost = (postId: string) => {
-    if (!requireProfile('view this post')) return;
+    if (!requireProfileToView('view this post')) return;
     router.push({ pathname: '/post-detail', params: { postId } } as any);
   };
 

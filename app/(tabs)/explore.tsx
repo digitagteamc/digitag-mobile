@@ -717,7 +717,7 @@ export default function ExploreTab() {
   useHardwareBackToHome();
   const insets = useSafeAreaInsets();
   const { token, isGuest, userRole, userId, isProfileCompleted } = useAuth();
-  const { requireProfile } = useProfileGate();
+  const { requireProfile, requireProfileToView, isNewUser } = useProfileGate();
   const call = useCall();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -823,15 +823,52 @@ export default function ExploreTab() {
     });
   };
 
+  // Explore tabs depend on who is looking — each role sees the other sides of the market:
+  //   Brand / Agency → Creators | Freelancers   (their posts)
+  //   Creator        → Brands   | Freelancers   (brand campaigns | freelancer posts)
+  //   Freelancer     → Brands   | Creators      (brand campaigns | creator posts)
+  //   New user (OTP login, no role yet) → Brands | Creators | Freelancers
+  // Guests get no tabs, just the feed.
+  const isBrand = isCompanyRole(userRole);
+  const exploreTabs: ExploreTab[] = isNewUser
+    ? ['BRAND', 'CREATOR', 'FREELANCER']
+    : isBrand
+    ? ['CREATOR', 'FREELANCER']
+    : userRole === 'CREATOR' ? ['BRAND', 'FREELANCER']
+    : userRole === 'FREELANCER' ? ['BRAND', 'CREATOR']
+    : [];
+  const [pickedTab, setPickedTab] = useState<ExploreTab | null>(null);
+  const exploreTab: ExploreTab | null = pickedTab && exploreTabs.includes(pickedTab) ? pickedTab : (exploreTabs[0] ?? null);
+  const onBrandsTab = exploreTab === 'BRAND';
+  const selectExploreTab = (tab: ExploreTab) => {
+    if (tab === exploreTab) return;
+    setPickedTab(tab);
+    // A new user's Creators / Freelancers tabs are separate feeds: show the spinner, not "no posts".
+    if (isNewUser && tab !== 'BRAND') setLoading(true);
+    setActiveCategory('all');
+    sidebarScrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+  // New users have no role for the feed to work out "the other side" from, so ask for the tab's role.
+  const feedOwnerRole = isNewUser && exploreTab && exploreTab !== 'BRAND' ? exploreTab : null;
+  // Only the latest feed's response may land (switching tabs quickly starts several).
+  const feedRequest = useRef(0);
+
   const fetchPosts = useCallback(async () => {
+    const request = ++feedRequest.current;
+    const roleParam: Record<string, string> = feedOwnerRole ? { ownerRole: feedOwnerRole } : {};
     // Browsing the feed doesn't require an account — token is optional here.
     try {
-      const res = await getFeed(token, { page: '1', limit: '30' });
+      const res = await getFeed(token, { page: '1', limit: '30', ...roleParam });
+      if (request !== feedRequest.current) return;
       setPosts(Array.isArray(res.data) ? res.data : []);
       setFeedPage(1);
       setFeedHasMore(Boolean(res.meta?.hasNextPage));
-    } catch { setPosts([]); setFeedHasMore(false); } finally { setLoading(false); }
-  }, [token]);
+    } catch {
+      if (request === feedRequest.current) { setPosts([]); setFeedHasMore(false); }
+    } finally {
+      if (request === feedRequest.current) setLoading(false);
+    }
+  }, [token, feedOwnerRole]);
 
   useFocusEffect(useCallback(() => { fetchPosts(); }, [fetchPosts]));
 
@@ -839,8 +876,10 @@ export default function ExploreTab() {
     if (loadingMorePosts || !feedHasMore) return;
     setLoadingMorePosts(true);
     const nextPage = feedPage + 1;
+    const request = feedRequest.current;
     try {
-      const res = await getFeed(token, { page: String(nextPage), limit: '30' });
+      const res = await getFeed(token, { page: String(nextPage), limit: '30', ...(feedOwnerRole ? { ownerRole: feedOwnerRole } : {}) });
+      if (request !== feedRequest.current) { setLoadingMorePosts(false); return; }
       setPosts((prev) => {
         const seen = new Set(prev.map((p: any) => p.id));
         const fresh = (res.data || []).filter((p: any) => !seen.has(p.id));
@@ -850,7 +889,7 @@ export default function ExploreTab() {
       setFeedHasMore(Boolean(res.meta?.hasNextPage));
     } catch { /* keep whatever's already showing */ }
     setLoadingMorePosts(false);
-  }, [token, feedPage, loadingMorePosts, feedHasMore]);
+  }, [token, feedPage, loadingMorePosts, feedHasMore, feedOwnerRole]);
 
   useFocusEffect(useCallback(() => {
     if (!token || isGuest) return;
@@ -915,27 +954,6 @@ export default function ExploreTab() {
   const onRefresh = async () => { setRefreshing(true); await fetchPosts(); setRefreshing(false); };
 
 
-  // Explore tabs depend on who is looking — each role sees the other sides of the market:
-  //   Brand / Agency → Creators | Freelancers   (their posts)
-  //   Creator        → Brands   | Freelancers   (brand campaigns | freelancer posts)
-  //   Freelancer     → Brands   | Creators      (brand campaigns | creator posts)
-  // Guests (no role yet) get no tabs, just the feed.
-  const isBrand = isCompanyRole(userRole);
-  const exploreTabs: ExploreTab[] = isBrand
-    ? ['CREATOR', 'FREELANCER']
-    : userRole === 'CREATOR' ? ['BRAND', 'FREELANCER']
-    : userRole === 'FREELANCER' ? ['BRAND', 'CREATOR']
-    : [];
-  const [pickedTab, setPickedTab] = useState<ExploreTab | null>(null);
-  const exploreTab: ExploreTab | null = pickedTab && exploreTabs.includes(pickedTab) ? pickedTab : (exploreTabs[0] ?? null);
-  const onBrandsTab = exploreTab === 'BRAND';
-  const selectExploreTab = (tab: ExploreTab) => {
-    if (tab === exploreTab) return;
-    setPickedTab(tab);
-    setActiveCategory('all');
-    sidebarScrollRef.current?.scrollTo({ y: 0, animated: false });
-  };
-
   // Browsing Creator posts → Creator category tiles; browsing Freelancer posts → Freelancer tiles.
   const browsesCreators = exploreTab ? exploreTab === 'CREATOR' : userRole === 'FREELANCER';
 
@@ -965,8 +983,8 @@ export default function ExploreTab() {
   // The feed gives Brands both Creator and Freelancer posts; the selected tab picks which ones show.
   // (Creators / Freelancers only get the other role's posts from the feed already.)
   const visiblePosts = useMemo(
-    () => (isBrand && exploreTab ? posts.filter((p) => p.owner?.role === exploreTab) : posts),
-    [posts, isBrand, exploreTab],
+    () => ((isBrand || isNewUser) && exploreTab ? posts.filter((p) => p.owner?.role === exploreTab) : posts),
+    [posts, isBrand, isNewUser, exploreTab],
   );
 
   const allCards = useMemo(() => visiblePosts.map((p) => {
@@ -1097,14 +1115,15 @@ export default function ExploreTab() {
   const EXPLORE_PREVIEW_LIMIT = 3;
   // Same as Home: the preview cap nudges a logged-in user to finish their profile.
   // Guests have no profile to complete, so it doesn't apply to them (Apple 5.1.1).
-  const isExploreCapped = !isGuest && !isProfileCompleted;
+  // New users (no role yet) browse everything; they're asked for a role only when they act.
+  const isExploreCapped = !isGuest && !isProfileCompleted && !isNewUser;
   const hasMoreHiddenCards = isExploreCapped && sortedCards.length > EXPLORE_PREVIEW_LIMIT;
   const cards = isExploreCapped ? sortedCards.slice(0, EXPLORE_PREVIEW_LIMIT) : sortedCards;
 
   const handleCardTap = (postId: string, ownerId?: string) => {
     // Viewing a post is browsing, not an account action — guests can open it freely.
     // Logged-in users with an incomplete profile still get the completion nudge.
-    if (token && !requireProfile('view this post')) return;
+    if (token && !requireProfileToView('view this post')) return;
     router.push({ pathname: '/post-detail', params: { postId } } as any);
   };
 

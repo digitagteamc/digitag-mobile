@@ -39,7 +39,7 @@ const NAV_BOTTOM_PAD = 14;
 // The design draws its own status bar in the top 44pt.
 const DESIGN_STATUS_BAR = 44;
 
-const INSTAGRAM_URL = 'https://instagram.com/digitag_official';
+const INSTAGRAM_URL = 'https://www.instagram.com/digitagapp/';
 
 // Vertical extent of each section in page design units (sections inside the content
 // block are drawn 628pt down). Used to pause the animations of off-screen sections.
@@ -47,7 +47,10 @@ const CONTENT_TOP = 628;
 const SECTION_BOUNDS = {
     header: [0, 640],
     category: [CONTENT_TOP + 0, CONTENT_TOP + 370],
-    posts: [CONTENT_TOP + 300, CONTENT_TOP + 1150],
+    // The spotlight card (at 372 or 407, 190 tall) has its own bounds, so the posts' glows below it
+    // don't run while only the card is near the screen.
+    spotlight: [CONTENT_TOP + 372, CONTENT_TOP + 597],
+    posts: [CONTENT_TOP + 598, CONTENT_TOP + 1150],
     brandDeals: [CONTENT_TOP + 1180, CONTENT_TOP + 1378],
     createPost: [CONTENT_TOP + 1418, CONTENT_TOP + 1758],
     footer: [CONTENT_TOP + 1814, CONTENT_TOP + 2394],
@@ -114,9 +117,21 @@ const LOGGED_IN_ROUTES: Record<string, string> = {
     'See all': '/(tabs)/explore',
 };
 
-// Signed in by number but no role yet: these only move around the app (tabs) and stay open;
-// every other action asks them to sign up first (pop-up → Role Selection → Complete Profile).
-const BROWSE_ONLY_ACTIONS = new Set(['Hit/Explore', 'Hit/Messages', 'Hit/Profile', 'Log in']);
+// Signed in by number but no role yet: screens that only show things (posts, people, brands) stay
+// open; anything else asks them to choose a role first (pop-up → Role Selection → Complete Profile).
+const BROWSE_SCREENS = new Set([
+    '/(tabs)/explore', '/(tabs)/messages', '/(tabs)/profile', '/searchbar', '/notifications',
+    '/post-detail', '/creator-details', '/people-results', '/category-results', '/All-creators',
+    '/brand-posts', '/celebrities', '/celebrity-profile', '/youtube-channels', '/youtube-channel-detail',
+    '/choose-location',
+]);
+// What the pop-up says for the other screens ("You have to choose a role to …").
+const ROLE_ACTION_LABELS: Record<string, string> = {
+    '/create-post': 'create a post',
+    '/my-posts': 'see your posts',
+    '/shortlist': 'shortlist people',
+    '/Brand-Create-Campaign': 'create a campaign',
+};
 
 // Category tile label (as drawn in Figma) → backend Category slug (GET /categories).
 const CATEGORY_SLUGS: Record<string, string> = {
@@ -132,6 +147,7 @@ const CATEGORY_SLUGS: Record<string, string> = {
     Models: 'models',
     'Property Rental': 'property-rental',
     'Growth Specialist': 'growth-specialist',
+    'Content Writing': 'content-writing',
     // Creator niches ("Creators by category")
     Arts: 'arts',
     Automotive: 'automotive',
@@ -222,11 +238,22 @@ export default function WelcomeScreen() {
                 .catch(() => router.push('/help-support' as any));
             return;
         }
-        // No role yet, or a new user with no completed profile: tabs stay open, every other
-        // action shows the "choose your role" pop-up (→ Role Selection → Complete Profile).
+        // No role yet, or a new user with no completed profile: they can look at everything; acting
+        // (collab request, post, campaign…) shows the "choose your role" pop-up.
         if (isLoggedIn && (needsRoleSelection || isNewUser)) {
-            if (BROWSE_ONLY_ACTIONS.has(name)) router.push(LOGGED_IN_ROUTES[name] as any);
-            else requireProfile('continue');
+            if (name === 'Send Request') {
+                requireProfile('send a collab request');
+                return;
+            }
+            const label = name.startsWith('Category/') ? name.slice(9) : null;
+            const target: WelcomeRoute | undefined = route ?? (label
+                ? (CATEGORY_SLUGS[label]
+                    ? { pathname: '/category-results', params: { slug: CATEGORY_SLUGS[label], label } }
+                    : '/(tabs)/explore')
+                : LOGGED_IN_ROUTES[name]);
+            const path = typeof target === 'string' ? target : target?.pathname;
+            if (path && BROWSE_SCREENS.has(path)) router.push(target as any);
+            else requireProfile((path && ROLE_ACTION_LABELS[path]) || 'continue');
             return;
         }
         if (isLoggedIn) {
@@ -402,7 +429,7 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
             <SectionClock top={SECTION_BOUNDS.category[0]} bottom={SECTION_BOUNDS.category[1]}>
                 {design === 'freelancer'
                     ? <FreelancerCategorySection onAction={onAction} />
-                    : <CategorySection onAction={onAction} />}
+                    : <CategorySection onAction={onAction} withContentWriting={isFreelancer} />}
             </SectionClock>
             {/* Below the fold: mounts just after the part on screen */}
             <Later key={`${tab}/below`}>
@@ -410,6 +437,8 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
                 {design === 'freelancer'
                     ? <FreelancerPostsSection onAction={onAction} top={FREELANCER_POSTS_TOP} ownerRole={ownRole} theme={isFreelancer ? 'freelancer' : 'creator'} />
                     : <PostsSection onAction={onAction} ownerRole={ownRole} theme={isFreelancer ? 'freelancer' : 'creator'} />}
+            </SectionClock>
+            <SectionClock top={SECTION_BOUNDS.spotlight[0]} bottom={SECTION_BOUNDS.spotlight[1]}>
                 {/* Tab's own card, placed under whichever category section is drawn */}
                 <SpotlightCard onAction={onAction} variant={isFreelancer ? 'freelancer' : 'creator'} top={SPOTLIGHT_VARIANTS[design].top} />
             </SectionClock>
