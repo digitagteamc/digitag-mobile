@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { formatEngagement } from '../Components/InstagramStatsCard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -126,9 +127,12 @@ export default function AllCreatorsScreen() {
                 location: item.location || '',
                 languages: item.languages || [],
                 platform: [item.instagramHandle && 'Instagram', item.youtubeHandle && 'YouTube', item.facebookHandle && 'Facebook', item.twitterHandle && 'Twitter / X'].filter(Boolean),
-                followersCount: item.instagramFollowers ?? 0,
+                // Verified Instagram numbers first; the self-entered count otherwise.
+                followersCount: item.instagram?.followers ?? item.instagramFollowers ?? 0,
                 avatar: item.profilePicture || null,
-                instagramReach: item.instagramFollowers ?? null,
+                instagramReach: item.instagram?.followers ?? item.instagramFollowers ?? null,
+                engagementRate: item.instagram?.engagementRate ?? null,
+                avgReelViews: item.instagram?.avgReelViews ?? null,
                 youtubeReach: item.youtubeFollowers ?? null,
             })) : []);
         } catch {
@@ -489,6 +493,14 @@ export default function AllCreatorsScreen() {
                                     <Text style={styles.socialStatText}>{formatCount(item.youtubeReach)}</Text>
                                 </View>
                             </View>
+                            {(item.engagementRate != null || item.avgReelViews != null) && (
+                                <Text style={[styles.socialStatText, { marginTop: 6, color: '#A0A0B0' }]} numberOfLines={1}>
+                                    {[
+                                        item.engagementRate != null ? `${formatEngagement(item.engagementRate)} eng.` : null,
+                                        item.avgReelViews != null ? `${formatCount(item.avgReelViews)} avg views` : null,
+                                    ].filter(Boolean).join(' · ')}
+                                </Text>
+                            )}
                         </TouchableOpacity>
                     )}
                 />

@@ -9,6 +9,7 @@ import { stateIdOf, stateSearchTerms } from '../constants/indianStates';
 import { useAuth } from '../context/AuthContext';
 import { getFollowSuggestions } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
+import InstagramStatsLine from '../Components/InstagramStatsLine';
 import { fonts, palette } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
@@ -130,6 +131,7 @@ export default function PeopleResultsScreen() {
                             <Text style={styles.name} numberOfLines={1}>{item.name || (item.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}</Text>
                             <Text style={styles.sub} numberOfLines={1}>{item.categoryNames?.[0] || item.location || ''}</Text>
                             <RatingPill summary={item.rating} size={11} style={{ marginTop: 4 }} />
+                            <InstagramStatsLine ig={item.instagram} center size={10} style={{ marginTop: 4 }} />
                         </TouchableOpacity>
                     )}
                 />

@@ -1,12 +1,12 @@
 // My shortlist (Brands / Agencies): creators & freelancers saved from the home, a profile or a list,
 // to come back to when hiring. Filter by role, open a profile, message (agencies go via TeamC), remove.
 import { Ionicons } from '@expo/vector-icons';
+import InstagramStatsLine from '../Components/InstagramStatsLine';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { compact } from '../Components/welcome/liveData';
 import { useAuth } from '../context/AuthContext';
 import { backOrHome } from '../services/homeNavigation';
 import { blockAgencyContact, isCompanyRole } from '../services/roles';
@@ -143,7 +143,7 @@ export default function ShortlistScreen() {
                                 <Text style={styles.sub} numberOfLines={1}>
                                     {[item.role === 'FREELANCER' ? 'Freelancer' : 'Creator', item.categoryNames?.[0], item.location].filter(Boolean).join(' · ')}
                                 </Text>
-                                <Text style={styles.meta}>{compact(item.followerCount)} followers · {item.postCount ?? 0} posts</Text>
+                                <InstagramStatsLine ig={item.instagram} size={11} style={{ marginTop: 4 }} />
                             </View>
                             <TouchableOpacity onPress={() => message(item)} hitSlop={8} style={styles.iconBtn}>
                                 <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />

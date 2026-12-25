@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { compact } from '../Components/welcome/liveData';
+import { formatEngagement } from '../Components/InstagramStatsCard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
@@ -173,7 +175,12 @@ export default function SuggestionsScreen() {
                         <NotificationItem
                             key={s.id}
                             name={s.name || (s.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}
-                            subtitle={`${s.categoryNames?.[0] || 'Suggested for you'}${s.rating?.count && s.rating.average != null ? ` · ★ ${s.rating.average.toFixed(1)} (${s.rating.count})` : ''}`}
+                            subtitle={[
+                                s.categoryNames?.[0] || 'Suggested for you',
+                                s.rating?.count && s.rating.average != null ? `★ ${s.rating.average.toFixed(1)} (${s.rating.count})` : null,
+                                s.instagram?.followers != null ? `${compact(s.instagram.followers)} on Instagram` : null,
+                                s.instagram?.engagementRate != null ? `${formatEngagement(s.instagram.engagementRate)} eng.` : null,
+                            ].filter(Boolean).join(' · ')}
                             avatarUri={s.profilePicture || null}
                             role={s.role}
                             variant="suggestion"

@@ -23,6 +23,7 @@ import { cityTerms, locationMatches, parseAmount } from '../constants/filterMatc
 import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
+import InstagramStatsLine from '../Components/InstagramStatsLine';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
@@ -564,6 +565,7 @@ export default function CategoryResultsScreen() {
                 avatar: owner.profilePicture || null,
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
                 isFreelancer,
+                instagram: owner.instagram ?? null,
                 specializations,  // Real user-entered data only, up to 3
                 socials,          // Real social links, only the ones provided
                 location: p.location || owner.location || '',
@@ -827,6 +829,9 @@ export default function CategoryResultsScreen() {
                         <Text style={{ color: '#FF7A18', fontSize: 12, fontWeight: '500', textAlign: 'center', marginTop: 2, fontFamily: fonts.medium }} numberOfLines={1}>
                             {item.priceLabel}
                         </Text>
+
+                        {/* Instagram: followers · engagement · avg reel views */}
+                        <InstagramStatsLine ig={item.instagram} center size={10.5} style={{ marginTop: 3, paddingHorizontal: 8 }} />
 
                         {/* Specializations — horizontal scroller for 3 chips */}
                         {item.specializations.length > 0 && (

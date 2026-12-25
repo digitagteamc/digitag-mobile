@@ -12,7 +12,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Svg, { Path } from 'react-native-svg';
 import { MotionView } from './keyframes';
-import { creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { formatEngagement } from '../InstagramStatsCard';
 import { RatingPill } from '../reviews/ProfileReviews';
 import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
@@ -41,6 +42,7 @@ function buildBrandStarCreatorsSection(P: Tone) {
     const { ringId, photoId } = MOTION_IDS[index % MOTION_IDS.length];
     const badge = s.isPremium ? '★ PRO' : s.isVerified ? '✓ Verified' : null;
     const hasSocials = Boolean(s.instagramHandle || s.facebookHandle);
+    const ig = s.instagram;
     // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.
     return (
       <Pressable onPress={() => onAction('Star Creator', creatorRoute(s.id))} style={{ width: CARD_W, height: 186, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: P.c('rgba(255,255,255,0.1)') }}>
@@ -66,7 +68,20 @@ function buildBrandStarCreatorsSection(P: Tone) {
         <View style={{ position: 'absolute', left: 16, top: 117, maxWidth: 122, height: 23, borderRadius: 100, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: P.c('rgba(255,255,255,0.1)') }}>
           <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: P.c('#dce2f2') }}>{s.categoryNames?.[0] || s.location || 'Creator'}</T>
         </View>
-        {hasSocials && <Image source={IMG.icons} resizeMode="stretch" style={{ position: 'absolute', left: 16, top: 152, width: 64, height: 16, opacity: 0.85 }} />}
+        {/* Instagram: followers · engagement rate · average reel views; the platform icons
+            when Instagram gave no numbers yet */}
+        {ig ? (
+          [
+            { x: 16, w: 38, value: ig.followers != null ? compact(ig.followers) : '—', label: 'Followers' },
+            { x: 58, w: 40, value: formatEngagement(ig.engagementRate), label: 'Eng.' },
+            { x: 102, w: 38, value: ig.avgReelViews != null ? compact(ig.avgReelViews) : '—', label: 'Avg views' },
+          ].map((st) => (
+            <React.Fragment key={st.label}>
+              <T numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: st.x, top: 147, width: st.w, fontFamily: 'Poppins_600SemiBold', fontSize: 11.5, lineHeight: 15, color: P.c('#ffffff') }}>{st.value}</T>
+              <T numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: st.x, top: 162, width: st.w, fontFamily: 'Poppins_400Regular', fontSize: 8.5, lineHeight: 12, color: P.c('#9aa6c4') }}>{st.label}</T>
+            </React.Fragment>
+          ))
+        ) : hasSocials && <Image source={IMG.icons} resizeMode="stretch" style={{ position: 'absolute', left: 16, top: 152, width: 64, height: 16, opacity: 0.85 }} />}
       </Pressable>
     );
   }
