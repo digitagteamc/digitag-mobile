@@ -11,7 +11,7 @@ import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { A } from './assets';
 import { ClockContext, MotionText, MotionView } from './keyframes';
-import { useSectionActive } from './motion';
+import { useSectionIdle } from './motion';
 import { FILL, T, type SectionProps } from './primitives';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -31,7 +31,9 @@ const CURVE_SEGMENT = 0.4; // lit length as a fraction of the curve
 function TravellingCurveLight({ id, source, d, length, startMs, left }: { id: string; source: ImageSourcePropType; d: string; length: number; startMs: number; left: number }) {
   const clock = useContext(ClockContext);
   const seg = length * CURVE_SEGMENT;
-  const active = useSectionActive();
+  // Not while the page scrolls either: the clock holds still then, so the mask doesn't move and the
+  // hardware mode's last snapshot of it looks the same, without a CPU redraw on every scroll frame.
+  const active = useSectionIdle();
   const dash = useAnimatedProps(() => {
     const t = clock ? clock.value : 0;
     const local = (((t - startMs) % CURVE_CYCLE) + CURVE_CYCLE) % CURVE_CYCLE;

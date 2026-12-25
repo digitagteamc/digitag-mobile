@@ -10,7 +10,7 @@ import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { A } from './assets';
 import { ClockContext, MotionView, sampleTrack } from './keyframes';
-import { useSectionActive } from './motion';
+import { useSectionIdle } from './motion';
 import type { Track } from './motionData';
 import { FILL, T, type SectionProps } from './primitives';
 
@@ -122,8 +122,8 @@ function ComposerTyping({ script, accent }: { script: Step[]; accent: string }) 
   const [step, setStep] = useState(0);
   const [text, cursor, delay] = script[step % script.length];
   // Every step is a React commit of the whole page, so typing rests while the section is off screen
-  // (or another screen is on top) and carries on from the same step.
-  const active = useSectionActive();
+  // (or another screen is on top), and while the page scrolls, then carries on from the same step.
+  const active = useSectionIdle();
   useEffect(() => {
     if (!active) return;
     const timer = setTimeout(() => setStep(s => (s + 1) % script.length), delay);

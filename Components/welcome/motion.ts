@@ -50,6 +50,42 @@ export function useSectionActive(): boolean {
 }
 
 /**
+ * True while the page is being dragged or is gliding (momentum). The page clock holds still then:
+ * every animated layer that changes in a frame costs a native commit, and dozens of them each frame
+ * were competing with the scroll itself — the cause of the home page's scroll lag. Animations
+ * resume from the same moment as soon as the page comes to rest.
+ */
+export const PageScrollingContext = createContext<SharedValue<boolean> | null>(null);
+
+/**
+ * True while the page is being dragged or is gliding (PageScrollingContext), as React state. Changes
+ * only when a scroll starts or ends, so it costs nothing per frame on the JS side.
+ */
+export function usePageScrolling(): boolean {
+    const pageScrolling = useContext(PageScrollingContext);
+    const [scrolling, setScrolling] = useState(false);
+    useAnimatedReaction(
+        () => (pageScrolling ? pageScrolling.value : false),
+        (v, prev) => {
+            if (v !== prev) scheduleOnRN(setScrolling, v);
+        },
+        [pageScrolling],
+    );
+    return scrolling;
+}
+
+/**
+ * Like useSectionActive, but also false while the page scrolls. For work that isn't on the page clock
+ * (React-state timers, CPU-drawn layers): the clock already holds still during a scroll, and this work
+ * would otherwise keep competing with the scroll for the same frames.
+ */
+export function useSectionIdle(): boolean {
+    const active = useSectionActive();
+    const scrolling = usePageScrolling();
+    return active && !scrolling;
+}
+
+/**
  * Shared value that runs `cycle` (one pass of an animation) forever while the screen is
  * focused and its section is on screen; it stops (and resets) otherwise.
  */

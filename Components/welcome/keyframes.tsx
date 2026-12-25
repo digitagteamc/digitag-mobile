@@ -5,7 +5,7 @@ import Animated, { Easing, makeMutable, SharedValue, useAnimatedReaction, useAni
 import { EASES as CREATOR_EASES, MOTION as CREATOR_MOTION, MOTION_DURATION, Track } from './motionData';
 import { B_EASES, buildBrandMotion } from './motionDataBrand';
 import { buildFreelancerMotion, F_EASES } from './motionDataFreelancer';
-import { SectionVisibleContext } from './motion';
+import { PageScrollingContext, SectionVisibleContext } from './motion';
 
 // One ease table and one layer map for every role page; all run on the same 18s clock.
 const F_BASE = CREATOR_EASES.length;
@@ -30,13 +30,8 @@ const START_DELAY_MS = 350;
 // Longest step the clock takes in one frame, so a dropped frame / resume doesn't jump the timeline.
 const MAX_FRAME_STEP_MS = 100;
 
-/**
- * True while the page is being dragged or is gliding (momentum). The page clock holds still then:
- * every animated layer that changes in a frame costs a native commit, and dozens of them each frame
- * were competing with the scroll itself — the cause of the home page's scroll lag. Animations
- * resume from the same moment as soon as the page comes to rest.
- */
-export const PageScrollingContext = createContext<SharedValue<boolean> | null>(null);
+// Defined in motion.ts (next to the hooks that read it); re-exported for existing imports.
+export { PageScrollingContext };
 
 export function MotionClock({ children }: { children: React.ReactNode }) {
     const clock = useSharedValue(0);
