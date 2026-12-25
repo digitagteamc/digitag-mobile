@@ -1,6 +1,7 @@
 import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/roles';
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
+import InstagramStatsCard from '../Components/InstagramStatsCard';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -805,6 +806,9 @@ export default function CreatorDetails() {
                             <Text style={styles.statValue}>{stats?.collabCount ?? 0}</Text>
                         </View>
                     </View>
+
+                    {/* Public Instagram numbers (followers, engagement, reel views) */}
+                    <InstagramStatsCard accounts={igAccounts} width={cardMaxWidth} />
 
                     {/* Stars + latest reviews from completed collabs */}
                     {!!resolvedUserId && (
