@@ -63,6 +63,13 @@ export type TopUser = {
     youtubeFollowers?: number | null;
     /** Collab rating (null until someone rates them). */
     rating?: { average: number | null; count: number } | null;
+    /** Public numbers from their biggest verified Instagram account; null when Instagram gave none. */
+    instagram?: {
+        username: string;
+        followers: number | null;
+        engagementRate: number | null;
+        avgReelViews: number | null;
+    } | null;
 };
 
 /**
@@ -75,12 +82,15 @@ export function followerStat(u: { followerCount?: number | null; instagramFollow
     return ig > 0 ? { value: ig, label: 'Instagram' } : { value: Number(u.followerCount) || 0, label: 'On Digitag' };
 }
 
-export function useTopUsers(role: 'CREATOR' | 'FREELANCER', featured = false, limit = 10) {
+export function useTopUsers(role: 'CREATOR' | 'FREELANCER', featured = false, limit = 10, sort?: 'followers' | 'instagram') {
     return useLoad<TopUser[]>([], async (token) => {
-        const res = await getTopUsers(token, { role, featured, limit });
+        const res = await getTopUsers(token, { role, featured, limit, sort });
         return res.success ? res.data : [];
-    }, [role, featured, limit]);
+    }, [role, featured, limit, sort]);
 }
+
+/** Creators ranked by verified Instagram followers (Brand home Top Creators). */
+export const useTopInstagramCreators = (limit = 10) => useTopUsers('CREATOR', false, limit, 'instagram');
 
 export const useTopCreators = (featured = false, limit = 10) => useTopUsers('CREATOR', featured, limit);
 

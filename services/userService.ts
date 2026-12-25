@@ -1824,12 +1824,13 @@ export const getUsersByCategory = async (
  *  Creators). `featured` puts premium / verified users first. Guest-browsable. */
 export const getTopUsers = async (
     token: string | null,
-    opts: { role?: 'CREATOR' | 'FREELANCER'; featured?: boolean; limit?: number } = {},
+    opts: { role?: 'CREATOR' | 'FREELANCER'; featured?: boolean; limit?: number; sort?: 'followers' | 'instagram' } = {},
 ) => {
     try {
         const qs = new URLSearchParams();
         if (opts.role) qs.set('role', opts.role);
         if (opts.featured) qs.set('featured', 'true');
+        if (opts.sort) qs.set('sort', opts.sort);
         if (opts.limit) qs.set('limit', String(opts.limit));
         const body = await request(`/follows/top?${qs}`, { method: 'GET', headers: optionalAuthHeaders(token) });
         return { success: true, data: (body?.data ?? []) as any[] };

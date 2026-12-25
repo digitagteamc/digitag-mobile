@@ -1,15 +1,17 @@
 // Brand home "Top Creators": Figma "Home – Brand v3" → Group 1707490873 (frame 13506:32597; on the page at y 1574).
 // Teal/violet sheet with an audience-network constellation and growth curve (one pre-rendered image),
 // and a sideways carousel of ranked creator cards. No animations in this section's Figma frame.
-// Creators are live: the most-followed creators from GET /follows/top. The design's "Engagement" stat
-// isn't tracked by the app, so that slot shows the creator's post count.
+// Creators are live from GET /follows/top?sort=instagram: ranked by verified Instagram followers, each
+// card showing that account's followers, engagement rate and average reel views (read from Instagram
+// by the backend, refreshed weekly). Brands judge reach, so no Digitag follower count here.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { followerStat, compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { compact, creatorRoute, useTopInstagramCreators, type TopUser } from './liveData';
+import { formatEngagement } from '../InstagramStatsCard';
 import { RatingPill } from '../reviews/ProfileReviews';
 import { useProfileGate } from '../../context/ProfileGateContext';
 import { useShortlist } from '../../services/shortlist';
@@ -29,6 +31,7 @@ function buildBrandTopCreatorsSection(P: Tone) {
   function CreatorCard({ c, rank, onAction }: { c: TopUser; rank: number; onAction: SectionProps['onAction'] }) {
     const shortlist = useShortlist();
     const { requireProfile, isNewUser } = useProfileGate();
+    const ig = c.instagram;
     const niche = c.categoryNames?.length ? c.categoryNames.slice(0, 2).join(' · ') : (c.location || 'Creator');
     // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.
     return (
@@ -60,24 +63,30 @@ function buildBrandTopCreatorsSection(P: Tone) {
         </View>
         <T numberOfLines={1} style={{ position: 'absolute', left: 11, top: 164, width: 136, fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 16, color: P.c('#b4c0de') }}>{niche}</T>
         <View style={{ position: 'absolute', left: 11, top: 189, width: 136, height: 1, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />
-        {/* Stats */}
-        <T style={{ position: 'absolute', left: 11, top: 197, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c('#ffffff') }}>{compact(followerStat(c).value)}</T>
-        <T style={{ position: 'absolute', left: 11, top: 214, fontFamily: 'Poppins_400Regular', fontSize: 9.5, lineHeight: 14, color: P.c('#8ea2cf') }}>{followerStat(c).label}</T>
-        <View style={{ position: 'absolute', left: 79, top: 199, width: 1, height: 28, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />
-        <T style={{ position: 'absolute', left: 91, top: 197, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c('#7cf0b4') }}>{compact(c.postCount)}</T>
-        <T style={{ position: 'absolute', left: 91, top: 214, fontFamily: 'Poppins_400Regular', fontSize: 9.5, lineHeight: 14, color: P.c('#8ea2cf') }}>Posts</T>
+        {/* Instagram stats: followers · engagement rate · average reel views */}
+        {[
+          { x: 11, w: 42, value: ig?.followers != null ? compact(ig.followers) : '—', label: 'Followers', color: '#ffffff' },
+          { x: 59, w: 44, value: formatEngagement(ig?.engagementRate), label: 'Eng. rate', color: '#7cf0b4' },
+          { x: 109, w: 40, value: ig?.avgReelViews != null ? compact(ig.avgReelViews) : '—', label: 'Avg views', color: '#ffffff' },
+        ].map((s, i) => (
+          <React.Fragment key={s.label}>
+            {i > 0 && <View style={{ position: 'absolute', left: s.x - 5, top: 199, width: 1, height: 28, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />}
+            <T numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: s.x, top: 197, width: s.w, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c(s.color) }}>{s.value}</T>
+            <T numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: s.x, top: 214, width: s.w, fontFamily: 'Poppins_400Regular', fontSize: 9, lineHeight: 14, color: P.c('#8ea2cf') }}>{s.label}</T>
+          </React.Fragment>
+        ))}
       </Pressable>
     );
   }
 
   function BrandTopCreatorsSection({ onAction, top }: SectionProps & { top: number }) {
-    const { data: creators, loading } = useTopCreators(false, 10);
+    const { data: creators, loading } = useTopInstagramCreators(10);
     return (
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 356 }}>
         <Image source={IMG_BG} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 356 }} />
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, top: 26, width: 392, height: 304 }}>
           <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 0, fontFamily: 'Poppins_600SemiBold', fontSize: 20, lineHeight: 26, color: P.c('#ffffff') }}>Top Creators</T>
-          <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 30, fontFamily: 'Poppins_400Regular', fontSize: 12, lineHeight: 16, color: P.c('#b4c0de') }}>Most followed creators on Digitag</T>
+          <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 30, fontFamily: 'Poppins_400Regular', fontSize: 12, lineHeight: 16, color: P.c('#b4c0de') }}>Ranked by verified Instagram followers</T>
           {/* View all */}
           <Pressable onPress={() => onAction('View all', '/All-creators')} style={{ position: 'absolute', left: 308, top: 0, width: 84, height: 30, borderRadius: 15, backgroundColor: P.c('#121c42'), borderWidth: 1, borderColor: P.c('#3b4e8c') }}>
             <T style={{ position: 'absolute', left: 13, top: 5, fontFamily: 'Poppins_500Medium', fontSize: 12, lineHeight: 18, color: P.c('#ffffff') }}>View all</T>
