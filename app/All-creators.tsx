@@ -456,14 +456,15 @@ export default function AllCreatorsScreen() {
                                     }
                                     style={styles.avatar}
                                 />
-                                <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.7}>
+                                {/* Decoration: the whole card opens the profile (a nested button here swallowed that tap) */}
+                                <View style={styles.arrowBtn} pointerEvents="none">
                                     <Ionicons
                                         name="arrow-up-outline"
                                         size={16}
                                         color="#FFFFFF"
                                         style={{ transform: [{ rotate: '45deg' }] }}
                                     />
-                                </TouchableOpacity>
+                                </View>
                             </View>
 
                             <Text style={styles.creatorName} numberOfLines={1}>

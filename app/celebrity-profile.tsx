@@ -265,10 +265,6 @@ export default function CelebrityProfile() {
                         <Ionicons name="chevron-back" size={20} color="#fff" />
                     </TouchableOpacity>
 
-                    {/* More button */}
-                    <TouchableOpacity style={[styles.moreBtn, { top: insets.top + 8 }]} activeOpacity={0.8}>
-                        <Ionicons name="ellipsis-horizontal" size={20} color="#fff" />
-                    </TouchableOpacity>
                 </View>
 
                 {/* ── Profile Info Row ── */}

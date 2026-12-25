@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -15,14 +15,29 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
-import { createAdRequest, getChannelCatalog, uploadImage } from '../../services/userService';
+import { createAdRequest, getChannelCatalog, getUsersByCategory, uploadImage } from '../../services/userService';
+import { Image } from '../../Components/ui/AppImage';
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
-const FREELANCERS = [
-    { id: 'designstudio', name: 'DesignStudio Pro', initial: 'D', detail: 'Brand Identity • 4.9★', price: '₹8,000' },
-    { id: 'motioncraft', name: 'MotionCraft', initial: 'M', detail: 'Video Ads • 4.7★', price: '₹6,500' },
-];
+// Real Digitag freelancers who make ad creatives (these categories, newest first). This used to be
+// two made-up studios ("DesignStudio Pro", "MotionCraft") with invented ratings and prices.
+const DESIGN_CATEGORY_SLUGS = ['graphic-design', 'video-editing'];
+const MAX_FREELANCERS = 3;
+
+type DesignFreelancer = { id: string; name: string; avatar: string | null; detail: string; price: string | null };
+
+function toDesignFreelancer(u: any): DesignFreelancer {
+    const rating = u.rating?.average != null ? `${Number(u.rating.average).toFixed(1)}★` : null;
+    const rate = u.hourlyRate != null && Number(u.hourlyRate) > 0 ? `₹${Number(u.hourlyRate).toLocaleString('en-IN')} /hour` : null;
+    return {
+        id: u.id,
+        name: u.name || 'Freelancer',
+        avatar: u.profilePicture || null,
+        detail: [u.categoryNames?.[0], rating].filter(Boolean).join(' • '),
+        price: rate,
+    };
+}
 
 // "Strip Ad" on this flow vs "Strip Ads" on a channel's rate card.
 const adTypeKey = (name = '') => name.toLowerCase().replace(/[^a-z]/g, '').replace(/ads?$/, '');
@@ -44,6 +59,26 @@ export default function AdDesignPage() {
     const [hasDesign, setHasDesign] = useState(true);
     const [design, setDesign] = useState<ImagePicker.ImagePickerAsset | null>(null);
     const [hiredId, setHiredId] = useState<string | null>(null);
+    const [freelancers, setFreelancers] = useState<DesignFreelancer[]>([]);
+
+    useEffect(() => {
+        let active = true;
+        Promise.all(DESIGN_CATEGORY_SLUGS.map((slug) => getUsersByCategory(token, slug, { limit: MAX_FREELANCERS })))
+            .then((results) => {
+                if (!active) return;
+                const seen = new Set<string>();
+                const list: DesignFreelancer[] = [];
+                for (const res of results) {
+                    for (const u of res.success ? res.data : []) {
+                        if (!u?.id || seen.has(u.id) || list.length >= MAX_FREELANCERS) continue;
+                        seen.add(u.id);
+                        list.push(toDesignFreelancer(u));
+                    }
+                }
+                setFreelancers(list);
+            });
+        return () => { active = false; };
+    }, [token]);
     const [sending, setSending] = useState(false);
 
     const adTypeNames = (adTypes || 'Strip Ad').split('|');
@@ -61,8 +96,8 @@ export default function AdDesignPage() {
     };
 
     const creativeNote = async (authToken: string) => {
-        const freelancer = FREELANCERS.find((f) => f.id === hiredId);
-        if (freelancer) return `Hire ${freelancer.name} for the design`;
+        const freelancer = freelancers.find((f) => f.id === hiredId);
+        if (freelancer) return `Hire ${freelancer.name} (Digitag user ${freelancer.id}) for the design`;
         if (!hasDesign) return 'Brand needs a freelancer for the design';
         if (!design) return 'Brand will share the design';
         // There is no video upload endpoint yet, so a video stays with the brand.
@@ -174,21 +209,23 @@ export default function AdDesignPage() {
                     </TouchableOpacity>
                 )}
 
-                <Text style={styles.sectionTitle}>Or our Verified Freelancers</Text>
+                {freelancers.length > 0 && <Text style={styles.sectionTitle}>Or hire a Digitag freelancer</Text>}
 
-                {FREELANCERS.map((freelancer) => {
+                {freelancers.map((freelancer) => {
                     const isHired = hiredId === freelancer.id;
                     return (
                         <View key={freelancer.id} style={styles.freelancer}>
                             <View style={styles.avatarRing}>
                                 <View style={styles.avatar}>
-                                    <Text style={styles.avatarText}>{freelancer.initial}</Text>
+                                    {freelancer.avatar
+                                        ? <Image source={{ uri: freelancer.avatar }} style={{ width: '100%', height: '100%', borderRadius: 999 }} />
+                                        : <Text style={styles.avatarText}>{freelancer.name.charAt(0).toUpperCase()}</Text>}
                                 </View>
                             </View>
                             <View style={{ flex: 1, marginLeft: 12 }}>
                                 <Text style={styles.freelancerName}>{freelancer.name}</Text>
-                                <Text style={styles.freelancerDetail}>{freelancer.detail}</Text>
-                                <Text style={styles.freelancerPrice}>{freelancer.price}</Text>
+                                {!!freelancer.detail && <Text style={styles.freelancerDetail}>{freelancer.detail}</Text>}
+                                {!!freelancer.price && <Text style={styles.freelancerPrice}>{freelancer.price}</Text>}
                             </View>
                             <TouchableOpacity
                                 activeOpacity={0.8}
