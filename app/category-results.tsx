@@ -128,15 +128,47 @@ const EXPERIENCE_RANK: Record<string, number> = {
     EXPERT: 4,
 };
 
-// Filters — Location/Experience are real filters (matched against real
-// profile fields, same as the sort-by fields above). Pricing Type and
-// Availability are selectable in the UI to match the reference design, but
-// there's no live per-profile field for either on this data (same caveat as
-// the "Available" badge elsewhere on the card), so they don't narrow results.
+// Filters — every one is matched against real profile fields. The category list
+// (GET /follows/by-category) sends experienceLevel, hourlyRate and availability
+// for everyone, not only for people who have posted.
 const FILTER_LOCATION_OPTIONS = ['Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Chennai', 'Pune', 'Kolkata'];
+// Other spellings people use for the same city in their free-text location.
+const CITY_ALIASES: Record<string, string[]> = {
+    Mumbai: ['mumbai', 'bombay'],
+    Delhi: ['delhi'],
+    Bangalore: ['bangalore', 'bengaluru', 'banglore'],
+    Hyderabad: ['hyderabad', 'secunderabad'],
+    Chennai: ['chennai', 'madras'],
+    Pune: ['pune', 'poona'],
+    Kolkata: ['kolkata', 'calcutta'],
+};
 const FILTER_EXPERIENCE_OPTIONS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
-const FILTER_PRICING_TYPE_OPTIONS = ['Free Collab', 'Per Project', 'Per Hour', 'Per Day'];
+// Free Collab: no price set. Per Project: a post budget. Per Hour: the profile's hourly rate.
+const FILTER_PRICING_TYPE_OPTIONS = ['Free Collab', 'Per Project', 'Per Hour'];
 const FILTER_AVAILABILITY_OPTIONS = ['Available', 'Unavailable'];
+
+/** True when a free-text location ("Bengaluru, Karnataka, India") is in the picked or typed city. */
+function locationMatches(location: string, city: string): boolean {
+    const loc = location.toLowerCase();
+    const terms = CITY_ALIASES[city] || [city.trim().toLowerCase()];
+    return terms.some((t) => t && loc.includes(t));
+}
+
+const AMOUNT_UNITS: Record<string, number> = { k: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, cr: 1e7, crore: 1e7 };
+
+/**
+ * Whole rupees from a free-text amount: "5k" → 5000, "1.5L" → 150000, "₹10,000 - ₹25,000" → 10000
+ * (the low end). Same rules as the backend's src/utils/budget.js. Unparseable → null.
+ */
+function parseAmount(raw: unknown): number | null {
+    if (raw === null || raw === undefined || raw === '') return null;
+    if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : null;
+    const low = String(raw).split(/\s*[-–—]\s*|\s+to\s+/i)[0];
+    const m = low.toLowerCase().replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|lakhs?|l|crore|cr)?/);
+    if (!m) return null;
+    const value = Math.round(Number(m[1]) * (m[2] ? AMOUNT_UNITS[m[2]] : 1));
+    return Number.isFinite(value) && value > 0 ? value : null;
+}
 const FILTER_PRICE_MIN = 100;
 const FILTER_PRICE_MAX = 50000;
 
@@ -357,11 +389,12 @@ export default function CategoryResultsScreen() {
     const [filterStep, setFilterStep] = useState<FilterStep>('main');
     const [filterLocation, setFilterLocation] = useState<string | null>(null);
     const [filterExperience, setFilterExperience] = useState<string | null>(null);
-    const [filterPricingType, setFilterPricingType] = useState(FILTER_PRICING_TYPE_OPTIONS[0]);
+    const [filterPricingType, setFilterPricingType] = useState<string | null>(null);
+    const [locationQuery, setLocationQuery] = useState('');
     const [filterAvailability, setFilterAvailability] = useState<string | null>(null);
     const [filterPriceMin, setFilterPriceMin] = useState(FILTER_PRICE_MIN);
     const [filterPriceMax, setFilterPriceMax] = useState(FILTER_PRICE_MAX);
-    const activeFilterCount = [filterLocation, filterExperience, filterAvailability].filter(Boolean).length
+    const activeFilterCount = [filterLocation, filterExperience, filterAvailability, filterPricingType].filter(Boolean).length
         + (filterPriceMin !== FILTER_PRICE_MIN || filterPriceMax !== FILTER_PRICE_MAX ? 1 : 0);
 
     const load = useCallback(async () => {
@@ -532,16 +565,19 @@ export default function CategoryResultsScreen() {
                 socials.push({ key: 'tw', icon: 'logo-twitter', color: '#1DA1F2', url: twitterUrl(twH) });
             }
 
-            const rawPrice = p.budget || p.hourlyRate || pObj.hourlyRate || pObj.budget;
+            const postBudget = p.budget;
+            const hourlyRate = p.hourlyRate || pObj.hourlyRate || owner.hourlyRate;
+            const rawPrice = postBudget || hourlyRate || pObj.budget;
+            const pricingType = postBudget ? 'Per Project' : hourlyRate ? 'Per Hour' : 'Free Collab';
             // Raw numeric value for Price sorting — priceLabel above is a
             // formatted display string ("₹15k /Project") that can't be
             // sorted directly. Takes the low end of a "X-Y" range.
-            const priceValue = (() => {
-                if (rawPrice === null || rawPrice === undefined || rawPrice === '') return null;
-                const first = String(rawPrice).split('-')[0];
-                const n = parseFloat(first.replace(/[^0-9.]/g, ''));
-                return Number.isFinite(n) ? n : null;
-            })();
+            // "5k" is 5000 here, not 5 (that left every "k" budget below the price filter's ₹100 floor).
+            const priceValue = parseAmount(rawPrice);
+            // Freelancers only (AVAILABLE / BUSY / NOT_AVAILABLE); Creators have none and count as available.
+            const availabilityRaw = String(pObj.availability || owner.availability || '').toUpperCase();
+            const isAvailable = availabilityRaw !== 'BUSY' && availabilityRaw !== 'NOT_AVAILABLE';
+            const availabilityLabel = availabilityRaw === 'BUSY' ? 'Busy' : availabilityRaw === 'NOT_AVAILABLE' ? 'Unavailable' : 'Available';
             // The feed's owner summary sends this as `experience` ("Intermediate"),
             // the category list as `experienceLevel` — read either, so the
             // Experience filter and "Most Experienced" sort have something to use.
@@ -562,8 +598,12 @@ export default function CategoryResultsScreen() {
                 specializations,  // Real user-entered data only, up to 3
                 socials,          // Real social links, only the ones provided
                 location: p.location || owner.location || '',
-                priceLabel: formatPriceK(rawPrice) || (p.collaborationType === 'PAID' ? 'Paid Collab' : 'Free Collab'),
+                priceLabel: (postBudget ? formatPriceK(postBudget) : hourlyRate ? formatPriceK(hourlyRate)?.replace('/Project', '/Hour') : formatPriceK(rawPrice))
+                    || (p.collaborationType === 'PAID' ? 'Paid Collab' : 'Free Collab'),
                 priceValue,
+                pricingType,
+                isAvailable,
+                availabilityLabel,
                 experienceRank,
                 experienceLabel,
                 // Post date when there is one, otherwise when the profile was
@@ -582,7 +622,7 @@ export default function CategoryResultsScreen() {
             list = list.filter((c) => c.name.toLowerCase().includes(q));
         }
         if (filterLocation) {
-            list = list.filter((c) => (c.location || '').toLowerCase().includes(filterLocation.toLowerCase()));
+            list = list.filter((c) => locationMatches(c.location || '', filterLocation));
         }
         if (filterExperience) {
             list = list.filter((c) => c.experienceLabel === filterExperience);
@@ -596,6 +636,12 @@ export default function CategoryResultsScreen() {
                 return true;
             });
         }
+        if (filterPricingType) {
+            list = list.filter((c) => c.pricingType === filterPricingType);
+        }
+        if (filterAvailability) {
+            list = list.filter((c) => (filterAvailability === 'Available' ? c.isAvailable : !c.isAvailable));
+        }
         // 'Recommended' and 'Most Relevant' keep the feed's own order — there's
         // no relevance-scoring field to sort by, so this is a no-op for both.
         if (sort === 'Newest Profiles') {
@@ -608,7 +654,7 @@ export default function CategoryResultsScreen() {
             list = [...list].sort((a, b) => b.experienceRank - a.experienceRank);
         }
         return list;
-    }, [profiles, query, sort, filterLocation, filterExperience, filterPriceMin, filterPriceMax]);
+    }, [profiles, query, sort, filterLocation, filterExperience, filterPriceMin, filterPriceMax, filterPricingType, filterAvailability]);
 
     const openProfile = (userId: string) => {
         router.push({ pathname: '/creator-details', params: { userId } } as any);
@@ -723,7 +769,7 @@ export default function CategoryResultsScreen() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, marginHorizontal: -2, marginBottom: 2 }}>
                             <View
                                 style={{
-                                    backgroundColor: '#045D19',
+                                    backgroundColor: item.isAvailable === false ? '#5A3A12' : '#045D19',
                                     borderTopLeftRadius: 0,
                                     borderBottomRightRadius: 12,
                                     borderTopRightRadius: 0,
@@ -734,7 +780,7 @@ export default function CategoryResultsScreen() {
                                     marginTop: 6,
                                 }}
                             >
-                                <Text style={{ color: '#ffffff', fontSize: 10, fontWeight: '600', letterSpacing: 0.2, fontFamily: fonts.semibold }}>Available</Text>
+                                <Text style={{ color: '#ffffff', fontSize: 10, fontWeight: '600', letterSpacing: 0.2, fontFamily: fonts.semibold }}>{item.availabilityLabel || 'Available'}</Text>
                             </View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, paddingTop: 10 }}>
                                 {(item.socials || []).map((soc: any) => (
@@ -1022,7 +1068,8 @@ export default function CategoryResultsScreen() {
                                     setFilterLocation(null);
                                     setFilterExperience(null);
                                     setFilterAvailability(null);
-                                    setFilterPricingType(FILTER_PRICING_TYPE_OPTIONS[0]);
+                                    setFilterPricingType(null);
+                                    setLocationQuery('');
                                     setFilterPriceMin(FILTER_PRICE_MIN);
                                     setFilterPriceMax(FILTER_PRICE_MAX);
                                 }}
@@ -1072,6 +1119,7 @@ export default function CategoryResultsScreen() {
                                             {(filterPriceMin !== FILTER_PRICE_MIN || filterPriceMax !== FILTER_PRICE_MAX)
                                                 ? `Price Range: ₹${filterPriceMin.toLocaleString('en-IN')} - ₹${filterPriceMax.toLocaleString('en-IN')}${filterPriceMax >= FILTER_PRICE_MAX ? '+' : ''}`
                                                 : 'Price Range'}
+                                            {filterPricingType ? ` · ${filterPricingType}` : ''}
                                         </Text>
                                     </View>
                                     <Ionicons name="chevron-forward" size={18} color="#5A5A66" />
@@ -1098,11 +1146,24 @@ export default function CategoryResultsScreen() {
                                     height={44}
                                     containerStyle={{ marginBottom: 20 }}
                                     placeholder="Search Location..."
+                                    showMic={false}
+                                    value={locationQuery}
+                                    onChangeText={setLocationQuery}
+                                    autoCorrect={false}
+                                    returnKeyType="done"
                                 />
-                                <Text style={{ color: '#fff', fontSize: 16, fontFamily: fonts.medium, marginBottom: 4 }}>
+                                {/* Any typed city, not just the popular ones */}
+                                {locationQuery.trim().length > 1 && !FILTER_LOCATION_OPTIONS.some((loc) => loc.toLowerCase() === locationQuery.trim().toLowerCase()) && (
+                                    <FilterRadioRow
+                                        label={`Use "${locationQuery.trim()}"`}
+                                        selected={filterLocation === locationQuery.trim()}
+                                        onPress={() => setFilterLocation(filterLocation === locationQuery.trim() ? null : locationQuery.trim())}
+                                    />
+                                )}
+                                <Text style={{ color: '#fff', fontSize: 16, fontFamily: fonts.medium, marginBottom: 4, marginTop: 8 }}>
                                     Popular Locations
                                 </Text>
-                                {FILTER_LOCATION_OPTIONS.map((loc) => (
+                                {FILTER_LOCATION_OPTIONS.filter((loc) => !locationQuery.trim() || locationMatches(loc, locationQuery) || (CITY_ALIASES[loc] || []).some((a) => a.startsWith(locationQuery.trim().toLowerCase()))).map((loc) => (
                                     <FilterRadioRow
                                         key={loc}
                                         label={loc}
@@ -1141,7 +1202,7 @@ export default function CategoryResultsScreen() {
                                         key={type}
                                         label={type}
                                         selected={filterPricingType === type}
-                                        onPress={() => setFilterPricingType(type)}
+                                        onPress={() => setFilterPricingType(filterPricingType === type ? null : type)}
                                     />
                                 ))}
                             </View>
@@ -1149,11 +1210,6 @@ export default function CategoryResultsScreen() {
 
                         {filterStep === 'availability' && (
                             <View>
-                                <GlassSearchBar
-                                    height={44}
-                                    containerStyle={{ marginBottom: 20 }}
-                                    placeholder="Search Location..."
-                                />
                                 <Text style={{ color: '#8A8A99', fontSize: 13, fontFamily: fonts.medium, marginBottom: 4 }}>
                                     Select Your Availability
                                 </Text>
