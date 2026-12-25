@@ -1,6 +1,6 @@
 /**
  * GlassSearchBar — the app's search field: a translucent glass bar with a
- * silver edge, search icon on the left and mic on the right. The width comes
+ * silver edge and a search icon on the left (no mic: there is no voice search). The width comes
  * from the parent, so it fits any screen. Any TextInput prop passes through,
  * and each screen keeps its own search state.
  */
@@ -16,16 +16,14 @@ const RADIUS = 13;
 interface GlassSearchBarProps extends TextInputProps {
     containerStyle?: StyleProp<ViewStyle>;
     height?: number;
-    /** Shown on the right instead of the mic, e.g. a clear button once there's text. */
+    /** Shown on the right, e.g. a clear button once there's text. */
     trailing?: ReactNode;
-    /** For narrow spots where the mic would crowd the placeholder. */
-    showMic?: boolean;
     /** Drawn over the input, e.g. an animated placeholder. */
     children?: ReactNode;
 }
 
 export default function GlassSearchBar({
-    containerStyle, height = 48, trailing, showMic = true, children, style, ...inputProps
+    containerStyle, height = 48, trailing, children, style, ...inputProps
 }: GlassSearchBarProps) {
     return (
         <View style={[styles.bar, { height }, containerStyle]}>
@@ -45,7 +43,7 @@ export default function GlassSearchBar({
                     style={[styles.input, style]}
                 />
                 {children}
-                {trailing || (showMic ? <Ionicons name="mic" size={16} color="#A09FB0" /> : null)}
+                {trailing}
             </View>
         </View>
     );

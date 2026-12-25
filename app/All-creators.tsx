@@ -553,7 +553,6 @@ export default function AllCreatorsScreen() {
                             {/* Search Field inside Filter tab */}
                             <GlassSearchBar
                                 height={40}
-                                showMic={false}
                                 containerStyle={{ marginBottom: 12 }}
                                 value={filterTabSearch}
                                 onChangeText={setFilterTabSearch}

@@ -161,7 +161,6 @@ function MessagesList() {
 
             <View style={styles.searchWrap}>
                 <GlassSearchBar
-                    showMic={false}
                     placeholder="Search chats or find people..."
                     value={search}
                     onChangeText={setSearch}

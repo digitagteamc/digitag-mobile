@@ -1115,7 +1115,6 @@ export default function CategoryResultsScreen() {
                                     height={44}
                                     containerStyle={{ marginBottom: 20 }}
                                     placeholder="Search Location..."
-                                    showMic={false}
                                     value={locationQuery}
                                     onChangeText={setLocationQuery}
                                     autoCorrect={false}
