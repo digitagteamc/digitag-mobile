@@ -58,9 +58,22 @@ export type TopUser = {
     isPremium: boolean;
     instagramHandle: string | null;
     facebookHandle: string | null;
+    /** Entered on the profile (or filled after Instagram verification); null when not set. */
+    instagramFollowers?: number | null;
+    youtubeFollowers?: number | null;
     /** Collab rating (null until someone rates them). */
     rating?: { average: number | null; count: number } | null;
 };
+
+/**
+ * The follower number a creator card shows: their Instagram followers when they have entered them,
+ * otherwise how many people follow them on Digitag. The label says which one it is, so a small
+ * Digitag count isn't mistaken for (or passed off as) an Instagram following.
+ */
+export function followerStat(u: { followerCount?: number | null; instagramFollowers?: number | null }): { value: number; label: string } {
+    const ig = Number(u.instagramFollowers) || 0;
+    return ig > 0 ? { value: ig, label: 'Instagram' } : { value: Number(u.followerCount) || 0, label: 'On Digitag' };
+}
 
 export function useTopUsers(role: 'CREATOR' | 'FREELANCER', featured = false, limit = 10) {
     return useLoad<TopUser[]>([], async (token) => {
@@ -290,6 +303,16 @@ export function useBrandDirectory(limit = 10) {
         const res = await getBrandDirectory(tk as string, { limit });
         return { items: res.data as DirectoryBrand[], total: res.total };
     }, [limit], Boolean(token) && userRole === 'AGENCY');
+}
+
+/**
+ * A celebrity's social reach: their Instagram followers + YouTube subscribers, or the total the admin
+ * entered when those aren't set. It's what they bring to a campaign, not people following them on
+ * Digitag, so cards label it "Reach" (the profile shows the Digitag follower count separately).
+ */
+export function celebrityReach(c: { followerCount?: number | null; instagramFollowers?: number | null; youtubeSubscribers?: number | null }): number {
+    const social = (Number(c.instagramFollowers) || 0) + (Number(c.youtubeSubscribers) || 0);
+    return social > 0 ? social : Number(c.followerCount) || 0;
 }
 
 /** Route params celebrity-profile expects (same as app/celebrities.tsx passes). */

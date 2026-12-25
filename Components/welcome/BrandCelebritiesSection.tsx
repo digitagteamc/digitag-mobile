@@ -10,7 +10,7 @@ import { Image } from '@/Components/ui/AppImage';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../../context/AuthContext';
 import { MotionView } from './keyframes';
-import { celebrityRoute, compact, useCelebrities, type Celebrity } from './liveData';
+import { celebrityReach, celebrityRoute, compact, useCelebrities, type Celebrity } from './liveData';
 import { PA } from './postsAssets';
 import { FILL, T, type SectionProps } from './primitives';
 
@@ -60,7 +60,7 @@ function CelebrityCard({ c, slot, left, top, onAction }: { c: Celebrity; slot: (
           </View>
         </View>
       )}
-      <T numberOfLines={1} style={{ position: 'absolute', left: 6, top: 90, width: 112, textAlign: 'center', fontFamily: 'Poppins_500Medium', fontSize: 11, lineHeight: 14, color: '#c9d6f2' }}>{`${compact(c.followerCount)} Followers`}</T>
+      <T numberOfLines={1} style={{ position: 'absolute', left: 6, top: 90, width: 112, textAlign: 'center', fontFamily: 'Poppins_500Medium', fontSize: 11, lineHeight: 14, color: '#c9d6f2' }}>{`${compact(celebrityReach(c))} Reach`}</T>
       {/* View Profile */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 118, width: 104, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
         <LinearGradient colors={['#1a8cff', '#6c47ff']} style={FILL} />

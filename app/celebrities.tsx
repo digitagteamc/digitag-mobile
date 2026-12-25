@@ -18,6 +18,7 @@ import { getCelebrities } from '../services/userService';
 import { PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { fonts, palette } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
+import { celebrityReach } from '../Components/welcome/liveData';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -245,7 +246,7 @@ export default function CelebritiesScreen() {
                                 </View>
                             )}
                             <Text style={{ color: '#94A3B8', fontSize: 10, fontFamily: 'Poppins_500Medium', marginTop: 6, marginBottom: 10 }}>
-                                {formatCount(c.followerCount)} Followers
+                                {formatCount(celebrityReach(c))} Reach
                             </Text>
                             <LinearGradient
                                 colors={['rgba(26, 140, 255, 1)', 'rgba(108, 71, 255, 1)']}

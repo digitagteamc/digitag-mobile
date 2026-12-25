@@ -9,7 +9,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
+import { followerStat, compact, creatorRoute, useTopCreators, type TopUser } from './liveData';
 import { RatingPill } from '../reviews/ProfileReviews';
 import { useProfileGate } from '../../context/ProfileGateContext';
 import { useShortlist } from '../../services/shortlist';
@@ -61,8 +61,8 @@ function buildBrandTopCreatorsSection(P: Tone) {
         <T numberOfLines={1} style={{ position: 'absolute', left: 11, top: 164, width: 136, fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 16, color: P.c('#b4c0de') }}>{niche}</T>
         <View style={{ position: 'absolute', left: 11, top: 189, width: 136, height: 1, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />
         {/* Stats */}
-        <T style={{ position: 'absolute', left: 11, top: 197, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c('#ffffff') }}>{compact(c.followerCount)}</T>
-        <T style={{ position: 'absolute', left: 11, top: 214, fontFamily: 'Poppins_400Regular', fontSize: 9.5, lineHeight: 14, color: P.c('#8ea2cf') }}>Followers</T>
+        <T style={{ position: 'absolute', left: 11, top: 197, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c('#ffffff') }}>{compact(followerStat(c).value)}</T>
+        <T style={{ position: 'absolute', left: 11, top: 214, fontFamily: 'Poppins_400Regular', fontSize: 9.5, lineHeight: 14, color: P.c('#8ea2cf') }}>{followerStat(c).label}</T>
         <View style={{ position: 'absolute', left: 79, top: 199, width: 1, height: 28, backgroundColor: P.c('rgba(255,255,255,0.08)') }} />
         <T style={{ position: 'absolute', left: 91, top: 197, fontFamily: 'Poppins_600SemiBold', fontSize: 12.5, lineHeight: 16, color: P.c('#7cf0b4') }}>{compact(c.postCount)}</T>
         <T style={{ position: 'absolute', left: 91, top: 214, fontFamily: 'Poppins_400Regular', fontSize: 9.5, lineHeight: 14, color: P.c('#8ea2cf') }}>Posts</T>

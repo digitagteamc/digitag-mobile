@@ -14,7 +14,7 @@ import { Pressable, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import ChannelSignupPromo from './ChannelSignupPromo';
 import { MotionView } from './keyframes';
-import { compact, dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
+import { followerStat, compact, dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
 import { FILL, T, type SectionProps, type WelcomeRoute } from './primitives';
 
 const IMG = {
@@ -74,7 +74,8 @@ function dealChip(d: BrandDeal, i: number, valueColor = ORANGE_TEXT, logoColors?
 // A top freelancer: their main skill, or their follower count when no skill is set.
 function freelancerChip(u: TopUser, i: number): Chip {
   const name = u.name || 'Freelancer';
-  const value = u.categoryNames?.[0] || `${compact(u.followerCount)} followers`;
+  const stat = followerStat(u);
+  const value = u.categoryNames?.[0] || `${compact(stat.value)} ${stat.label === 'Instagram' ? 'Instagram followers' : 'on Digitag'}`;
   return { logo: initial(name), logoColors: i ? ['#ffe58a', '#f2b92b'] : ['#5ab0ff', '#2b8cff'], name, value, valueColor: ORANGE_TEXT };
 }
 

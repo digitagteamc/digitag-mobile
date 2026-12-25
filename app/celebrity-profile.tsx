@@ -103,6 +103,9 @@ export default function CelebrityProfile() {
 
     const [activeTab, setActiveTab] = useState<Tab>('Posts');
     const [isFollowing, setIsFollowing] = useState(false);
+    // People following this celebrity on Digitag (from the follow endpoints), so the count is real and
+    // moves when you follow. Null until loaded (and for guests, who can't call those endpoints).
+    const [appFollowers, setAppFollowers] = useState<number | null>(null);
 
     const displayName = name || 'Celebrity';
 
@@ -118,6 +121,7 @@ export default function CelebrityProfile() {
         ]);
         if (f.success && f.data) {
             setIsFollowing(f.data.isFollowing);
+            if (typeof f.data.followers === 'number') setAppFollowers(f.data.followers);
         }
         if (r && r.success && r.data) {
             setOpenRequest(r.data.find((x) => x.status === 'PENDING' || x.status === 'CONTACTED') ?? null);
@@ -133,13 +137,16 @@ export default function CelebrityProfile() {
         }
         const next = !isFollowing;
         setIsFollowing(next); // optimistic
+        setAppFollowers((n) => (n === null ? n : Math.max(0, n + (next ? 1 : -1))));
         setFollowBusy(true);
         const res = await setCelebrityFollow(token, celebrityId, next);
         setFollowBusy(false);
         if (res.success && res.data) {
             setIsFollowing(res.data.isFollowing);
+            if (typeof res.data.followers === 'number') setAppFollowers(res.data.followers);
         } else {
             setIsFollowing(!next);
+            setAppFollowers((n) => (n === null ? n : Math.max(0, n + (next ? -1 : 1))));
             Alert.alert('Could not update', res.error || 'Please try again.');
         }
     };
@@ -199,7 +206,9 @@ export default function CelebrityProfile() {
     };
 
     const verified = isVerified !== 'false';
-    const followers = followerCount ? Number(followerCount) : 0;
+    // Social reach entered by the admin / on the application (Instagram + YouTube). Shown only when
+    // there are no Instagram / YouTube stats to show it with: it would just repeat them.
+    const reach = followerCount ? Number(followerCount) : 0;
     const avatarSource = photoUrl ? { uri: photoUrl } : imgDefaultAvatar;
     // Celebrities approved before these lists existed only have the single
     // handle/URL fields, so fall back to those.
@@ -315,10 +324,18 @@ export default function CelebrityProfile() {
 
                 {/* ── Stats Row ── */}
                 <View style={styles.statsRow}>
-                    <View style={styles.statItem}>
-                        <Text style={styles.statValue}>{formatCount(followers)}</Text>
-                        <Text style={styles.statLabel}>Followers</Text>
-                    </View>
+                    {appFollowers !== null && (
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>{formatCount(appFollowers)}</Text>
+                            <Text style={styles.statLabel}>On Digitag</Text>
+                        </View>
+                    )}
+                    {!hasChannels && reach > 0 && (
+                        <View style={styles.statItem}>
+                            <Text style={styles.statValue}>{formatCount(reach)}</Text>
+                            <Text style={styles.statLabel}>Reach</Text>
+                        </View>
+                    )}
                     {instagramList.length > 0 && (
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{formatCount(Number(instagramFollowers))}</Text>
