@@ -692,9 +692,11 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <TouchableOpacity onPress={item.onSeePortfolio} style={{ backgroundColor: theme.primary, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 }}>
-              <Text style={{ color: '#fff', fontSize: 12.5, fontFamily: 'Poppins_600SemiBold' }}>See Portfolio</Text>
-            </TouchableOpacity>
+            {userRole?.toUpperCase() !== 'CREATOR' && (
+              <TouchableOpacity onPress={item.onSeePortfolio} style={{ backgroundColor: theme.primary, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8 }}>
+                <Text style={{ color: '#fff', fontSize: 12.5, fontFamily: 'Poppins_600SemiBold' }}>See Portfolio</Text>
+              </TouchableOpacity>
+            )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Ionicons name="time-outline" size={12} color="#8A8A99" />
               <Text style={{ color: '#8A8A99', fontSize: 11, fontFamily: 'Poppins_400Regular' }}>{item.time}</Text>

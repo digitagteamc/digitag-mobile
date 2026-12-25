@@ -13,7 +13,6 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { MotionView } from './keyframes';
 import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
-import { creatorRoute } from './liveData';
 import { useMyCollabStates, type PostCollabState } from './collabStates';
 import { useAuth } from '../../context/AuthContext';
 import { RatingPill } from '../reviews/ProfileReviews';
@@ -33,12 +32,16 @@ const IMG = {
   buttonLight: require('../../assets/welcome/freelancer/posts/fpButtonLight.png'),
 };
 
-// Figma carousel: 308 x 469 cards, neighbours full size at ±328 and 50% opacity.
-const CARD_W = 308;
-const CARD_H = 469;
-const CARD_LEFT = 66;
+// Figma carousel: 308 x 469 cards, neighbours full size 20pt away and 50% opacity. These cards are 286 x 370
+// (same as the Freelancer tab's): narrower by request, shorter because creators have no portfolio button (their profile never asks for a portfolio).
+// Changing CARD_H also moves the sections below: see ROLE_LAYOUT in app/welcome.tsx.
+const CARD_W = 286;
+const CARD_H = 370;
+const CARD_LEFT = (440 - CARD_W) / 2;
+/** Width inside the card's 18pt side padding. */
+const INNER_W = CARD_W - 36;
 const CARDS_TOP = 70;
-const GEO: CarouselGeo = { w: CARD_W, h: CARD_H, left: CARD_LEFT, side: 328, far: 656, sideScale: 1, sideOpacity: 0.5 };
+const GEO: CarouselGeo = { w: CARD_W, h: CARD_H, left: CARD_LEFT, side: CARD_W + 20, far: (CARD_W + 20) * 2, sideScale: 1, sideOpacity: 0.5 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const TAG_BY_ROLE: Record<string, string> = { BRAND: 'Brand Collab', CREATOR: 'Creator Collab', FREELANCER: 'Freelancer', AGENCY: 'Agency Collab' };
@@ -63,7 +66,7 @@ function ActionButton({ icon, label, left, labelLeft, onPress }: { icon: number;
 
 /** Bottom button until the owner accepts. Like the Freelancer tab's cards, it opens the post, where the request is sent (or cancelled). */
 function RequestButton({ state, onPress }: { state?: PostCollabState; onPress: () => void }) {
-  const box = { position: 'absolute', left: 18, top: 404, width: 272, height: 40, borderRadius: 99, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 } as const;
+  const box = { position: 'absolute', left: 18, top: CARD_H - 65, width: INNER_W, height: 40, borderRadius: 99, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 } as const;
   if (state) {
     const sent = state === 'sent';
     const color = sent ? '#ff7ab8' : '#7ddc5a';
@@ -102,7 +105,7 @@ function BrandCollabCard({ post, onAction, collab, isOwn }: { post: PostCard; on
         </T>
       </View>
       {/* Bookmark */}
-      <Pressable onPress={() => actions.toggleSave(post)} hitSlop={8} style={{ position: 'absolute', left: 252.98, top: 18.07, width: 36.05, height: 36.05 }}>
+      <Pressable onPress={() => actions.toggleSave(post)} hitSlop={8} style={{ position: 'absolute', left: CARD_W - 55, top: 18.07, width: 36.05, height: 36.05 }}>
         <Image source={IMG.bookmark} resizeMode="stretch" style={FILL} />
         {actions.isSaved(post.id) && (
           <View pointerEvents="none" style={{ ...FILL, alignItems: 'center', justifyContent: 'center' }}>
@@ -139,11 +142,11 @@ function BrandCollabCard({ post, onAction, collab, isOwn }: { post: PostCard; on
         </View>
       )}
       {/* Name */}
-      <T numberOfLines={1} style={{ position: 'absolute', left: 99, top: 80, width: 195, fontFamily: 'Poppins_500Medium', fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: '#ffffff' }}>
+      <T numberOfLines={1} style={{ position: 'absolute', left: 99, top: 80, width: CARD_W - 113, fontFamily: 'Poppins_500Medium', fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: '#ffffff' }}>
         {post.name}
       </T>
       {/* Role Chip + collab rating */}
-      <View style={{ position: 'absolute', left: 99, top: 108, width: 195, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ position: 'absolute', left: 99, top: 108, width: CARD_W - 113, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {!!post.subtitle && (
           <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
             <T numberOfLines={1} style={{ fontFamily: 'Poppins_400Regular', fontSize: 11, lineHeight: 14, letterSpacing: -0.5, color: '#d0d0d6' }}>{post.subtitle}</T>
@@ -152,24 +155,18 @@ function BrandCollabCard({ post, onAction, collab, isOwn }: { post: PostCard; on
         <RatingPill summary={post.rating} size={11} />
       </View>
       {/* Budget Box */}
-      <View style={{ position: 'absolute', left: 18, top: 142, width: 272, height: 38, borderRadius: 8, backgroundColor: '#131315', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
+      <View style={{ position: 'absolute', left: 18, top: 142, width: INNER_W, height: 38, borderRadius: 8, backgroundColor: '#131315', borderWidth: 1, borderColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
         <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, lineHeight: 18, letterSpacing: -0.5, color: '#ff4da6' }}>{budgetText(post)}</T>
       </View>
-      {/* CTA / See Portfolio */}
-      <Pressable onPress={() => onAction('See Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', left: 18, top: 194, width: 272, height: 40, borderRadius: 99, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 6px 9px rgba(237,42,145,0.5)' }}>
-        <LinearGradient colors={['#ff4fa8', PINK, '#c41578']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[FILL, { borderRadius: 99 }]} />
-        <View pointerEvents="none" style={[FILL, { borderRadius: 99, boxShadow: 'inset 0px 1px 0px 0px rgba(255,255,255,0.35)' }]} />
-        <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 14, color: '#ffffff' }}>See Portfolio</T>
-      </Pressable>
       {/* Description (takes the countdown's space) */}
-      <View style={{ position: 'absolute', left: 18, top: 246, width: 272, height: 146, justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', left: 18, top: 192, width: INNER_W, height: 101, justifyContent: 'center' }}>
         {!!post.desc && (
-          <T numberOfLines={6} style={{ fontFamily: 'Poppins_300Light', fontSize: 12, lineHeight: 18, color: '#b4b4bc', textAlign: 'center' }}>{post.desc}</T>
+          <T numberOfLines={5} style={{ fontFamily: 'Poppins_300Light', fontSize: 12, lineHeight: 18, color: '#b4b4bc', textAlign: 'center' }}>{post.desc}</T>
         )}
       </View>
       {/* Actions Row: Chat / Call / Share once the owner accepts my request (and on my own posts) */}
       {collab === 'accepted' || isOwn ? (
-        <View style={{ position: 'absolute', left: 66, top: 402, width: 176, height: 46 }}>
+        <View style={{ position: 'absolute', left: (CARD_W - 176) / 2, top: CARD_H - 67, width: 176, height: 46 }}>
           <ActionButton icon={IMG.chat} label="Chat" left={0} labelLeft={5.5} onPress={() => actions.chat(post)} />
           <View style={{ position: 'absolute', left: 52, top: 6, width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.12)' }} />
           <ActionButton icon={IMG.call} label="Call" left={72} labelLeft={80} onPress={() => actions.call(post)} />
@@ -255,7 +252,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
 
   return (
     <PostActionsProvider theme={theme}>
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 611 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: CARDS_TOP + CARD_H + 72 }}>
       <FreelancerTabs active={tab} onSelect={setTab} theme={theme} />
       <PostsCarousel
         key={TABS[tab].key}
@@ -276,7 +273,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         style={{ position: 'absolute', left: 0, top: 0, width: CARD_W + 6, height: CARD_H + 6, opacity: 0.8 }}
         maskElement={<View style={{ width: CARD_W + 6, height: CARD_H + 6, borderRadius: 27, borderWidth: 5, borderColor: 'rgba(255,255,255,0.45)' }} />}
       >
-        <MotionView id="13125:17400" style={{ position: 'absolute', left: -143, top: -62.5, width: 600, height: 600 }}>
+        <MotionView id="13125:17400" style={{ position: 'absolute', left: (CARD_W + 6) / 2 - 300, top: (CARD_H + 6) / 2 - 300, width: 600, height: 600 }}>
           <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
         </MotionView>
       </MaskedView>
@@ -286,13 +283,13 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         // a drawn ring, not an image: Android captures the mask at layout, before an image has loaded
         maskElement={<View style={{ width: CARD_W + 2, height: CARD_H + 2, borderRadius: 25, borderWidth: 2, borderColor: '#ffffff' }} />}
       >
-        <MotionView id="13125:17400" style={{ position: 'absolute', left: -145, top: -64.5, width: 600, height: 600 }}>
+        <MotionView id="13125:17400" style={{ position: 'absolute', left: (CARD_W + 2) / 2 - 300, top: (CARD_H + 2) / 2 - 300, width: 600, height: 600 }}>
           <Image source={PA.conicGlow} resizeMode="stretch" style={FILL} />
         </MotionView>
       </MaskedView>
       </Animated.View>
       {/* Buttom: "Explore now" with a pulsing glow and a light running along its border */}
-      <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: 569, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 30px ${th.shadow}` }}>
+      <Pressable onPress={() => onAction('Explore now', '/(tabs)/explore')} style={{ position: 'absolute', left: 108, top: CARDS_TOP + CARD_H + 30, width: 224, height: 42, borderRadius: 29, alignItems: 'center', justifyContent: 'center', boxShadow: `0px 8px 30px ${th.shadow}` }}>
         {/* Shadow radius pulses 30 → 46 → 30 every 1.8s */}
         <MotionView id="13431:47626" pointerEvents="none" style={[FILL, { borderRadius: 29, boxShadow: `0px 10px 46px ${th.shadow}` }]} />
         <LinearGradient colors={th.button as any} locations={th.buttonLocations as any} start={{ x: 0.35, y: 0 }} end={{ x: 0.65, y: 1 }} style={[FILL, { borderRadius: 29 }]} />

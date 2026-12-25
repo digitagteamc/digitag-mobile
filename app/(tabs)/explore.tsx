@@ -1269,9 +1269,11 @@ export default function ExploreTab() {
                 <RatingPill summary={item.rating} size={11} style={{ marginLeft: 8, flexShrink: 0 }} />
               </View>
               <View style={s.cardMetaRow}>
-                <TouchableOpacity onPress={() => handlePortfolio(item.ownerId, item.ownerRole)}>
-                  <Text style={[s.cardPortfolioLink, { color: accent }]}>See Portfolio</Text>
-                </TouchableOpacity>
+                {item.ownerRole !== 'CREATOR' && (
+                  <TouchableOpacity onPress={() => handlePortfolio(item.ownerId, item.ownerRole)}>
+                    <Text style={[s.cardPortfolioLink, { color: accent }]}>See Portfolio</Text>
+                  </TouchableOpacity>
+                )}
                 <View style={s.timeRow}>
                   <Ionicons name="time-outline" size={12} color="#a1a2a4" />
                   <Text style={s.timeText}>{item.time || '4h ago'}</Text>
@@ -1398,14 +1400,16 @@ export default function ExploreTab() {
                   </ImageBackground>
                 </TouchableOpacity>
               </View>
-              <View style={s.cardBottomRight}>
-                <TouchableOpacity
-                  style={[s.seePortfolioBtn, { backgroundColor: accent }]}
-                  onPress={() => handlePortfolio(item.ownerId, item.ownerRole)}
-                >
-                  <Text style={s.seePortfolioBtnText}>See Portfolio</Text>
-                </TouchableOpacity>
-              </View>
+              {item.ownerRole !== 'CREATOR' && (
+                <View style={s.cardBottomRight}>
+                  <TouchableOpacity
+                    style={[s.seePortfolioBtn, { backgroundColor: accent }]}
+                    onPress={() => handlePortfolio(item.ownerId, item.ownerRole)}
+                  >
+                    <Text style={s.seePortfolioBtnText}>See Portfolio</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           ) : collabSentIds.has(item.id) ? (
             <TouchableOpacity

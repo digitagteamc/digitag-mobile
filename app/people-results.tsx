@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View }
 import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
+import { stateIdOf, stateSearchTerms } from '../constants/indianStates';
 import { useAuth } from '../context/AuthContext';
 import { getFollowSuggestions } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
@@ -22,7 +23,7 @@ const imgDefaultAvatar = require('../assets/defaultavatar.png');
 export default function PeopleResultsScreen() {
     const router = useRouter();
     const { token } = useAuth();
-    const params = useLocalSearchParams<{ title?: string; role?: 'CREATOR' | 'FREELANCER'; location?: string; categorySlug?: string }>();
+    const params = useLocalSearchParams<{ title?: string; role?: 'CREATOR' | 'FREELANCER'; location?: string; categorySlug?: string; state?: string }>();
 
     const [people, setPeople] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -30,6 +31,29 @@ export default function PeopleResultsScreen() {
 
     const load = useCallback(async () => {
         if (!token) { setLoading(false); return; }
+        // A whole state: people write their city or their state, so match both here. Reads the full list page by
+        // page, or searches each city / state name when that takes fewer requests (the API is rate limited).
+        if (params.state) {
+            const state = params.state;
+            const fetchPeople = async (opts: { page?: number; location?: string }) =>
+                getFollowSuggestions(token, { limit: 50, role: params.role, ...opts });
+            const first = await fetchPeople({ page: 1 });
+            const inState = (rows: any[]) =>
+                [...new Map(rows.filter((p) => stateIdOf(p.location) === state).map((p) => [p.id, p])).values()];
+            // Show the first matches right away; the rest are added when they arrive.
+            const early = inState(first.data);
+            if (early.length) { setPeople(early); setLoading(false); }
+            const pages = first.meta?.totalPages ?? 1;
+            const terms = stateSearchTerms(state);
+            const rest = await Promise.all(
+                pages - 1 <= terms.length
+                    ? Array.from({ length: Math.max(0, pages - 1) }, (_, i) => fetchPeople({ page: i + 2 }))
+                    : terms.map((location) => fetchPeople({ location })),
+            );
+            setPeople(inState([first, ...rest].flatMap((r) => r.data as any[])));
+            setLoading(false);
+            return;
+        }
         const res = await getFollowSuggestions(token, {
             limit: 50,
             role: params.role,
@@ -38,7 +62,7 @@ export default function PeopleResultsScreen() {
         });
         if (res.success) setPeople(res.data);
         setLoading(false);
-    }, [token, params.role, params.location, params.categorySlug]);
+    }, [token, params.role, params.location, params.categorySlug, params.state]);
 
     useEffect(() => { load(); }, [load]);
 

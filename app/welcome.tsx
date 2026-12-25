@@ -59,10 +59,11 @@ const CONTENT_HEIGHT = 2394;
 
 // Freelancer page ("Home – Freelancer v3", 440 x 3094): the posts block starts at page y 1226 and is
 // taller than the Creator one, so everything after it sits 45pt lower and the page is 45pt longer.
+// Its post cards are 99pt shorter than Figma's (no portfolio button), hence 45 - 99 = -54.
 const FREELANCER_POSTS_TOP = 1226 - CONTENT_TOP;
 const ROLE_LAYOUT = {
     creator: { lowerShift: 0, pageExtra: 0 },
-    freelancer: { lowerShift: 45, pageExtra: 45 },
+    freelancer: { lowerShift: -54, pageExtra: -54 },
 } as const;
 
 // Brand page ("Home – Brand v3", 440 x 4127) has its own sections below the hero. Page y of each:
@@ -446,9 +447,9 @@ const WelcomeBody = memo(function WelcomeBody({ tab, onAction }: { tab: RoleTab;
             <View pointerEvents="box-none" style={[styles.lower, { top: layout.lowerShift }]}>
                 <SectionClock top={SECTION_BOUNDS.brandDeals[0] + layout.lowerShift} bottom={SECTION_BOUNDS.brandDeals[1] + layout.lowerShift}>
                     {isFreelancer
-                        // Freelancer design: page y 1857 = content 1229, minus that page's lower-section shift,
+                        // Freelancer design: page y 1857 = content 1229, minus Figma's 45pt lower-section shift,
                         // so it keeps the same spacing below whichever posts section is drawn.
-                        ? <FreelancerAdsCarousel onAction={onAction} top={1229 - ROLE_LAYOUT.freelancer.lowerShift} />
+                        ? <FreelancerAdsCarousel onAction={onAction} top={1229 - 45} />
                         : <BrandDealsCarousel onAction={onAction} />}
                 </SectionClock>
                 <SectionClock top={SECTION_BOUNDS.footer[0] + layout.lowerShift} bottom={SECTION_BOUNDS.footer[1] + layout.lowerShift}>

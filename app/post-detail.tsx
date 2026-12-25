@@ -520,10 +520,12 @@ export default function PostDetail() {
             </View>
 
             <View style={styles.profileActionsRow}>
-              <TouchableOpacity style={[styles.viewProfileBtn, { borderColor: ownerTheme.primary }]} activeOpacity={0.8} onPress={handleSeePortfolio}>
-                <Ionicons name="briefcase-outline" size={14} color={ownerTheme.primary} />
-                <Text style={[styles.viewProfileText, { color: ownerTheme.primary }]}>Portfolio</Text>
-              </TouchableOpacity>
+              {owner.role !== 'CREATOR' && (
+                <TouchableOpacity style={[styles.viewProfileBtn, { borderColor: ownerTheme.primary }]} activeOpacity={0.8} onPress={handleSeePortfolio}>
+                  <Ionicons name="briefcase-outline" size={14} color={ownerTheme.primary} />
+                  <Text style={[styles.viewProfileText, { color: ownerTheme.primary }]}>Portfolio</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity style={[styles.viewProfileBtn, { borderColor: ownerTheme.primary }]} activeOpacity={0.8} onPress={goToProfile}>
                 <Text style={[styles.viewProfileText, { color: ownerTheme.primary }]}>View Profile</Text>

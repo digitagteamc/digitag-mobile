@@ -558,6 +558,7 @@ export default function CategoryResultsScreen() {
                 rating: owner.rating ?? pObj.rating ?? null,
                 avatar: owner.profilePicture || null,
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
+                isFreelancer,
                 specializations,  // Real user-entered data only, up to 3
                 socials,          // Real social links, only the ones provided
                 location: p.location || owner.location || '',
@@ -796,10 +797,15 @@ export default function CategoryResultsScreen() {
                             >
                                 {item.role}
                             </Text>
-                            <Text style={{ color: '#5A5A66', fontSize: 12, fontFamily: fonts.medium, flexShrink: 0 }}>|</Text>
-                            <TouchableOpacity onPress={() => openProfile(item.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={{ flexShrink: 0 }}>
-                                <Text style={{ color: '#FF7A18', fontSize: 12, fontWeight: '500', fontFamily: fonts.medium }}>Portfolio</Text>
-                            </TouchableOpacity>
+                            {/* Freelancers only: creators have no portfolio */}
+                            {item.isFreelancer && (
+                                <>
+                                    <Text style={{ color: '#5A5A66', fontSize: 12, fontFamily: fonts.medium, flexShrink: 0 }}>|</Text>
+                                    <TouchableOpacity onPress={() => openProfile(item.id)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} style={{ flexShrink: 0 }}>
+                                        <Text style={{ color: '#FF7A18', fontSize: 12, fontWeight: '500', fontFamily: fonts.medium }}>Portfolio</Text>
+                                    </TouchableOpacity>
+                                </>
+                            )}
                         </View>
 
                         {/* Price */}

@@ -214,6 +214,8 @@ function Description({ text, lines, style, linkColor }: { text: string; lines: n
 // ── Latest card (Figma "Card 1", 13125:10616) ─────────────────────────────────
 
 function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+  // Creators have no portfolio (their profile never asks for one), so Send Request takes the full row.
+  const isCreatorPost = post.role === 'CREATOR';
   const actions = usePostActions();
   return (
     <>
@@ -282,12 +284,14 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
         )}
       </View>
       {/* Portfolio */}
-      <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', borderWidth: 1, borderColor: '#374151', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 18, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 108, flexDirection: 'row' }}>
-        <Image source={PA.briefcase} resizeMode="stretch" style={{ width: 14, height: 14 }} />
-        <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Portfolio</T>
-      </Pressable>
+      {!isCreatorPost && (
+        <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', borderWidth: 1, borderColor: '#374151', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 18, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 108, flexDirection: 'row' }}>
+          <Image source={PA.briefcase} resizeMode="stretch" style={{ width: 14, height: 14 }} />
+          <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Portfolio</T>
+        </Pressable>
+      )}
       {/* Send Request */}
-      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', backgroundColor: '#f26930', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: 134, paddingHorizontal: 16, borderRadius: 99, top: 311, width: 134, flexDirection: 'row', boxShadow: '0px 4px 6px rgba(242,105,48,0.35)' }}>
+      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', backgroundColor: '#f26930', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: isCreatorPost ? 18 : 134, paddingHorizontal: 16, borderRadius: 99, top: 311, width: isCreatorPost ? 250 : 134, flexDirection: 'row', boxShadow: '0px 4px 6px rgba(242,105,48,0.35)' }}>
         <Image source={PA.send} resizeMode="stretch" style={{ width: 14, height: 14 }} />
         <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Send Request</T>
       </Pressable>
@@ -303,6 +307,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
 const GOLD = ['#ffe7a3', '#f2c14e', '#d89a2b'] as const;
 
 function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+  const isCreatorPost = post.role === 'CREATOR';
   const actions = usePostActions();
   const meta = [post.subtitle, post.location].filter(Boolean).join('  ·  ');
   return (
@@ -392,11 +397,13 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
         {post.isPaid ? (post.budget ? `₹${formatBudgetK(post.budget)}` : 'Paid Collab') : 'Free Collab'}
       </T>
       {/* Portfolio */}
-      <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(242,193,78,0.7)', height: 42, left: 17, borderRadius: 21, top: 309, width: 100, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#f6d57a', fontSize: 12.5 }}>Portfolio</T>
-      </Pressable>
+      {!isCreatorPost && (
+        <Pressable onPress={() => onAction('Portfolio', creatorRoute(post.ownerId))} style={{ position: 'absolute', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(242,193,78,0.7)', height: 42, left: 17, borderRadius: 21, top: 309, width: 100, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#f6d57a', fontSize: 12.5 }}>Portfolio</T>
+        </Pressable>
+      )}
       {/* Send Request */}
-      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', height: 42, left: 127, borderRadius: 21, top: 309, width: 140, boxShadow: '0px 6px 9px rgba(242,193,78,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
+      <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', height: 42, left: isCreatorPost ? 17 : 127, borderRadius: 21, top: 309, width: isCreatorPost ? 250 : 140, boxShadow: '0px 6px 9px rgba(242,193,78,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
         <LinearGradient colors={GOLD} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
         <Image source={PA.vSend} resizeMode="stretch" style={{ width: 15, height: 15 }} />
         <T style={{ fontFamily: 'Poppins_700Bold', color: '#2a1a05', fontSize: 13 }}>Send Request</T>
