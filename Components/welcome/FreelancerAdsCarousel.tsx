@@ -9,12 +9,13 @@
 //   3. Open budget  — this week's open budget and live count (Paid Collabs summary) + the two best-paying deals.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
 import { LinearGradient } from 'expo-linear-gradient';
+import { experienceLabel } from '../FreelancerStats';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import ChannelSignupPromo from './ChannelSignupPromo';
 import { MotionView } from './keyframes';
-import { followerStat, compact, dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
+import { compact, dealBrandName, dealBudget, isRecent, useBrandDeals, useTopUsers, type BrandDeal, type TopUser } from './liveData';
 import { FILL, T, type SectionProps, type WelcomeRoute } from './primitives';
 
 const IMG = {
@@ -71,11 +72,13 @@ function dealChip(d: BrandDeal, i: number, valueColor = ORANGE_TEXT, logoColors?
   };
 }
 
-// A top freelancer: their main skill, or their follower count when no skill is set.
+// A top freelancer: finished projects when they have some, else their main skill, else experience.
 function freelancerChip(u: TopUser, i: number): Chip {
   const name = u.name || 'Freelancer';
-  const stat = followerStat(u);
-  const value = u.categoryNames?.[0] || `${compact(stat.value)} ${stat.label === 'Instagram' ? 'Instagram followers' : 'on Digitag'}`;
+  const done = Number(u.completedCollabs) || 0;
+  const value = done > 0
+    ? `${done} project${done === 1 ? '' : 's'} done`
+    : u.categoryNames?.[0] || experienceLabel(u.experienceLevel) || 'Freelancer';
   return { logo: initial(name), logoColors: i ? ['#ffe58a', '#f2b92b'] : ['#5ab0ff', '#2b8cff'], name, value, valueColor: ORANGE_TEXT };
 }
 

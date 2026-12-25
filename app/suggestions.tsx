@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { freelancerStatsText } from '../Components/FreelancerStats';
 import { compact } from '../Components/welcome/liveData';
 import { formatEngagement } from '../Components/InstagramStatsCard';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -178,6 +179,7 @@ export default function SuggestionsScreen() {
                             subtitle={[
                                 s.categoryNames?.[0] || 'Suggested for you',
                                 s.rating?.count && s.rating.average != null ? `★ ${s.rating.average.toFixed(1)} (${s.rating.count})` : null,
+                                s.role === 'FREELANCER' ? freelancerStatsText(s, ['experience', 'projects']) : null,
                                 s.instagram?.followers != null ? `${compact(s.instagram.followers)} on Instagram` : null,
                                 s.instagram?.engagementRate != null ? `${formatEngagement(s.instagram.engagementRate)} eng.` : null,
                             ].filter(Boolean).join(' · ')}

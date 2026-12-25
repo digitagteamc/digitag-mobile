@@ -2,6 +2,8 @@ import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/ro
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramStatsCard from '../Components/InstagramStatsCard';
+import { FreelancerWorkCard } from '../Components/FreelancerStats';
+import type { ReviewSummary } from '../services/userService';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -42,6 +44,7 @@ import {
     getUserById,
     getUserPosts,
     getUserStats,
+    getUserReviews,
     initiateCall,
     openConversationWith,
     sendCollaboration,
@@ -77,6 +80,7 @@ export default function CreatorDetails() {
 
     const [profile, setProfile] = useState<any>(null);
     const [stats, setStats] = useState<any>(null);
+    const [ratingSummary, setRatingSummary] = useState<ReviewSummary | null>(null);
     const [posts, setPosts] = useState<any[]>([]);
     // Posts load 20 at a time; the next page loads as the profile scrolls near its end.
     const [postsPage, setPostsPage] = useState(1);
@@ -203,6 +207,14 @@ export default function CreatorDetails() {
             setLoading(false);
         }
     }, [token, resolvedUserId, paramPostId]);
+
+    // Rating for the freelancer work card (ProfileReviews loads its own copy).
+    useEffect(() => {
+        if (!token || !resolvedUserId) return;
+        let live = true;
+        getUserReviews(token, resolvedUserId).then((res) => { if (live && res.success) setRatingSummary(res.summary); });
+        return () => { live = false; };
+    }, [token, resolvedUserId]);
 
     // Refetch on every focus — collab/follow status can change elsewhere
     // while this profile screen sits in the nav stack.
@@ -806,6 +818,19 @@ export default function CreatorDetails() {
                             <Text style={styles.statValue}>{stats?.collabCount ?? 0}</Text>
                         </View>
                     </View>
+
+                    {/* Freelancers: finished projects, rating, experience, hourly rate */}
+                    {isFreelancerProfile && (
+                        <FreelancerWorkCard
+                            width={cardMaxWidth}
+                            work={{
+                                experienceLevel: p.experienceLevel,
+                                hourlyRate: p.hourlyRate,
+                                completedCollabs: stats?.completedCollabCount ?? 0,
+                                rating: ratingSummary,
+                            }}
+                        />
+                    )}
 
                     {/* Public Instagram numbers (followers, engagement, reel views) */}
                     <InstagramStatsCard accounts={igAccounts} width={cardMaxWidth} />

@@ -1,6 +1,7 @@
 // My shortlist (Brands / Agencies): creators & freelancers saved from the home, a profile or a list,
 // to come back to when hiring. Filter by role, open a profile, message (agencies go via TeamC), remove.
 import { Ionicons } from '@expo/vector-icons';
+import { FreelancerStatsLine } from '../Components/FreelancerStats';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -143,6 +144,9 @@ export default function ShortlistScreen() {
                                 <Text style={styles.sub} numberOfLines={1}>
                                     {[item.role === 'FREELANCER' ? 'Freelancer' : 'Creator', item.categoryNames?.[0], item.location].filter(Boolean).join(' · ')}
                                 </Text>
+                                {item.role === 'FREELANCER' && (
+                                    <FreelancerStatsLine work={item} size={11} style={{ marginTop: 4 }} />
+                                )}
                                 <InstagramStatsLine ig={item.instagram} size={11} style={{ marginTop: 4 }} />
                             </View>
                             <TouchableOpacity onPress={() => message(item)} hitSlop={8} style={styles.iconBtn}>

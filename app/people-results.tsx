@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { FreelancerStatsLine } from '../Components/FreelancerStats';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -131,6 +132,9 @@ export default function PeopleResultsScreen() {
                             <Text style={styles.name} numberOfLines={1}>{item.name || (item.role === 'FREELANCER' ? 'Freelancer' : 'Creator')}</Text>
                             <Text style={styles.sub} numberOfLines={1}>{item.categoryNames?.[0] || item.location || ''}</Text>
                             <RatingPill summary={item.rating} size={11} style={{ marginTop: 4 }} />
+                            {item.role === 'FREELANCER' && (
+                                <FreelancerStatsLine work={item} parts={['experience', 'projects', 'rate']} center size={10} style={{ marginTop: 4 }} />
+                            )}
                             <InstagramStatsLine ig={item.instagram} center size={10} style={{ marginTop: 4 }} />
                         </TouchableOpacity>
                     )}

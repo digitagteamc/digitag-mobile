@@ -63,6 +63,10 @@ export type TopUser = {
     youtubeFollowers?: number | null;
     /** Collab rating (null until someone rates them). */
     rating?: { average: number | null; count: number } | null;
+    /** Finished collaborations (COMPLETED), and freelancer experience / hourly rate. */
+    completedCollabs?: number;
+    experienceLevel?: string | null;
+    hourlyRate?: number | null;
     /** Public numbers from their biggest verified Instagram account; null when Instagram gave none. */
     instagram?: {
         username: string;

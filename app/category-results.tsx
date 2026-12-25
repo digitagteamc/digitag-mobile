@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { FreelancerStatsLine } from '../Components/FreelancerStats';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -566,6 +567,8 @@ export default function CategoryResultsScreen() {
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
                 isFreelancer,
                 instagram: owner.instagram ?? null,
+                completedCollabs: owner.completedCollabs ?? 0,
+                experienceLevel: experienceLevelRaw || null,
                 specializations,  // Real user-entered data only, up to 3
                 socials,          // Real social links, only the ones provided
                 location: p.location || owner.location || '',
@@ -830,6 +833,10 @@ export default function CategoryResultsScreen() {
                             {item.priceLabel}
                         </Text>
 
+                        {/* Freelancers: experience · finished projects (price and stars are shown above) */}
+                        {item.isFreelancer && (
+                            <FreelancerStatsLine work={item} parts={['experience', 'projects']} center size={10.5} style={{ marginTop: 3, paddingHorizontal: 8 }} />
+                        )}
                         {/* Instagram: followers · engagement · avg reel views */}
                         <InstagramStatsLine ig={item.instagram} center size={10.5} style={{ marginTop: 3, paddingHorizontal: 8 }} />
 
