@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import GlassSearchBar from '../Components/ui/GlassSearchBar';
+import { cityTerms, locationMatches, parseAmount } from '../constants/filterMatching';
 import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
@@ -132,43 +133,11 @@ const EXPERIENCE_RANK: Record<string, number> = {
 // (GET /follows/by-category) sends experienceLevel, hourlyRate and availability
 // for everyone, not only for people who have posted.
 const FILTER_LOCATION_OPTIONS = ['Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Chennai', 'Pune', 'Kolkata'];
-// Other spellings people use for the same city in their free-text location.
-const CITY_ALIASES: Record<string, string[]> = {
-    Mumbai: ['mumbai', 'bombay'],
-    Delhi: ['delhi'],
-    Bangalore: ['bangalore', 'bengaluru', 'banglore'],
-    Hyderabad: ['hyderabad', 'secunderabad'],
-    Chennai: ['chennai', 'madras'],
-    Pune: ['pune', 'poona'],
-    Kolkata: ['kolkata', 'calcutta'],
-};
 const FILTER_EXPERIENCE_OPTIONS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 // Free Collab: no price set. Per Project: a post budget. Per Hour: the profile's hourly rate.
 const FILTER_PRICING_TYPE_OPTIONS = ['Free Collab', 'Per Project', 'Per Hour'];
 const FILTER_AVAILABILITY_OPTIONS = ['Available', 'Unavailable'];
 
-/** True when a free-text location ("Bengaluru, Karnataka, India") is in the picked or typed city. */
-function locationMatches(location: string, city: string): boolean {
-    const loc = location.toLowerCase();
-    const terms = CITY_ALIASES[city] || [city.trim().toLowerCase()];
-    return terms.some((t) => t && loc.includes(t));
-}
-
-const AMOUNT_UNITS: Record<string, number> = { k: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, cr: 1e7, crore: 1e7 };
-
-/**
- * Whole rupees from a free-text amount: "5k" → 5000, "1.5L" → 150000, "₹10,000 - ₹25,000" → 10000
- * (the low end). Same rules as the backend's src/utils/budget.js. Unparseable → null.
- */
-function parseAmount(raw: unknown): number | null {
-    if (raw === null || raw === undefined || raw === '') return null;
-    if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : null;
-    const low = String(raw).split(/\s*[-–—]\s*|\s+to\s+/i)[0];
-    const m = low.toLowerCase().replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|lakhs?|l|crore|cr)?/);
-    if (!m) return null;
-    const value = Math.round(Number(m[1]) * (m[2] ? AMOUNT_UNITS[m[2]] : 1));
-    return Number.isFinite(value) && value > 0 ? value : null;
-}
 const FILTER_PRICE_MIN = 100;
 const FILTER_PRICE_MAX = 50000;
 
@@ -1163,7 +1132,7 @@ export default function CategoryResultsScreen() {
                                 <Text style={{ color: '#fff', fontSize: 16, fontFamily: fonts.medium, marginBottom: 4, marginTop: 8 }}>
                                     Popular Locations
                                 </Text>
-                                {FILTER_LOCATION_OPTIONS.filter((loc) => !locationQuery.trim() || locationMatches(loc, locationQuery) || (CITY_ALIASES[loc] || []).some((a) => a.startsWith(locationQuery.trim().toLowerCase()))).map((loc) => (
+                                {FILTER_LOCATION_OPTIONS.filter((loc) => !locationQuery.trim() || cityTerms(loc).some((t) => t.startsWith(locationQuery.trim().toLowerCase()))).map((loc) => (
                                     <FilterRadioRow
                                         key={loc}
                                         label={loc}

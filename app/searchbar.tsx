@@ -21,6 +21,7 @@ import { getCategories, searchProfiles } from '../services/userService';
 import { nearBottom } from '../services/usePagedList';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { useRoleTheme } from '../theme/useRoleTheme';
+import { categoryMatches } from '../constants/filterMatching';
 
 type ResultTab = 'All' | 'Accounts' | 'Posts';
 
@@ -46,16 +47,14 @@ export default function SearchbarScreen() {
   const filteredAccounts = useMemo(() => (
     activeCategory === 'All'
       ? accountResults
-      : accountResults.filter(item => {
-          const cats: string[] = (Array.isArray(item.categoryNames) ? item.categoryNames : []).map((c: string) => c.toLowerCase());
-          return cats.includes(activeCategory.toLowerCase());
-        })
+      // Older categories that mean the same thing match too ("Lifestyle & Living" finds "Lifestyle").
+      : accountResults.filter(item => categoryMatches(Array.isArray(item.categoryNames) ? item.categoryNames : [], activeCategory))
   ), [accountResults, activeCategory]);
 
   const filteredPosts = useMemo(() => (
     activeCategory === 'All'
       ? postResults
-      : postResults.filter(item => (item.category || '').toLowerCase() === activeCategory.toLowerCase())
+      : postResults.filter(item => categoryMatches([item.category], activeCategory))
   ), [postResults, activeCategory]);
 
   const showAccounts = resultTab === 'All' || resultTab === 'Accounts';

@@ -19,6 +19,7 @@ import GlassSearchBar from '../Components/ui/GlassSearchBar';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { getTopUsers } from '../services/userService';
+import { categoryMatches, locationMatches } from '../constants/filterMatching';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import { compact } from '../Components/welcome/liveData';
 import { fonts, palette } from '../theme/colors';
@@ -38,24 +39,39 @@ const FILTER_TABS = ['Categories', 'Platform', 'Location', 'Followers', 'Languag
 type FilterTab = typeof FILTER_TABS[number];
 
 const FILTER_DATA: Record<FilterTab, string[]> = {
+    // The current Creator categories (as on the home screen). Older ones that mean the same thing
+    // match too (categoryMatches): "Lifestyle & Living" also finds "Lifestyle" and "Fashion & Lifestyle".
+    // The old list here had names no profile has ("Technology", "Motivation", "Spiritual", and the
+    // freelancer-only "Photography"), so picking them always showed nobody.
     Categories: [
-        'Fashion & Lifestyle',
+        'Lifestyle & Living',
+        'Fashion',
         'Beauty',
-        'Fitness & Health',
-        'Travel',
+        'Fitness',
+        'Health',
         'Food',
-        'Technology',
-        'Gaming',
-        'Finance',
-        'Business',
+        'Travel',
+        'Tech',
+        'Education',
+        'Learning',
         'Entertainment',
-        'Comedy',
-        'Motivation',
-        'Photography',
-        'Spiritual',
-        'Parenting',
+        'Comedy & Memes',
+        'Gaming & Anime',
+        'Sports',
+        'Finance & Investments',
+        'Business & Startups',
+        'Family, Kids & Pets',
+        'Pets & Animals',
+        'Home & Decor',
+        'Arts',
+        'Automotive',
+        'News, Media & Magazines',
+        'Politics',
+        'Law, Rights & Activism',
+        'Community Pages',
     ],
-    Platform: ['Instagram', 'YouTube', 'Facebook', 'Twitter / X', 'Threads', 'LinkedIn'],
+    // Only platforms a profile can link (Threads / LinkedIn have no field, so they matched nobody).
+    Platform: ['Instagram', 'YouTube', 'Facebook', 'Twitter / X'],
     Location: ['Hyderabad', 'Bangalore', 'Delhi', 'Mumbai', 'Chennai', 'Kolkata', 'Pune', 'Gurgaon'],
     Followers: ['Under 10K', '10K - 50K', '50K - 100K', '100K - 500K', '500K - 1M', '1M+'],
     Language: ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali'],
@@ -223,15 +239,13 @@ export default function AllCreatorsScreen() {
             const cats: string[] = c.categories || [];
             const matchesCategory =
                 selectedCats.length === 0 ||
-                selectedCats.some((cat) => cats.some((have) => have.toLowerCase().includes(cat.toLowerCase())));
+                selectedCats.some((cat) => categoryMatches(cats, cat));
 
             // Location filter
             const selectedLocs = appliedFilters.Location;
             const matchesLocation =
                 selectedLocs.length === 0 ||
-                selectedLocs.some((loc) =>
-                    (c.location || '').toLowerCase().includes(loc.toLowerCase())
-                );
+                selectedLocs.some((loc) => locationMatches(c.location, loc));
 
             // Platform filter (platforms the creator has linked)
             const selectedPlats = appliedFilters.Platform;

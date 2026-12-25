@@ -43,6 +43,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Path, Svg, SvgXml } from 'react-native-svg';
 import { CREATOR_CAT_SVGS } from '../../assets/creator-cat';
+import { locationMatches, parseAmount } from '../../constants/filterMatching';
 
 const { width } = Dimensions.get('window');
 const FALLBACK_BANNER = null;
@@ -628,14 +629,11 @@ function timeAgo(dateStr: string | null | undefined) {
   return `${Math.round(diffHrs / 24)}d ago`;
 }
 
-// Post.budget is a free-text field (e.g. "2000", "₹2,000") — pull out the
-// numeric value so the Budget Range filter can bucket it.
+// Post.budget is a free-text field ("2000", "₹2,000", "5k", "5000-10000") — the low end in rupees,
+// so the Budget Range filter can bucket it. (Stripping every non-digit read "5k" as 5 and glued a
+// range "5000-10000" into 500010000.)
 function parseBudgetValue(budget: string | null | undefined): number | null {
-  if (!budget) return null;
-  const digits = budget.replace(/[^0-9.]/g, '');
-  if (!digits) return null;
-  const n = parseFloat(digits);
-  return Number.isFinite(n) ? n : null;
+  return parseAmount(budget);
 }
 
 // Display-only formatting for the budget pill — turns each run of digits
@@ -1081,8 +1079,8 @@ export default function ExploreTab() {
       if (!langs.includes(selectedLanguage.toLowerCase())) return false;
     }
     if (selectedLocation) {
-      const loc = (item.location || '').toLowerCase();
-      if (!loc.includes(selectedLocation.toLowerCase())) return false;
+      // "Bangalore" also finds "Bengaluru, Karnataka" (and other spellings, see filterMatching).
+      if (!locationMatches(item.location, selectedLocation)) return false;
     }
     if (selectedPriceRange) {
       if (item.price !== selectedPriceRange) return false;

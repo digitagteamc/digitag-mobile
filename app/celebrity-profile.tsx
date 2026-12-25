@@ -29,6 +29,7 @@ import {
     setCelebrityFollow,
 } from '../services/userService';
 import { palette, fonts } from '../theme/colors';
+import { parseAmount } from '../constants/filterMatching';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -178,7 +179,8 @@ export default function CelebrityProfile() {
             Alert.alert('Add a few more details', 'Tell us a little about what you have in mind (at least 10 characters).');
             return;
         }
-        const budgetNum = reqBudget.trim() ? Number(reqBudget.replace(/[^0-9.]/g, '')) : null;
+        // "50,000" → 50000; a range keeps its low end instead of gluing the digits together.
+        const budgetNum = parseAmount(reqBudget);
         setSending(true);
         const res = await sendCelebrityRequest(token, celebrityId, {
             kind: sheet,

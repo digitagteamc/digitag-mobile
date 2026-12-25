@@ -27,6 +27,15 @@ const imgDefaultAvatar = require('../assets/defaultavatar.png');
 const BRAND_PRIMARY = '#4F46E5';
 
 const YT_FILTER_CHIPS = ['All', 'Podcast', 'Tech', 'Education', 'Others'];
+// A channel's category is free text set by the admin ("Tech & Gadgets", "Podcasts"), so the named
+// chips match a category that contains them, and "Others" is every channel none of them match
+// (it used to need the literal category "Others", so it showed almost nothing).
+const NAMED_YT_CHIPS = YT_FILTER_CHIPS.filter((c) => c !== 'All' && c !== 'Others');
+function channelInChip(category: string | null | undefined, chip: string): boolean {
+    const cat = (category || '').toLowerCase();
+    if (chip === 'Others') return !NAMED_YT_CHIPS.some((c) => cat.includes(c.toLowerCase()));
+    return cat.includes(chip.toLowerCase());
+}
 
 
 function formatCount(n?: number | null) {
@@ -82,7 +91,7 @@ export default function YoutubeChannelsScreen() {
     const filteredChannels = useMemo(() => {
         let list = filter === 'All'
             ? channels
-            : channels.filter((c) => (c.category || '').toLowerCase() === filter.toLowerCase());
+            : channels.filter((c) => channelInChip(c.category, filter));
         if (query.trim()) {
             const q = query.trim().toLowerCase();
             list = list.filter((c) => (c.name || '').toLowerCase().includes(q));
