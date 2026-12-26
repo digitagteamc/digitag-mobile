@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { contactTeamC, isAgencyRole, isCompanyRole, TEAMC_PHONE, TEAMC_WHATSAPP } from '../services/roles';
 import BottomNav from '../Components/welcome/BottomNav';
+import SmartMatchStrip, { MATCH_STRIP_HEIGHT } from '../Components/matches/SmartMatchStrip';
 import BrandCelebritiesSection from '../Components/welcome/BrandCelebritiesSection';
 import BrandDealsCarousel from '../Components/welcome/BrandDealsCarousel';
 import BrandFooterSection, { AgencyFooterSection } from '../Components/welcome/BrandFooterSection';
@@ -324,6 +325,19 @@ export default function WelcomeScreen() {
     }, [topPad, scale]);
     const viewport = useMemo(() => ({ y: scrollY, height: height / scale }), [scrollY, height, scale]);
 
+    // Smart Match strip under the hero, on the signed-in user's own home only (not
+    // a preview of another role, not before a profile exists). When it shows, every
+    // section below moves down by its height, and their viewport is offset to match.
+    const matchesEnabled = isLoggedIn && !!ownTab && !previewingOtherRole && !isNewUser && !needsRoleSelection;
+    const [matchesVisible, setMatchesVisible] = useState(false);
+    const stripH = matchesEnabled && matchesVisible ? MATCH_STRIP_HEIGHT : 0;
+    const stripHShared = useSharedValue(0);
+    useEffect(() => { stripHShared.value = stripH; }, [stripH, stripHShared]);
+    const bodyY = useDerivedValue(() => scrollY.value - stripHShared.value);
+    const bodyViewport = useMemo(() => ({ y: bodyY, height: height / scale }), [bodyY, height, scale]);
+    const matchAccent = ownTab === 'Brand' ? '#1A8CFF' : ownTab === 'Agency' ? '#E8B04A' : ownTab === 'Freelancer' ? '#FF7A18' : '#F02C8C';
+    const pageHeight = contentIsBrand ? BRAND_PAGE_HEIGHT : contentIsAgency ? AGENCY_PAGE_HEIGHT : PAGE_HEIGHT + contentLayout.pageExtra;
+
     return (
         <PageScrollingContext.Provider value={scrolling}>
         <MotionClock>
@@ -336,14 +350,27 @@ export default function WelcomeScreen() {
                 scrollEventThrottle={16}
                 contentContainerStyle={{ paddingTop: topPad, paddingBottom: bottomOffset }}
             >
-                <WelcomeCanvas height={contentIsBrand ? BRAND_PAGE_HEIGHT : contentIsAgency ? AGENCY_PAGE_HEIGHT : PAGE_HEIGHT + contentLayout.pageExtra}>
+                <WelcomeCanvas height={pageHeight + stripH}>
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
                         <WelcomeHeader onAction={onAction} activeTab={activeTab} />
                     </SectionClock>
-                    <WelcomeBody tab={contentTab} onAction={onAction} />
+                    <ViewportContext.Provider value={bodyViewport}>
+                        <View pointerEvents="box-none" style={[styles.bodyShift, { top: stripH, height: pageHeight }]}>
+                            <WelcomeBody tab={contentTab} onAction={onAction} />
+                        </View>
+                    </ViewportContext.Provider>
                     <SectionClock top={SECTION_BOUNDS.header[0]} bottom={SECTION_BOUNDS.header[1]}>
                         <HeroPanel onAction={onAction} roleIndex={ROLE_TABS.indexOf(activeTab)} variant={heroVariantFor(activeTab)} bannerVariant={heroVariantFor(contentTab)} />
                     </SectionClock>
+                    <View pointerEvents="box-none" style={styles.matchStrip}>
+                        <SmartMatchStrip
+                            token={token}
+                            enabled={matchesEnabled}
+                            isCompany={ownTab === 'Brand' || ownTab === 'Agency'}
+                            accent={matchAccent}
+                            onVisible={setMatchesVisible}
+                        />
+                    </View>
                 </WelcomeCanvas>
             </Animated.ScrollView>
             {/* Viewing another role's home: say so, so nobody thinks their account role changed */}
@@ -513,6 +540,8 @@ function AgencyBody({ onAction }: { onAction: (name: string, route?: WelcomeRout
 const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: '#07090f' },
     content: { position: 'absolute', left: 0, top: 628, width: 440 },
+    bodyShift: { position: 'absolute', left: 0, width: 440 },
+    matchStrip: { position: 'absolute', left: 0, top: CONTENT_TOP, width: 440 },
     lower: { position: 'absolute', left: 0, width: 440, height: 2394 },
     nav: { position: 'absolute', left: 0, right: 0, bottom: 0 },
     previewWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16 },

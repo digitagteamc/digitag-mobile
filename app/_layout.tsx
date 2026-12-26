@@ -63,7 +63,7 @@ const MEMBER_ONLY = new Set([
     'my-collabs', 'my-posts', 'saved-posts', 'notifications', 'privacysettings', 'shortlist',
     'my-requirements', 'my-ad-requests', 'requirement-responses', 'blocked-users', 'profile-viewers',
     'analytics', 'analytics-brand', 'create-post', 'Brand-Create-Campaign', 'select-ad-types',
-    'switch-role', 'suggestions', 'chat', 'call', 'apply-collab', 'brands',
+    'switch-role', 'suggestions', 'chat', 'call', 'apply-collab', 'brands', 'matches',
 ]);
 const MEMBER_ONLY_BRANDS_PUBLIC = new Set(['/brands']); // the /brands list itself is browsable
 
@@ -309,6 +309,7 @@ function RootLayout() {
                             <Stack.Screen name="brands/ad-design" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="brands/request-sent" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="All-creators" options={{ animation: 'slide_from_right' }} />
+                            <Stack.Screen name="matches" options={{ animation: 'slide_from_right' }} />
                         </Stack>
                     </CallProvider>
                     </ProfileGateProvider>

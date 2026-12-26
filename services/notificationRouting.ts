@@ -57,6 +57,10 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             // useful destination.
             router.push('/my-collabs' as any);
             break;
+        case 'SMART_MATCH':
+            // Daily "new matches for you" push.
+            router.push('/matches' as any);
+            break;
         case 'NEW_CREATORS_DIGEST':
             // Weekly "new verified creators" alert for Brands / Agencies.
             router.push('/All-creators' as any);

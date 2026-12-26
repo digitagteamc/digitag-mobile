@@ -84,6 +84,7 @@ function iconForType(type: string): keyof typeof Ionicons.glyphMap {
         case 'COLLAB_CONTENT_SENT': return 'paper-plane-outline';
         case 'COLLAB_REMINDER': return 'alarm-outline';
         case 'NEW_CREATORS_DIGEST': return 'people-outline';
+        case 'SMART_MATCH': return 'sparkles-outline';
         case 'NEW_POST': return 'image-outline';
         case 'NEW_FOLLOWER': return 'person-add-outline';
         case 'NEW_BRAND_POST': return 'megaphone-outline';

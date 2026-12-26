@@ -2490,3 +2490,60 @@ export const declineRemainingResponses = async (token: string, id: string, opts:
         return { success: false, error: error.message };
     }
 };
+
+// ── Smart Match ─────────────────────────────────────────────────────────────
+
+export type MatchItem = {
+    kind: 'CAMPAIGN' | 'PERSON';
+    id: string;
+    score: number;
+    /** Short "why this match" parts, e.g. ["Food", "₹10K budget fits", "Hyderabad"]. */
+    reasons: string[];
+    freshAt: string | null;
+    campaign?: {
+        id: string;
+        title: string | null;
+        description: string;
+        category: string | null;
+        budget: string | null;
+        location: string | null;
+        deliverables: string | null;
+        imageUrl: string | null;
+        expiresAt: string | null;
+        owner: { id: string; role: string; name: string | null; profilePicture: string | null };
+    };
+    person?: {
+        id: string;
+        role: string;
+        name: string | null;
+        profilePicture: string | null;
+        location: string | null;
+        categoryNames: string[];
+        skills: string[];
+        instagram: { followers: number | null; engagementRate: number | null; avgReelViews: number | null } | null;
+        startingRate?: number | null;
+        hourlyRate?: number | null;
+    };
+    /** Brands / Agencies: the campaign this person fits (Invite goes to it). */
+    forCampaign?: { id: string; title: string } | null;
+};
+
+/** GET /matches — today's best matches for me. hasCampaigns: Brands/Agencies only. */
+export const getMatches = async (token: string, limit = 5) => {
+    try {
+        const body = await request(`/matches?limit=${limit}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? { items: [] }) as { items: MatchItem[]; hasCampaigns: boolean | null } };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** POST /matches/dismiss — "Not interested": never show this match again. */
+export const dismissMatch = async (token: string, kind: 'CAMPAIGN' | 'PERSON', targetId: string) => {
+    try {
+        await request('/matches/dismiss', { method: 'POST', headers: authHeaders(token), body: JSON.stringify({ kind, targetId }) });
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
