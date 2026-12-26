@@ -196,7 +196,20 @@ function TabIcon({ source, left, top }: { source: number; left: number; top: num
   );
 }
 
-export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { activeTab: RoleTab }) {
+// The signed-in user's own role colour, for the chip next to the greeting.
+const OWN_ROLE_COLOR: Record<RoleTab, string> = { Creator: '#F02C8C', Freelancer: '#FF7A18', Brand: '#1A8CFF', Agency: '#E8B04A' };
+
+function greeting(now = new Date()) {
+  const h = now.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+export default function WelcomeHeader({
+  onAction,
+  activeTab,
+  ownTab = null,
+  onBackHome,
+}: SectionProps & { activeTab: RoleTab; ownTab?: RoleTab | null; onBackHome?: () => void }) {
   // Highlight glides to the selected tab (same 0.5s ease-out as the tab entrance).
   const highlightLeft = useSharedValue(TAB_LEFT[activeTab] - HIGHLIGHT_OFFSET);
   useEffect(() => {
@@ -230,6 +243,7 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
     }, [token])
   );
   const isLoggedIn = Boolean(token);
+  const previewing = Boolean(isLoggedIn && ownTab && ownTab !== activeTab);
   const { unreadCount, refreshUnreadCount } = useNotificationCount();
   // Re-check the badge whenever the home page comes back into view (e.g. after reading them).
   useFocusEffect(useCallback(() => { refreshUnreadCount(); }, [refreshUnreadCount]));
@@ -248,15 +262,34 @@ export default function WelcomeHeader({ onAction, activeTab }: SectionProps & { 
       <View style={{ position: 'absolute', left: 24, width: 40, height: 40, top: 60 }}>
         <Image source={userAvatar ? { uri: userAvatar } : require('../../assets/defaultavatar.png')} resizeMode="cover" style={[FILL, { borderRadius: 20 }]} />
       </View>
-      <T style={{ position: 'absolute', fontFamily: 'Poppins_400Regular', left: 80, color: '#9aa0ae', fontSize: 12, top: 59, width: 1000 }}>
-        Good evening
-      </T>
-      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: isLoggedIn ? 290 : 1000 }}>
+      {/* Line 1: own role chip + greeting; while previewing another role's home, says which */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 80, top: 57, flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: previewing ? 200 : 290 }}>
+        {isLoggedIn && ownTab && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, height: 18, borderRadius: 9, backgroundColor: `${OWN_ROLE_COLOR[ownTab]}26` }}>
+            <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: OWN_ROLE_COLOR[ownTab] }} />
+            <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 10.5, color: OWN_ROLE_COLOR[ownTab] }}>{ownTab}</T>
+          </View>
+        )}
+        <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Poppins_400Regular', color: '#9aa0ae', fontSize: 12 }}>
+          {previewing ? `viewing ${activeTab}` : greeting()}
+        </T>
+      </View>
+      <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: !isLoggedIn ? 1000 : previewing ? 200 : 290 }}>
         {isLoggedIn && userName ? userName : 'Welcome to Digitag'}
       </T>
       {/* Logged in: tapping the avatar / name opens the user's profile */}
       {isLoggedIn && (
         <Pressable onPress={() => onAction('Hit/Profile')} style={{ position: 'absolute', left: 20, top: 56, width: 390, height: 48 }} />
+      )}
+      {/* Previewing another role's home: one tap back to your own */}
+      {previewing && ownTab && (
+        <Pressable
+          onPress={onBackHome}
+          hitSlop={6}
+          style={{ position: 'absolute', left: 288, top: 66, width: 74, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4, backgroundColor: OWN_ROLE_COLOR[ownTab] }}
+        >
+          <T style={{ fontFamily: 'Poppins_600SemiBold', color: '#ffffff', fontSize: 11 }}>My home</T>
+        </Pressable>
       )}
       {/* Logged in: notifications bell (drawn over the profile hit area's right end) */}
       {isLoggedIn && (
