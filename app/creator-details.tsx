@@ -478,6 +478,14 @@ export default function CreatorDetails() {
     // Creator) is misleading.
     // A new user hasn't picked a role yet: show Follow, and the tap asks them to choose one.
     const isOppositeRole = isNewUser || (!!userRole && !!profile.role && userRole !== profile.role);
+    const isPersonProfile = profile.role === 'CREATOR' || profile.role === 'FREELANCER';
+    const showContactHint = !contactUnlocked && isPersonProfile && !!resolvedUserId && resolvedUserId !== myId && (isOppositeRole || isCompanyRole(userRole));
+    const explainContact = () => showAlert(
+        'How to message ' + (profile.freelancerProfile?.name || profile.creatorProfile?.name || 'them'),
+        isCompanyRole(userRole)
+            ? 'Tap Invite to send them a campaign. Once they accept, Message and Call appear on this profile and in your chats.'
+            : 'Open one of their posts below and tap Collaborate. Once they accept your request, Message and Call appear on this profile and in your chats.',
+    );
     // Brands / Agencies can invite a Creator or Freelancer to one of their live campaigns.
     const canInvite = isCompanyRole(userRole) && resolvedUserId !== myId && (profile.role === 'CREATOR' || profile.role === 'FREELANCER');
     const inviteAccent = companyAccent(userRole);
@@ -700,6 +708,20 @@ export default function CreatorDetails() {
                                 )}
                             </View>
                         </View>
+
+                        {/* Message / Call only appear once a collab is accepted; say so, and how,
+                            instead of leaving people hunting for a Message button. */}
+                        {showContactHint && (
+                            <TouchableOpacity style={styles.contactHint} activeOpacity={0.7} onPress={explainContact}>
+                                <Ionicons name="lock-closed-outline" size={12} color="#B8B8C6" />
+                                <Text style={styles.contactHintText} numberOfLines={2}>
+                                    {collabStatus === 'PENDING'
+                                        ? 'Collab request pending. Message and call unlock when it is accepted.'
+                                        : 'Message and call unlock after a collab is accepted.'}
+                                    {collabStatus !== 'PENDING' && <Text style={[styles.contactHintText, { color: accentColor, textDecorationLine: 'underline' }]}> How?</Text>}
+                                </Text>
+                            </TouchableOpacity>
+                        )}
 
                         <View style={styles.nameRow}>
                             <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
@@ -1289,6 +1311,24 @@ const styles = StyleSheet.create({
         borderRadius: 99,
         gap: 5,
         minWidth: 100
+    },
+    contactHint: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: 10,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: 10,
+        backgroundColor: 'rgba(255, 255, 255, 0.06)',
+        alignSelf: 'flex-start',
+        maxWidth: '100%',
+    },
+    contactHintText: {
+        color: '#B8B8C6',
+        fontSize: 11.5,
+        fontFamily: fonts.regular,
+        flexShrink: 1,
     },
     messageBtnText: {
         color: '#fff',

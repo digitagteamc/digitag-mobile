@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedScrollHandler, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
@@ -197,6 +198,9 @@ export default function WelcomeScreen() {
     const pickedTab = useActiveRoleTab();
     const activeTab: RoleTab = pickedTab ?? TAB_FOR_ROLE[userRole ?? ''] ?? 'Creator';
     const navVariant = navVariantFor(activeTab);
+    // The signed-in account's own tab; any other tab is a preview of that role's home.
+    const ownTab: RoleTab | null = isLoggedIn ? TAB_FOR_ROLE[userRole ?? ''] ?? null : null;
+    const previewingOtherRole = Boolean(ownTab && activeTab !== ownTab);
     // Tapping a role tab updates the tabs, hero headline/colours and nav at once; the page sections and
     // banner videos below (the heavy part: every section of the new role mounts) follow as a deferred,
     // interruptible render, so the tap never waits for them.
@@ -342,6 +346,20 @@ export default function WelcomeScreen() {
                     </SectionClock>
                 </WelcomeCanvas>
             </Animated.ScrollView>
+            {/* Viewing another role's home: say so, so nobody thinks their account role changed */}
+            {previewingOtherRole && ownTab && (
+                <View pointerEvents="box-none" style={[styles.previewWrap, { bottom: navLift + NAV_HEIGHT * scale + 6 }]}>
+                    <View style={styles.previewPill}>
+                        <Ionicons name="eye-outline" size={14} color="#fff" />
+                        <Text style={styles.previewText} numberOfLines={1}>
+                            Viewing the {activeTab} home · You're a {ownTab}
+                        </Text>
+                        <Pressable onPress={() => setActiveRoleTab(ownTab)} hitSlop={8} style={styles.previewBtn}>
+                            <Text style={styles.previewBtnText}>Back to mine</Text>
+                        </Pressable>
+                    </View>
+                </View>
+            )}
             <View pointerEvents="box-none" style={[styles.nav, { paddingBottom: navLift }]}>
                 {/* Bar colour under the Android system nav buttons, so there is no gap below the bar */}
                 <View pointerEvents="none" style={[styles.navInset, { height: navLift }]} />
@@ -497,6 +515,15 @@ const styles = StyleSheet.create({
     content: { position: 'absolute', left: 0, top: 628, width: 440 },
     lower: { position: 'absolute', left: 0, width: 440, height: 2394 },
     nav: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    previewWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16 },
+    previewPill: {
+        flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%',
+        paddingLeft: 12, paddingRight: 6, paddingVertical: 6, borderRadius: 99,
+        backgroundColor: 'rgba(20,16,30,0.94)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)',
+    },
+    previewText: { flexShrink: 1, color: '#fff', fontSize: 12, fontFamily: 'Poppins_400Regular' },
+    previewBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 99, backgroundColor: '#ED2A91' },
+    previewBtnText: { color: '#fff', fontSize: 11.5, fontFamily: 'Poppins_600SemiBold' },
     // bottom-edge colour of the nav bar image (imgBar)
     navInset: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,14,24,0.96)' },
 });
