@@ -1357,6 +1357,20 @@ export const completeCollab = async (token: string, id: string) => {
     }
 };
 
+/** PATCH /collaborations/:id { action: 'SUBMIT_CONTENT' } — the delivering side marks the work sent. */
+export const submitCollabContent = async (token: string, id: string, contentLink?: string) => {
+    try {
+        const body = await request(`/collaborations/${id}`, {
+            method: 'PATCH',
+            headers: authHeaders(token),
+            body: JSON.stringify({ action: 'SUBMIT_CONTENT', contentLink: contentLink?.trim() || null }),
+        });
+        return { success: true, data: body?.data };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
 /** GET /collaborations/quota — free-tier monthly collab-request usage.
  *  limit is null for Premium (unlimited). */
 export const getCollabRequestQuota = async (token: string) => {

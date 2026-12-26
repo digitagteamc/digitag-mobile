@@ -81,6 +81,8 @@ function iconForType(type: string): keyof typeof Ionicons.glyphMap {
         case 'COLLAB_ACCEPTED': return 'checkmark-circle-outline';
         case 'COLLAB_DECLINED': return 'close-circle-outline';
         case 'COLLAB_COMPLETED': return 'checkmark-done-outline';
+        case 'COLLAB_CONTENT_SENT': return 'paper-plane-outline';
+        case 'COLLAB_REMINDER': return 'alarm-outline';
         case 'NEW_POST': return 'image-outline';
         case 'NEW_FOLLOWER': return 'person-add-outline';
         case 'NEW_BRAND_POST': return 'megaphone-outline';

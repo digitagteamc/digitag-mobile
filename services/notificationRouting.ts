@@ -49,6 +49,8 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             break;
         case 'COLLAB_ACCEPTED':
         case 'COLLAB_COMPLETED':
+        case 'COLLAB_CONTENT_SENT':
+        case 'COLLAB_REMINDER':
             // This push goes to the person who SENT the request — /notifications only
             // shows requests sent TO me, which would be empty/irrelevant here. My Collabs
             // shows the status of requests I sent (and completed ones), so that's the

@@ -4,16 +4,22 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CollabTracker from '../Components/CollabTracker';
 import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
-import { completeCollab, listCollaborations } from '../services/userService';
+import { completeCollab, listCollaborations, submitCollabContent } from '../services/userService';
 import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import { isCompanyRole } from '../services/roles';
@@ -30,6 +36,37 @@ export default function MyCollabsScreen() {
   const isCreator = userRole === 'CREATOR';
   // Collab being rated in the sheet (id + name + existing review, if any).
   const [rating, setRating] = useState<{ id: string; name: string; initial: any } | null>(null);
+  // "Mark content as sent" sheet: which collab, and the optional link typed in.
+  const [contentFor, setContentFor] = useState<{ id: string; name: string } | null>(null);
+  const [contentLink, setContentLink] = useState('');
+  const [sendingContent, setSendingContent] = useState(false);
+
+  const submitContent = async () => {
+    if (!contentFor) return;
+    const link = contentLink.trim();
+    if (link && !/^https?:\/\/\S+\.\S+/i.test(link)) {
+      Alert.alert('Check the link', 'Paste a full link starting with https://, or leave it empty.');
+      return;
+    }
+    setSendingContent(true);
+    try {
+      const res = await submitCollabContent(token!, contentFor.id, link);
+      if (res.success) {
+        const at = new Date().toISOString();
+        setAllCollabs(prev => prev.map((c: any) =>
+          c.id === contentFor.id ? { ...c, contentSubmittedAt: at, contentLink: link || null } : c
+        ));
+        setContentFor(null);
+        setContentLink('');
+      } else {
+        Alert.alert('Error', res.error || 'Could not update the collab.');
+      }
+    } catch {
+      Alert.alert('Error', 'Network error.');
+    } finally {
+      setSendingContent(false);
+    }
+  };
 
   // Each tab pages on the server (20 at a time): Collabs = accepted +
   // completed, Rejected = declined.
@@ -148,6 +185,11 @@ export default function MyCollabsScreen() {
               const isCompleted = collab.status === 'COMPLETED';
               const isDeclined = collab.status === 'DECLINED';
               const isCompleting = completing === collab.id;
+              // The delivering side: the non-company party in a Brand/Agency collab,
+              // the Freelancer when working with a Creator (mirrors the backend).
+              const iAmDoer = isCompanyRole(other?.role) || (!isCompanyRole(userRole) && !isCreator && other?.role === 'CREATOR');
+              const isActive = collab.status === 'ACCEPTED';
+              const contentSent = !!collab.contentSubmittedAt;
 
               return (
                 <View
@@ -201,6 +243,42 @@ export default function MyCollabsScreen() {
                       </Text>
                     </View>
                   </TouchableOpacity>
+
+                  {/* Requested → Accepted → Content sent → Completed → Reviewed */}
+                  {!isDeclined && <CollabTracker collab={collab} color={theme.primary} />}
+
+                  {/* Delivering side: say the work is sent (optional link) */}
+                  {iAmDoer && isActive && !contentSent && (
+                    <TouchableOpacity
+                      onPress={() => { setContentLink(''); setContentFor({ id: collab.id, name: otherName }); }}
+                      activeOpacity={0.8}
+                      style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, borderRadius: 99, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.soft }}
+                    >
+                      <Ionicons name="paper-plane-outline" size={15} color={theme.primary} />
+                      <Text style={{ color: theme.primary, fontSize: 13, fontFamily: 'Poppins_600SemiBold' }}>Mark content as sent</Text>
+                    </TouchableOpacity>
+                  )}
+                  {isActive && (
+                    <Text style={{ marginTop: 8, color: '#8A8A99', fontSize: 12, fontFamily: 'Poppins_400Regular' }}>
+                      {iAmDoer
+                        ? contentSent
+                          ? `Content sent. Waiting for ${otherName} to mark it complete.`
+                          : `When your work is delivered, mark it sent so ${otherName} can complete the collab.`
+                        : contentSent
+                          ? `${otherName} sent their work. Check it, then mark the collab complete.`
+                          : `Waiting for ${otherName} to send the content.`}
+                    </Text>
+                  )}
+                  {!!collab.contentLink && !isDeclined && (
+                    <TouchableOpacity
+                      onPress={() => Linking.openURL(collab.contentLink).catch(() => Alert.alert('Could not open the link'))}
+                      activeOpacity={0.8}
+                      style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+                    >
+                      <Ionicons name="link-outline" size={14} color={theme.primary} />
+                      <Text style={{ color: theme.primary, fontSize: 13, fontFamily: 'Poppins_500Medium' }}>View content</Text>
+                    </TouchableOpacity>
+                  )}
 
                   {/* Mark Complete button — only for creators on active collabs */}
                   {canComplete && !isCompleted && !isDeclined && (
@@ -274,6 +352,38 @@ export default function MyCollabsScreen() {
           <View className="h-10" />
         </ScrollView>
       )}
+
+      {/* Mark content as sent: optional link to the post / reel / drive folder */}
+      <Modal visible={!!contentFor} transparent animationType="fade" onRequestClose={() => setContentFor(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <TouchableOpacity activeOpacity={1} onPress={() => setContentFor(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 }}>
+            <TouchableOpacity activeOpacity={1} style={{ backgroundColor: '#151518', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#2A2A2A' }}>
+              <Text style={{ color: '#fff', fontSize: 17, fontFamily: 'Poppins_600SemiBold' }}>Mark content as sent</Text>
+              <Text style={{ color: '#A0A0AE', fontSize: 13, fontFamily: 'Poppins_400Regular', marginTop: 6 }}>
+                {contentFor?.name} gets a notification to check your work and complete the collab.
+              </Text>
+              <TextInput
+                value={contentLink}
+                onChangeText={setContentLink}
+                placeholder="Link to the post or files (optional)"
+                placeholderTextColor="#6E6E7A"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                style={{ marginTop: 14, color: '#fff', fontSize: 14, fontFamily: 'Poppins_400Regular', borderWidth: 1, borderColor: '#2A2A2A', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#0E0E10' }}
+              />
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                <TouchableOpacity onPress={() => setContentFor(null)} style={{ flex: 1, paddingVertical: 12, borderRadius: 99, alignItems: 'center', borderWidth: 1, borderColor: '#2A2A2A' }}>
+                  <Text style={{ color: '#C9C9D6', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={submitContent} disabled={sendingContent} style={{ flex: 1, paddingVertical: 12, borderRadius: 99, alignItems: 'center', backgroundColor: theme.primary, opacity: sendingContent ? 0.6 : 1 }}>
+                  <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Poppins_600SemiBold' }}>{sendingContent ? 'Sending...' : 'Mark sent'}</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {rating && (
         <RateCollabSheet
