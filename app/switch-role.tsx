@@ -109,7 +109,6 @@ function RoleCard({
     description,
     active,
     hasProfile,
-    comingSoon,
     busy,
     onPress,
 }: {
@@ -118,7 +117,6 @@ function RoleCard({
     description: string;
     active: boolean;
     hasProfile: boolean;
-    comingSoon?: boolean;
     busy: boolean;
     onPress: () => void;
 }) {
@@ -149,8 +147,6 @@ function RoleCard({
                     <Text style={[styles.cardTitle, { color: theme.primary }]}>{label}</Text>
                     {active ? (
                         <StatusBadge label="Active" tone="info" size="sm" />
-                    ) : comingSoon ? (
-                        <StatusBadge label="Coming soon" tone="neutral" size="sm" />
                     ) : hasProfile ? (
                         <StatusBadge label="Ready" tone="success" size="sm" />
                     ) : (
@@ -159,7 +155,7 @@ function RoleCard({
                 </View>
                 <Text style={styles.cardDesc}>{description}</Text>
                 <Text style={[styles.cardCta, { color: theme.primary }]}>
-                    {busy ? 'Switching…' : active ? 'Currently active' : comingSoon ? 'Coming soon' : hasProfile ? `Switch to ${label}` : `Add ${label} profile`}
+                    {busy ? 'Switching…' : active ? 'Currently active' : hasProfile ? `Switch to ${label}` : `Add ${label} profile`}
                 </Text>
             </View>
             {busy ? (

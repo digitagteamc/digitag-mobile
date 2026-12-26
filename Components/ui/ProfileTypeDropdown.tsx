@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 
 export type ProfileType = 'CREATOR' | 'FREELANCER' | 'BRAND' | 'AGENCY';
 
-const OPTIONS: { key: ProfileType; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap; soon?: boolean }[] = [
+const OPTIONS: { key: ProfileType; label: string; hint: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { key: 'CREATOR', label: 'Creator', hint: 'Share your content and work with brands', icon: 'videocam-outline' },
     { key: 'FREELANCER', label: 'Freelancer', hint: 'Offer editing, design, writing and more', icon: 'briefcase-outline' },
     { key: 'BRAND', label: 'Brand', hint: 'Run campaigns with creators', icon: 'bag-handle-outline' },
@@ -113,9 +113,6 @@ export default function ProfileTypeDropdown({ current }: { current: ProfileType 
                                     <Text style={{ color: active ? '#ED2A91' : '#fff', fontSize: 15, lineHeight: 22, fontFamily: 'Poppins_500Medium' }}>{o.label}</Text>
                                     <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12, lineHeight: 18, fontFamily: 'Poppins_400Regular' }}>{o.hint}</Text>
                                 </View>
-                                {o.soon && (
-                                    <Text style={{ marginLeft: 8, color: '#E8C88F', fontSize: 11, fontFamily: 'Poppins_500Medium' }}>Coming soon</Text>
-                                )}
                                 <View style={{ width: 24, marginLeft: 8, alignItems: 'center' }}>
                                     {active && <Ionicons name="checkmark" size={20} color="#ED2A91" />}
                                 </View>

@@ -278,7 +278,6 @@ function RootLayout() {
                             <Stack.Screen name="signup/role-selection" options={{ animationDuration: 280 }} />
                             <Stack.Screen name="welcome" options={{ animation: 'fade', animationDuration: 200, contentStyle: { backgroundColor: '#07090f' } }} />
                             <Stack.Screen name="role-selection" options={{ animation: 'fade', animationDuration: 200 }} />
-                            <Stack.Screen name="coming-soon" />
                             <Stack.Screen name="creator-details" />
                             <Stack.Screen name="settings" options={{ animation: 'slide_from_right', contentStyle: { backgroundColor: '#060606' } }} />
                             <Stack.Screen name="notifications" />
@@ -296,8 +295,6 @@ function RootLayout() {
                             <Stack.Screen name="privacysettings" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="analytics" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="analytics-brand" options={{ animation: 'slide_from_right' }} />
-                            <Stack.Screen name="brand-coming-soon" options={{ animation: 'slide_from_right' }} />
-                            <Stack.Screen name="agency-coming-soon" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="followers" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="following" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="blocked-users" options={{ animation: 'slide_from_right' }} />

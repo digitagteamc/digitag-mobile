@@ -255,7 +255,7 @@ export default function SelectAdTypesScreen() {
                             <View style={[styles.playerImage, styles.playerEmpty]}>
                                 {preview.image || preview.poster
                                     ? <Image source={preview.image ?? { uri: preview.poster }} style={styles.fill} resizeMode="cover" />
-                                    : <Text style={styles.playerEmptyText}>Preview video coming soon</Text>}
+                                    : <Text style={styles.playerEmptyText}>No preview for this ad type yet</Text>}
                             </View>
                         ) : (
                             <View style={[styles.playerImage, styles.playerEmpty]}>
