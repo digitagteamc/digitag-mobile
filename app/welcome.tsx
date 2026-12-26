@@ -379,10 +379,10 @@ export default function WelcomeScreen() {
                     <View style={styles.previewPill}>
                         <Ionicons name="eye-outline" size={14} color="#fff" />
                         <Text style={styles.previewText} numberOfLines={1}>
-                            Viewing the {activeTab} home · You're a {ownTab}
+                            {activeTab} preview · You: {ownTab}
                         </Text>
                         <Pressable onPress={() => setActiveRoleTab(ownTab)} hitSlop={8} style={styles.previewBtn}>
-                            <Text style={styles.previewBtnText}>Back to mine</Text>
+                            <Text style={styles.previewBtnText}>My home</Text>
                         </Pressable>
                     </View>
                 </View>
