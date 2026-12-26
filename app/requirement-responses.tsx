@@ -271,7 +271,18 @@ export default function RequirementResponsesScreen() {
                         </Text>
                     )}
                 </View>
-                <View style={{ width: 36 }} />
+                {/* Campaign results: Instagram numbers of what hired creators delivered */}
+                {hired > 0 && !isAgency ? (
+                    <TouchableOpacity
+                        onPress={() => router.push({ pathname: '/campaign-results', params: { id: requirementId } } as any)}
+                        style={styles.back}
+                        accessibilityLabel="Campaign results"
+                    >
+                        <Ionicons name="stats-chart" size={17} color={accent} />
+                    </TouchableOpacity>
+                ) : (
+                    <View style={{ width: 36 }} />
+                )}
             </View>
 
             {/* Tabs */}

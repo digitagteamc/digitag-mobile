@@ -57,6 +57,15 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             // useful destination.
             router.push('/my-collabs' as any);
             break;
+        case 'COLLAB_RESULTS':
+            // "Your collab results are ready" (7-day Instagram numbers).
+            router.push('/my-collabs' as any);
+            break;
+        case 'NEW_GIG':
+        case 'GIG_APPLICATION':
+            // A new gig for a freelancer, or a new applicant on a creator's gig.
+            router.push((data.postId ? { pathname: '/gig-detail', params: { id: data.postId } } : '/gigs') as any);
+            break;
         case 'SMART_MATCH':
             // Daily "new matches for you" push.
             router.push('/matches' as any);

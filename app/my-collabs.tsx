@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import CollabResultsCard, { isInstagramPostLink } from '../Components/CollabResultsCard';
 import CollabTracker from '../Components/CollabTracker';
 import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
@@ -54,7 +55,14 @@ export default function MyCollabsScreen() {
       if (res.success) {
         const at = new Date().toISOString();
         setAllCollabs(prev => prev.map((c: any) =>
-          c.id === contentFor.id ? { ...c, contentSubmittedAt: at, contentLink: link || null } : c
+          c.id === contentFor.id
+            ? {
+                ...c,
+                contentSubmittedAt: at,
+                contentLink: link || null,
+                results: res.data?.results ?? (isInstagramPostLink(link) ? { status: 'TRACKING', views: null, likes: null, comments: null, history: [], checkedAt: null } : null),
+              }
+            : c
         ));
         setContentFor(null);
         setContentLink('');
@@ -280,6 +288,9 @@ export default function MyCollabsScreen() {
                     </TouchableOpacity>
                   )}
 
+                  {/* Instagram numbers of the delivered post (day 0, 1, 3, 7) */}
+                  {!isDeclined && <CollabResultsCard results={collab.results} color={theme.primary} />}
+
                   {/* Mark Complete button — only for creators on active collabs */}
                   {canComplete && !isCompleted && !isDeclined && (
                     <TouchableOpacity
@@ -372,6 +383,14 @@ export default function MyCollabsScreen() {
                 keyboardType="url"
                 style={{ marginTop: 14, color: '#fff', fontSize: 14, fontFamily: 'Poppins_400Regular', borderWidth: 1, borderColor: '#2A2A2A', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: '#0E0E10' }}
               />
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+                <Ionicons name="stats-chart-outline" size={14} color={isInstagramPostLink(contentLink) ? '#10B981' : '#8A8A99'} style={{ marginTop: 2 }} />
+                <Text style={{ flex: 1, color: isInstagramPostLink(contentLink) ? '#10B981' : '#8A8A99', fontSize: 12, fontFamily: 'Poppins_400Regular', lineHeight: 18 }}>
+                  {isInstagramPostLink(contentLink)
+                    ? 'Instagram link added. You both get a 7-day results report (views, likes, comments).'
+                    : 'Paste your Instagram post or reel link to get a 7-day results report.'}
+                </Text>
+              </View>
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
                 <TouchableOpacity onPress={() => setContentFor(null)} style={{ flex: 1, paddingVertical: 12, borderRadius: 99, alignItems: 'center', borderWidth: 1, borderColor: '#2A2A2A' }}>
                   <Text style={{ color: '#C9C9D6', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Cancel</Text>

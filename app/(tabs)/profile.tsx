@@ -101,6 +101,7 @@ export const MENU_ITEMS = [
   { id: 'switch_profile', icon: 'swap-horizontal-outline' as const, label: 'Switch / Add Profile', imgSrc: null },
   { id: 'profile_views', icon: 'eye-outline' as const, label: 'Who Viewed My Profile', imgSrc: null },
   { id: 'saved', icon: 'heart-outline' as const, label: 'Saved Posts', imgSrc: require('../../assets/savedposts.png') },
+  { id: 'gigs', icon: 'briefcase-outline' as const, label: 'Gigs', imgSrc: null },
   { id: 'settings', icon: 'settings-outline' as const, label: 'Settings', imgSrc: require('../../assets/setting.png') },
   { id: 'help', icon: 'help-circle-outline' as const, label: 'Help & Support', imgSrc: require('../../assets/help.png') },
   { id: 'about', icon: 'information-circle-outline' as const, label: 'About DigiTag', imgSrc: require('../../assets/about.png') },
@@ -156,7 +157,12 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (applePurchase.error) Alert.alert('Purchase Failed', applePurchase.error);
   }, [applePurchase.error]);
-  const visibleMenuItems = MENU_ITEMS.filter((item) => item.id !== 'profile_views' || premiumActive);
+  // Gigs: creators hire freelancers for one task; only those two roles see it.
+  const gigRole = userRole?.toUpperCase() === 'CREATOR' || userRole?.toUpperCase() === 'FREELANCER';
+  const visibleMenuItems = MENU_ITEMS
+    .filter((item) => item.id !== 'profile_views' || premiumActive)
+    .filter((item) => item.id !== 'gigs' || (gigRole && !isGuest))
+    .map((item) => (item.id === 'gigs' ? { ...item, label: userRole?.toUpperCase() === 'CREATOR' ? 'My Gigs' : 'Gigs for you' } : item));
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'main' | 'details'>('main');
@@ -446,6 +452,7 @@ export default function ProfileScreen() {
     if (id === 'profile_views') router.push('/profile-viewers' as any);
     if (id === 'help') router.push('/help-support' as any);
     if (id === 'saved') router.push('/saved-posts');
+    if (id === 'gigs') router.push('/gigs' as any);
     if (id === 'settings') router.navigate('/settings' as any);
     if (id === 'about') router.push('/about-digitag' as any);
     if (id === 'report') router.push('/report-issue' as any);

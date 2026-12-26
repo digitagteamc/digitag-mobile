@@ -2547,3 +2547,148 @@ export const dismissMatch = async (token: string, kind: 'CAMPAIGN' | 'PERSON', t
         return { success: false, error: error.message };
     }
 };
+
+// ---------------------------------------------------------------------------
+// Campaign results (Instagram numbers of delivered content)
+// ---------------------------------------------------------------------------
+
+export type CollabResults = {
+    /** TRACKING: day 0/1/3 numbers so far · DONE: 7-day report · NOT_FOUND: the post wasn't on their account. */
+    status: 'TRACKING' | 'DONE' | 'NOT_FOUND';
+    views: number | null;
+    likes: number | null;
+    comments: number | null;
+    history: { day: number; at: string; views: number | null; likes: number | null; comments: number | null }[];
+    checkedAt: string | null;
+};
+
+export type CampaignResults = {
+    post: { id: string; title: string };
+    totals: { tracked: number; measured: number; views: number; likes: number; comments: number };
+    items: (CollabResults & {
+        collabId: string;
+        contentLink: string | null;
+        person: { id: string; role: string; name: string; profilePicture: string | null };
+    })[];
+};
+
+/** GET /collaborations/results/post/:id — the campaign owner's results for every tracked collab. */
+export const getCampaignResults = async (token: string, postId: string) => {
+    try {
+        const body = await request(`/collaborations/results/post/${postId}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as CampaignResults };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Gigs: creators hire freelancers for one task
+// ---------------------------------------------------------------------------
+
+export type GigPerson = {
+    id: string;
+    role: string;
+    name: string;
+    profilePicture: string | null;
+    location: string | null;
+    skills: string[];
+    instagramVerified: boolean;
+    instagramFollowers: number | null;
+};
+
+export type Gig = {
+    id: string;
+    title: string;
+    description: string;
+    skill: string;
+    budget: number;
+    deadline: string | null;
+    location: string | null;
+    remoteOk: boolean;
+    status: 'OPEN' | 'COMPLETED' | 'CLOSED';
+    deadlinePassed: boolean;
+    createdAt: string;
+    owner: GigPerson;
+    applicantCount: number;
+    isMine: boolean;
+    reasons?: string[];
+    /** My application's status (freelancer), or null. */
+    myApplication?: string | null;
+    myApplicationDetail?: { id: string; status: string; quoteAmount: number | null; message: string | null } | null;
+    pendingCount?: number;
+    hired?: number;
+    applicants?: {
+        collabId: string;
+        status: string;
+        quoteAmount: number | null;
+        message: string | null;
+        sampleLinks: string[];
+        createdAt: string;
+        person: GigPerson;
+    }[];
+};
+
+export const GIG_SKILLS = [
+    'Reel Editing', 'Video Editing', 'Thumbnail Design', 'Graphic Design', 'Photography',
+    'Videography', 'Scriptwriting', 'Voice-Over', 'Social Media Management', 'Makeup & Styling',
+    'Music & Sound', 'Other',
+] as const;
+
+/** GET /gigs — open gigs (best fit first for freelancers). */
+export const getGigs = async (token: string, opts: { skill?: string; page?: number } = {}) => {
+    try {
+        const q = new URLSearchParams();
+        if (opts.skill) q.set('skill', opts.skill);
+        if (opts.page) q.set('page', String(opts.page));
+        const body = await request(`/gigs${q.toString() ? `?${q}` : ''}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as Gig[], meta: body?.meta as { hasMore: boolean; total: number } | undefined };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+/** GET /gigs/mine — the creator's own gigs. */
+export const getMyGigs = async (token: string) => {
+    try {
+        const body = await request('/gigs/mine', { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: (body?.data ?? []) as Gig[] };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+export const getGig = async (token: string, id: string) => {
+    try {
+        const body = await request(`/gigs/${id}`, { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data as Gig };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+export const createGig = async (token: string, data: {
+    title: string;
+    description: string;
+    skill: string;
+    budget: number;
+    deadline: string;
+    location?: string | null;
+    remoteOk: boolean;
+}) => {
+    try {
+        const body = await request('/gigs', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(data) });
+        return { success: true, data: body?.data as Gig };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};
+
+export const setGigStatus = async (token: string, id: string, status: 'OPEN' | 'CLOSED') => {
+    try {
+        const body = await request(`/gigs/${id}/status`, { method: 'PATCH', headers: authHeaders(token), body: JSON.stringify({ status }) });
+        return { success: true, data: body?.data as Gig };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+};

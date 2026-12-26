@@ -1,6 +1,7 @@
 import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/roles';
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
+import InstagramPortfolio from '../Components/InstagramPortfolio';
 import InstagramStatsCard from '../Components/InstagramStatsCard';
 import { FreelancerWorkCard } from '../Components/FreelancerStats';
 import RateCard from '../Components/RateCard';
@@ -875,6 +876,9 @@ export default function CreatorDetails() {
 
                     {/* Public Instagram numbers (followers, engagement, reel views) */}
                     <InstagramStatsCard accounts={igAccounts} width={cardMaxWidth} />
+
+                    {/* Proven collab results + best reels from Instagram */}
+                    <InstagramPortfolio accounts={igAccounts} results={profile.collabResults} width={cardMaxWidth} />
 
                     {/* Stars + latest reviews from completed collabs */}
                     {!!resolvedUserId && (

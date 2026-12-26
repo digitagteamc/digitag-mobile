@@ -367,6 +367,7 @@ export default function WelcomeScreen() {
                             enabled={matchesEnabled}
                             isCompany={ownTab === 'Brand' || ownTab === 'Agency'}
                             accent={matchAccent}
+                            gigRole={ownTab === 'Creator' ? 'CREATOR' : ownTab === 'Freelancer' ? 'FREELANCER' : null}
                             onVisible={setMatchesVisible}
                         />
                     </View>
