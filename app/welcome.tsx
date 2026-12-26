@@ -272,6 +272,11 @@ export default function WelcomeScreen() {
                 if (requireProfile('create a campaign')) router.push('/Brand-Create-Campaign' as any);
                 return;
             }
+            // Creators: + asks "Share a post" or "Hire for a task" (a gig).
+            if (userRole?.toUpperCase() === 'CREATOR' && (name === 'Post FAB' || name === 'Create Post Button')) {
+                if (requireProfile('create a post')) router.push('/create-choose' as any);
+                return;
+            }
             if (route) {
                 router.push(route as any);
                 return;
@@ -367,7 +372,6 @@ export default function WelcomeScreen() {
                             enabled={matchesEnabled}
                             isCompany={ownTab === 'Brand' || ownTab === 'Agency'}
                             accent={matchAccent}
-                            gigRole={ownTab === 'Creator' ? 'CREATOR' : ownTab === 'Freelancer' ? 'FREELANCER' : null}
                             onVisible={setMatchesVisible}
                         />
                     </View>

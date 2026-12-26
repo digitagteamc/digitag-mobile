@@ -20,21 +20,18 @@ export default function SmartMatchStrip({
     enabled,
     isCompany,
     accent,
-    gigRole = null,
     onVisible,
 }: {
     token: string | null | undefined;
     enabled: boolean;
     isCompany: boolean;
     accent: string;
-    /** Creators get a "Post a gig" card, Freelancers a "Gigs for you" card. */
-    gigRole?: 'CREATOR' | 'FREELANCER' | null;
     onVisible: (visible: boolean) => void;
 }) {
     const router = useRouter();
     const { items, hasCampaigns, loaded, states, onAction } = useSmartMatches(token, 8, enabled);
     const showCampaignPrompt = isCompany && hasCampaigns === false;
-    const visible = enabled && loaded && (items.length > 0 || showCampaignPrompt || !!gigRole);
+    const visible = enabled && loaded && (items.length > 0 || showCampaignPrompt);
 
     useEffect(() => {
         onVisible(visible);
@@ -83,37 +80,6 @@ export default function SmartMatchStrip({
                         <Text allowFontScaling={false} style={{ color: '#A0A0AE', fontFamily: fonts.regular, fontSize: 12.5, marginTop: 4 }}>
                             Tell us what you need and we'll match creators to it every day, with a one-tap invite.
                         </Text>
-                    </Pressable>
-                )}
-                {!!gigRole && (
-                    <Pressable
-                        onPress={() => router.push((gigRole === 'CREATOR' ? '/gig-create' : '/gigs') as any)}
-                        style={{
-                            width: items.length ? 180 : CARD_W,
-                            borderRadius: 18,
-                            padding: 16,
-                            justifyContent: 'center',
-                            borderWidth: 1,
-                            borderStyle: 'dashed',
-                            borderColor: accent,
-                            backgroundColor: 'rgba(255,255,255,0.03)',
-                        }}
-                    >
-                        <Ionicons name="briefcase-outline" size={26} color={accent} />
-                        <Text allowFontScaling={false} style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 15, marginTop: 10 }}>
-                            {gigRole === 'CREATOR' ? 'Post a gig' : 'Gigs for you'}
-                        </Text>
-                        <Text allowFontScaling={false} style={{ color: '#A0A0AE', fontFamily: fonts.regular, fontSize: 12.5, marginTop: 4 }}>
-                            {gigRole === 'CREATOR'
-                                ? 'Need a reel editor or designer? Post a task with your price and get quotes.'
-                                : 'Paid tasks from creators: editing, design, shoots. Apply with your quote.'}
-                        </Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-                            <Text allowFontScaling={false} style={{ color: accent, fontFamily: fonts.medium, fontSize: 13 }}>
-                                {gigRole === 'CREATOR' ? 'Post now' : 'Browse gigs'}
-                            </Text>
-                            <Ionicons name="chevron-forward" size={14} color={accent} />
-                        </View>
                     </Pressable>
                 )}
                 {items.map((item) => (

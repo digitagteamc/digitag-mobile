@@ -3,6 +3,7 @@
 // Cards show real posts from the feed: the public feed for guests, the signed-in user's own feed otherwise
 // (getFeed with the token — same call the home tab makes). Taps open that post / its owner's profile.
 import { Ionicons } from '@expo/vector-icons';
+import { deadlineLabel } from '../gigs/GigCard';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -75,7 +76,9 @@ function toCard(post: any): PostCard {
   const owner = post.owner || {};
   const categories: string[] = Array.isArray(owner.categoryNames) ? owner.categoryNames : [];
   // A freelancer's post shows their own category; a creator's post shows what they're looking for.
-  const subtitle = owner.role === 'FREELANCER'
+  const subtitle = post.kind === 'GIG'
+    ? ['Gig', post.gigSkill || post.category, deadlineLabel({ deadline: post.deadline, deadlinePassed: false })].filter(Boolean).join(' · ')
+    : owner.role === 'FREELANCER'
     ? (categories[0] || 'Freelancer')
     : post.category ? `Looking for ${post.category}` : (owner.role === 'BRAND' ? 'Brand' : 'Creator');
   const budget = post.budget ? String(post.budget).replace(/^₹\s*/, '') : null;

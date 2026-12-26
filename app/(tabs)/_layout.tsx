@@ -36,6 +36,7 @@ export default function TabsLayout() {
     const insets = useSafeAreaInsets();
     const sceneBottomPad = NAV_BAR_HEIGHT + (insets.bottom > 0 ? insets.bottom : 0);
     const isBrand = isCompanyRole(userRole); // Brand or Agency: + opens Create Campaign
+    const isCreator = userRole?.toUpperCase() === 'CREATOR';
     // Nav look follows the role tab picked on the welcome page (Freelancer / Brand / …), not the
     // account's own role, so switching tabs here never drops back to the Creator nav.
     const pickedTab = useActiveRoleTab();
@@ -78,7 +79,8 @@ export default function TabsLayout() {
                             return;
                         }
                         if (!requireProfile('create a post')) return;
-                        router.push('/create-post' as any);
+                        // Creators choose: share a post, or hire for a task (a gig).
+                        router.push((isCreator ? '/create-choose' : '/create-post') as any);
                         return;
                 }
             };
@@ -121,11 +123,11 @@ export default function TabsLayout() {
                 onTabPress={(tab) => navigateTab(props, tabKeyToRoute(tab.key))}
                 onFabPress={() => {
                     if (!requireProfile('create a post')) return;
-                    router.push('/create-post' as any);
+                    router.push((isCreator ? '/create-choose' : '/create-post') as any);
                 }}
             />
         );
-    }, [router, isBrand, navVariant, welcomeNavLift, requireProfile]);
+    }, [router, isBrand, isCreator, navVariant, welcomeNavLift, requireProfile]);
 
     return (
         <Tabs

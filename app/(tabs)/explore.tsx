@@ -1,4 +1,5 @@
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
+import { deadlineLabel } from '../../Components/gigs/GigCard';
 import { isCompanyRole, blockAgencyContact } from '@/services/roles';
 import { BrandPostsList } from '../brand-posts';
 import PortfolioImageCarousel from '@/Components/PortfolioImageCarousel';
@@ -1007,7 +1008,10 @@ export default function ExploreTab() {
       location: p.location || owner.location || '',
       // The post's own category (selected on create-post), not the owner's
       // profile category below — shown as the "I'm Looking for" pill.
-      postCategory: p.category || '',
+      postCategory: p.kind === 'GIG'
+        ? [p.gigSkill || p.category, deadlineLabel({ deadline: p.deadline, deadlinePassed: false })].filter(Boolean).join(' · ')
+        : p.category || '',
+      isGig: p.kind === 'GIG',
       category: owner.category?.slug || '',
       categories: Array.isArray(owner.categories) ? owner.categories : [],
       categorySlugs: Array.isArray(owner.categorySlugs) ? owner.categorySlugs : [],
@@ -1307,7 +1311,7 @@ export default function ExploreTab() {
             if (!displayCategory) return null;
             return (
               <View style={s.lookingForRow}>
-                <Text style={s.lookingForLabel}>{isFreelancerOwner ? "I'm a" : "I'm Looking for"}</Text>
+                <Text style={s.lookingForLabel}>{item.isGig ? 'Gig · Hiring for' : isFreelancerOwner ? "I'm a" : "I'm Looking for"}</Text>
                 <View style={s.lookingForPill}>
                   <Text style={s.lookingForPillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{displayCategory}</Text>
                 </View>

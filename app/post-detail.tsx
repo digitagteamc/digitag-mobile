@@ -130,6 +130,11 @@ export default function PostDetail() {
     // profile-completion gate that was already enforced here.
     if (token && !requireProfileToView('view this post')) { setLoading(false); return; }
     const res = await getPostById(postId, token);
+    // A gig opens on the gig screen (quote, apply, applicants).
+    if (res.success && res.data?.kind === 'GIG' && token) {
+      router.replace({ pathname: '/gig-detail', params: { id: postId } } as any);
+      return;
+    }
     if (res.success && res.data) {
       setPost(res.data);
       if (token) {
