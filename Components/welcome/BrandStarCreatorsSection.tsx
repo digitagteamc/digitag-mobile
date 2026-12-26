@@ -40,7 +40,8 @@ function buildBrandStarCreatorsSection(P: Tone) {
 
   function StarCard({ s, index, onAction }: { s: TopUser; index: number; onAction: SectionProps['onAction'] }) {
     const { ringId, photoId } = MOTION_IDS[index % MOTION_IDS.length];
-    const badge = s.isPremium ? '★ PRO' : s.isVerified ? '✓ Verified' : null;
+    // Premium isn't offered, so the only status shown is Instagram verification.
+    const badge = s.isVerified ? '✓ Verified' : null;
     const hasSocials = Boolean(s.instagramHandle || s.facebookHandle);
     const ig = s.instagram;
     // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.

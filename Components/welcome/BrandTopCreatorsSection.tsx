@@ -51,10 +51,10 @@ function buildBrandTopCreatorsSection(P: Tone) {
         </Pressable>
         {/* Collab rating, on the photo's lower edge */}
         <RatingPill summary={c.rating} size={10.5} chip style={{ position: 'absolute', left: 9, top: 114 }} />
-        {/* Name + verified (only for verified / premium accounts) */}
+        {/* Name + blue tick (Instagram verified) */}
         <View style={{ position: 'absolute', left: 11, top: 145, width: 140, height: 18, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Poppins_600SemiBold', fontSize: 13.5, lineHeight: 18, color: P.c('#ffffff') }}>{c.name || 'Creator'}</T>
-          {(c.isVerified || c.isPremium) && (
+          {c.isVerified && (
             <Svg width={14} height={14} viewBox="0 0 14 14">
               <Circle cx={7} cy={7} r={7} fill={P.c("#1a8cff")} />
               <Path d="M 4 7.2 L 6.1 9.2 L 10 5" stroke={P.c("#ffffff")} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />

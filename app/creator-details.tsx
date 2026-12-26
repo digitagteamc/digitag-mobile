@@ -480,6 +480,12 @@ export default function CreatorDetails() {
     const isOppositeRole = isNewUser || (!!userRole && !!profile.role && userRole !== profile.role);
     const isPersonProfile = profile.role === 'CREATOR' || profile.role === 'FREELANCER';
     const showContactHint = !contactUnlocked && isPersonProfile && !!resolvedUserId && resolvedUserId !== myId && (isOppositeRole || isCompanyRole(userRole));
+    const explainVerified = () => showAlert(
+        'Instagram verified',
+        `${profile.freelancerProfile?.name || profile.creatorProfile?.name || 'This person'} proved they own ${
+            (Array.isArray(profile.instagramAccounts) ? profile.instagramAccounts : []).map((a: { instagramUsername: string }) => '@' + a.instagramUsername).join(', ') || 'their Instagram account'
+        } by sending us a code from that account. It confirms the account is theirs; it is not a review of their work.`,
+    );
     const explainContact = () => showAlert(
         'How to message ' + (profile.freelancerProfile?.name || profile.creatorProfile?.name || 'them'),
         isCompanyRole(userRole)
@@ -725,7 +731,14 @@ export default function CreatorDetails() {
 
                         <View style={styles.nameRow}>
                             <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1} ellipsizeMode="tail">{name}</Text>
-                            <VerifiedBadge isPremium={profile?.isPremium} size={17} />
+                            {/* Blue tick = Instagram verified (same meaning as on the home cards); tap explains it */}
+                            {igAccounts.length > 0 ? (
+                                <TouchableOpacity onPress={explainVerified} hitSlop={8} accessibilityLabel="Instagram verified" style={{ marginLeft: 4 }}>
+                                    <Ionicons name="checkmark-circle" size={17} color="#3B82F6" />
+                                </TouchableOpacity>
+                            ) : (
+                                <VerifiedBadge isPremium={profile?.isPremium} size={17} />
+                            )}
                         </View>
 
                         <Text style={styles.category}>{category}</Text>
