@@ -1,4 +1,5 @@
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
+import ProfileChecklist, { type ChecklistItem } from '../../Components/ProfileChecklist';
 import { isCompanyRole, profileShareUrl, type AppRole } from '../../services/roles';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -86,6 +87,7 @@ interface ProfileData {
   facebookHandle?: string | null;
   preferredCollabType?: string | null;
   isAvailableForCollab?: boolean | null;
+  startingRate?: number | null;
   // Freelancer-specific
   skills?: string[] | null;
   hourlyRate?: number | null;
@@ -104,6 +106,29 @@ export const MENU_ITEMS = [
   { id: 'about', icon: 'information-circle-outline' as const, label: 'About DigiTag', imgSrc: require('../../assets/about.png') },
   { id: 'report', icon: 'bug-outline' as const, label: 'Report App Issue', imgSrc: require('../../assets/report-icon.png') },
 ];
+
+function profileChecklistItems(p: ProfileData, isFreelancer: boolean): ChecklistItem[] {
+  const igVerified = (p.instagramAccounts?.length ?? 0) > 0;
+  const common: ChecklistItem[] = [
+    { key: 'photo', label: 'Add a profile photo', hint: 'Profiles with a photo get far more messages.', done: !!p.profilePicture },
+    { key: 'bio', label: 'Write a short bio', hint: 'Tell brands what you do in two lines.', done: (p.bio || '').trim().length >= 20 },
+    { key: 'instagram', label: 'Verify your Instagram', hint: 'Shows your real followers and engagement on your card.', done: igVerified },
+  ];
+  if (isFreelancer) {
+    return [
+      ...common,
+      { key: 'rate', label: 'Add your hourly rate', hint: 'Brands see your price and can filter by it.', done: !!p.hourlyRate },
+      { key: 'skills', label: 'Add your skills', hint: 'Helps brands find you in search.', done: (p.skills?.length ?? 0) > 0 },
+      { key: 'portfolio', label: 'Add a portfolio link', hint: 'Show your past work.', done: !!p.portfolioUrl },
+    ];
+  }
+  return [
+    ...common,
+    { key: 'rate', label: 'Add your rate card', hint: 'Brands see "From ₹X" on your card and can filter by price.', done: !!p.startingRate },
+    { key: 'youtube', label: 'Link your YouTube', hint: 'Reach more brands looking for YouTube creators.', done: !!p.youtubeHandle },
+    { key: 'portfolio', label: 'Add a portfolio link', hint: 'Show your best past work.', done: !!p.portfolioUrl },
+  ];
+}
 
 const PROFILE_REQUIRED_ITEMS = new Set(['my_profile', 'saved', 'my_posts', 'my_collabs', 'report']);
 
@@ -260,6 +285,8 @@ export default function ProfileScreen() {
                 facebookHandle: p.facebookHandle || null,
                 preferredCollabType: p.preferredCollabType || null,
                 isAvailableForCollab: p.isAvailableForCollab ?? true,
+                portfolioUrl: p.portfolioUrl || null,
+                startingRate: [p.rateReel, p.rateStory, p.ratePost, p.rateYoutubeVideo].some((r: any) => Number(r) > 0) ? 1 : null,
               });
             } else {
               Object.assign(base, {
@@ -1184,23 +1211,12 @@ export default function ProfileScreen() {
           </View>
           {viewMode === 'main' ? (
               <>
-                {/* Freelancers without an hourly rate: ask for one (cards show "₹500/hr") */}
-                {userRole?.toUpperCase() === 'FREELANCER' && profile && !profile.hourlyRate && (
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => router.push('/signup/freelancer' as any)}
-                    className="mx-5 mt-4 flex-row items-center rounded-[20px] px-4 py-3"
-                    style={{ backgroundColor: 'rgba(255,122,24,0.10)', borderWidth: 1, borderColor: 'rgba(255,122,24,0.35)', gap: 12 }}
-                  >
-                    <Ionicons name="pricetag-outline" size={20} color="#FF9A4D" />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Add your hourly rate</Text>
-                      <Text style={{ color: '#B8B8C6', fontSize: 12, fontFamily: 'Poppins_400Regular', marginTop: 2 }}>
-                        Brands see your price on your card and can filter by it.
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color="#FF9A4D" />
-                  </TouchableOpacity>
+                {/* Creators & freelancers: what's left to fill in, each opens the profile form */}
+                {profile && (userRole?.toUpperCase() === 'CREATOR' || userRole?.toUpperCase() === 'FREELANCER') && (
+                  <ProfileChecklist
+                    items={profileChecklistItems(profile, userRole.toUpperCase() === 'FREELANCER')}
+                    onFix={() => router.push((userRole.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any)}
+                  />
                 )}
                 {/* Your own collab rating + latest reviews (hidden until someone rates you) */}
                 {!!userId && (
