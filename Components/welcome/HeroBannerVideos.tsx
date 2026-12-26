@@ -43,7 +43,7 @@ export const FREELANCER_BANNER_VIDEOS: BannerVideo[] = [
   { uri: S3_WEB + 'Banner+1+-+Why+get+verified.mp4', route: '/(tabs)/profile' },
   { uri: S3_WEB + 'Banner+2+-+Get+verified+Get+noticed.mp4', route: '/(tabs)/profile' },
   { uri: S3_WEB + 'Banner+3+-+Find+Collaborate+Create.mp4', route: '/create-post' },
-  { uri: S3_WEB + 'Banner+4+-+Work+without+boundaries.mp4', route: '/brand-posts' },
+  { uri: S3_WEB + 'Banner+4+-+Work+without+boundaries.mp4', route: '/gigs' }, // "Browse gigs"
 ];
 
 /** Brand hero (Figma 13506:19692) as videos; CTA routes match the old layered Brand banners. */

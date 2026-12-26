@@ -102,6 +102,11 @@ export default function GigsScreen() {
                                     <Text style={styles.postText}>Post your first gig</Text>
                                 </TouchableOpacity>
                             )}
+                            {!isCreator && (
+                                <TouchableOpacity onPress={() => router.push('/brand-posts' as any)} style={[styles.bigBtn, { backgroundColor: theme.primary }]}>
+                                    <Text style={styles.postText}>See brand campaigns</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
                         gigs.map((g) => <GigCard key={g.id} gig={g} accent={theme.primary} onPress={() => open(g)} />)

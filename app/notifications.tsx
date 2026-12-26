@@ -74,6 +74,15 @@ function formatRelative(dateStr: string | null | undefined) {
     return d.toLocaleDateString();
 }
 
+/** A gig application says so (with the quote); anything else is a plain collab request. */
+function requestSubtitle(r: any): string {
+    if (r.post?.kind === 'GIG') {
+        const quote = r.quoteAmount ? ` · ₹${Number(r.quoteAmount).toLocaleString('en-IN')}` : '';
+        return `Gig application${r.post.title ? `: ${r.post.title}` : ''}${quote}`;
+    }
+    return 'Sent a Collab Request';
+}
+
 function iconForType(type: string): keyof typeof Ionicons.glyphMap {
     switch (type) {
         case 'NEW_MESSAGE': return 'chatbubble-ellipses-outline';
@@ -340,13 +349,13 @@ export default function NotificationsScreen() {
                                     <NotificationItem
                                         key={r.id}
                                         name={getSenderName(r.sender)}
-                                        subtitle="Sent a Collab Request"
+                                        subtitle={requestSubtitle(r)}
                                         time={formatRelative(r.createdAt)}
                                         avatarUri={getSenderPic(r.sender)}
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
-                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
+                                        acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
@@ -358,13 +367,13 @@ export default function NotificationsScreen() {
                                     <NotificationItem
                                         key={r.id}
                                         name={getSenderName(r.sender)}
-                                        subtitle="Sent a Collab Request"
+                                        subtitle={requestSubtitle(r)}
                                         time={formatRelative(r.createdAt)}
                                         avatarUri={getSenderPic(r.sender)}
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
-                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
+                                        acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
@@ -376,13 +385,13 @@ export default function NotificationsScreen() {
                                     <NotificationItem
                                         key={r.id}
                                         name={getSenderName(r.sender)}
-                                        subtitle="Sent a Collab Request"
+                                        subtitle={requestSubtitle(r)}
                                         time={formatRelative(r.createdAt)}
                                         avatarUri={getSenderPic(r.sender)}
                                         role={r.sender?.role}
                                         variant="request"
                                         busy={busyId === r.id}
-                                        acceptLabel={isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
+                                        acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
                                         onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
