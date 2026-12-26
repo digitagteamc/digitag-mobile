@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
+import { StartingRateLine } from '../Components/RateCard';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
@@ -839,6 +840,7 @@ export default function CategoryResultsScreen() {
                         )}
                         {/* Instagram: followers · engagement · avg reel views */}
                         <InstagramStatsLine ig={item.instagram} center size={10.5} style={{ marginTop: 3, paddingHorizontal: 8 }} />
+                            <StartingRateLine rate={item.startingRate} center size={10.5} style={{ marginTop: 3 }} />
 
                         {/* Specializations — horizontal scroller for 3 chips */}
                         {item.specializations.length > 0 && (

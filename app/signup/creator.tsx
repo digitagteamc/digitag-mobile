@@ -849,6 +849,10 @@ export default function CreatorSignup() {
         experienceLevel: '',
         location: '',
         profilePicture: null as string | null,
+        rateReel: '',
+        rateStory: '',
+        ratePost: '',
+        rateYoutubeVideo: '',
     });
 
     // Restores in-progress signup data after the OS kills/reloads the app (e.g. while
@@ -882,6 +886,10 @@ export default function CreatorSignup() {
                         location: p.location || '',
                         portfolio: p.portfolioUrl || '',
                         experienceLevel: p.experienceLevel || '',
+                        rateReel: p.rateReel != null ? String(p.rateReel) : '',
+                        rateStory: p.rateStory != null ? String(p.rateStory) : '',
+                        ratePost: p.ratePost != null ? String(p.ratePost) : '',
+                        rateYoutubeVideo: p.rateYoutubeVideo != null ? String(p.rateYoutubeVideo) : '',
                         instagramHandle: p.instagramHandle || '',
                         instagramFollowers: p.instagramFollowers?.toString() || '',
                         youtubeHandle: p.youtubeHandle || '',
@@ -1207,6 +1215,10 @@ export default function CreatorSignup() {
                 portfolioUrl: form.portfolio.trim(),
                 experienceLevel: form.experienceLevel,
                 location: form.location.trim(),
+                rateReel: form.rateReel ? Number(form.rateReel) : null,
+                rateStory: form.rateStory ? Number(form.rateStory) : null,
+                ratePost: form.ratePost ? Number(form.ratePost) : null,
+                rateYoutubeVideo: form.rateYoutubeVideo ? Number(form.rateYoutubeVideo) : null,
             };
 
             if (ig) payload.instagramHandle = ig;
@@ -1700,6 +1712,27 @@ export default function CreatorSignup() {
                                 onChangeText={(v: string) => setForm({ ...form, location: v })}
                                 error={errors.location}
                             />
+
+                            <Text className="text-white font-poppins-semibold text-[15px] mt-4 mb-1 ml-1">Rate card (optional)</Text>
+                            <Text className="text-[#8E8E9A] text-[12px] mb-3 ml-1">
+                                Your starting price in ₹. Brands see it on your profile before they message you.
+                            </Text>
+                            {([
+                                ['rateReel', 'Instagram Reel', 'e.g. 5000'],
+                                ['rateStory', 'Instagram Story', 'e.g. 1500'],
+                                ['ratePost', 'Instagram Post', 'e.g. 3000'],
+                                ['rateYoutubeVideo', 'YouTube Video', 'e.g. 10000'],
+                            ] as const).map(([key, label, ph]) => (
+                                <FormField
+                                    key={key}
+                                    label={`${label} (₹)`}
+                                    placeholder={ph}
+                                    value={form[key]}
+                                    onChangeText={(v: string) => setForm({ ...form, [key]: v.replace(/[^0-9]/g, '').slice(0, 8) })}
+                                    keyboardType="number-pad"
+                                    maxLength={8}
+                                />
+                            ))}
                             <TouchableOpacity
                                 onPress={handleSignup}
                                 disabled={loading}

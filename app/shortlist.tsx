@@ -3,6 +3,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { FreelancerStatsLine } from '../Components/FreelancerStats';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
+import { StartingRateLine } from '../Components/RateCard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -148,6 +149,7 @@ export default function ShortlistScreen() {
                                     <FreelancerStatsLine work={item} size={11} style={{ marginTop: 4 }} />
                                 )}
                                 <InstagramStatsLine ig={item.instagram} size={11} style={{ marginTop: 4 }} />
+                            <StartingRateLine rate={item.startingRate} size={11} style={{ marginTop: 3 }} />
                             </View>
                             <TouchableOpacity onPress={() => message(item)} hitSlop={8} style={styles.iconBtn}>
                                 <Ionicons name="chatbubble-ellipses-outline" size={18} color="#fff" />

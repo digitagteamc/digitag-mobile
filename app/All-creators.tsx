@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { StartingRateLine } from '../Components/RateCard';
 import { formatEngagement } from '../Components/InstagramStatsCard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -133,6 +134,7 @@ export default function AllCreatorsScreen() {
                 instagramReach: item.instagram?.followers ?? null,
                 engagementRate: item.instagram?.engagementRate ?? null,
                 avgReelViews: item.instagram?.avgReelViews ?? null,
+                startingRate: item.startingRate ?? null,
                 youtubeReach: item.youtubeFollowers ?? null,
             })) : []);
         } catch {
@@ -493,6 +495,7 @@ export default function AllCreatorsScreen() {
                                     <Text style={styles.socialStatText}>{formatCount(item.youtubeReach)}</Text>
                                 </View>
                             </View>
+                            <StartingRateLine rate={item.startingRate} size={11} style={{ marginTop: 6 }} />
                             {(item.engagementRate != null || item.avgReelViews != null) && (
                                 <Text style={[styles.socialStatText, { marginTop: 6, color: '#A0A0B0' }]} numberOfLines={1}>
                                     {[

@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { getFollowSuggestions } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
+import { StartingRateLine } from '../Components/RateCard';
 import { fonts, palette } from '../theme/colors';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
@@ -136,6 +137,7 @@ export default function PeopleResultsScreen() {
                                 <FreelancerStatsLine work={item} parts={['experience', 'projects', 'rate']} center size={10} style={{ marginTop: 4 }} />
                             )}
                             <InstagramStatsLine ig={item.instagram} center size={10} style={{ marginTop: 4 }} />
+                            <StartingRateLine rate={item.startingRate} center size={10} style={{ marginTop: 3 }} />
                         </TouchableOpacity>
                     )}
                 />

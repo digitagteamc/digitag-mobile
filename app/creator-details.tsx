@@ -3,6 +3,7 @@ import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet'
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramStatsCard from '../Components/InstagramStatsCard';
 import { FreelancerWorkCard } from '../Components/FreelancerStats';
+import RateCard from '../Components/RateCard';
 import type { ReviewSummary } from '../services/userService';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -865,6 +866,11 @@ export default function CreatorDetails() {
                                 rating: ratingSummary,
                             }}
                         />
+                    )}
+
+                    {/* Creators: starting prices they set */}
+                    {!isFreelancerProfile && !!profile?.creatorProfile && (
+                        <RateCard rates={profile.creatorProfile} width={cardMaxWidth} />
                     )}
 
                     {/* Public Instagram numbers (followers, engagement, reel views) */}
