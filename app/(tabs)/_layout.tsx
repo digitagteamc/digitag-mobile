@@ -1,4 +1,5 @@
 import { Tabs, useRouter } from 'expo-router';
+import { openCreateChooser } from '../../Components/CreateChooser';
 import { isCompanyRole } from '../../services/roles';
 import React, { useCallback } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -80,7 +81,8 @@ export default function TabsLayout() {
                         }
                         if (!requireProfile('create a post')) return;
                         // Creators choose: share a post, or hire for a task (a gig).
-                        router.push((isCreator ? '/create-choose' : '/create-post') as any);
+                        if (isCreator) openCreateChooser();
+                        else router.push('/create-post' as any);
                         return;
                 }
             };
@@ -123,7 +125,8 @@ export default function TabsLayout() {
                 onTabPress={(tab) => navigateTab(props, tabKeyToRoute(tab.key))}
                 onFabPress={() => {
                     if (!requireProfile('create a post')) return;
-                    router.push((isCreator ? '/create-choose' : '/create-post') as any);
+                    if (isCreator) openCreateChooser();
+                    else router.push('/create-post' as any);
                 }}
             />
         );

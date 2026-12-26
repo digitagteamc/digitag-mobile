@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { CreateChooserHost } from '../Components/CreateChooser';
 import { CallProvider } from '@/context/CallContext';
 import { NotificationCountProvider, useNotificationCount } from '@/context/NotificationCountContext';
 import { ProfileGateProvider } from '@/context/ProfileGateContext';
@@ -64,7 +65,7 @@ const MEMBER_ONLY = new Set([
     'my-requirements', 'my-ad-requests', 'requirement-responses', 'blocked-users', 'profile-viewers',
     'analytics', 'analytics-brand', 'create-post', 'Brand-Create-Campaign', 'select-ad-types',
     'switch-role', 'suggestions', 'chat', 'call', 'apply-collab', 'brands', 'matches',
-    'campaign-results', 'gigs', 'gig-create', 'gig-detail', 'create-choose',
+    'campaign-results', 'gigs', 'gig-create', 'gig-detail',
 ]);
 const MEMBER_ONLY_BRANDS_PUBLIC = new Set(['/brands']); // the /brands list itself is browsable
 
@@ -313,10 +314,10 @@ function RootLayout() {
                             <Stack.Screen name="matches" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="campaign-results" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="gigs" options={{ animation: 'slide_from_right' }} />
-                            <Stack.Screen name="create-choose" options={{ presentation: 'transparentModal', animation: 'fade' }} />
                             <Stack.Screen name="gig-create" options={{ animation: 'slide_from_right' }} />
                             <Stack.Screen name="gig-detail" options={{ animation: 'slide_from_right' }} />
                         </Stack>
+                        <CreateChooserHost />
                     </CallProvider>
                     </ProfileGateProvider>
                     </NotificationCountProvider>

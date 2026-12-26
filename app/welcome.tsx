@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { openCreateChooser } from '../Components/CreateChooser';
 import { StatusBar } from 'expo-status-bar';
 import React, { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -274,7 +275,7 @@ export default function WelcomeScreen() {
             }
             // Creators: + asks "Share a post" or "Hire for a task" (a gig).
             if (userRole?.toUpperCase() === 'CREATOR' && (name === 'Post FAB' || name === 'Create Post Button')) {
-                if (requireProfile('create a post')) router.push('/create-choose' as any);
+                if (requireProfile('create a post')) openCreateChooser();
                 return;
             }
             if (route) {
