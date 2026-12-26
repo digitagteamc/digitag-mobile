@@ -1218,6 +1218,30 @@ export default function ProfileScreen() {
                     onFix={() => router.push((userRole.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any)}
                   />
                 )}
+                {/* Media kit: a web page with their verified stats + rate card, to send to brands */}
+                {profile?.tagId && (userRole?.toUpperCase() === 'CREATOR' || userRole?.toUpperCase() === 'FREELANCER') && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={async () => {
+                      try {
+                        await Share.share({
+                          message: `Here's my media kit on digitag: verified Instagram stats${userRole?.toUpperCase() === 'CREATOR' ? ', rate card' : ''} and reviews.\n${profileShareUrl(userRole, profile?.tagId)}`,
+                        });
+                      } catch {}
+                    }}
+                    className="mx-5 mt-4 flex-row items-center rounded-[20px] px-4 py-3"
+                    style={{ backgroundColor: 'rgba(29,161,242,0.08)', borderWidth: 1, borderColor: 'rgba(29,161,242,0.30)', gap: 12 }}
+                  >
+                    <Ionicons name="share-social-outline" size={20} color="#4FB3F6" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Share your media kit</Text>
+                      <Text style={{ color: '#B8B8C6', fontSize: 12, fontFamily: 'Poppins_400Regular', marginTop: 2 }}>
+                        One link with your stats{userRole?.toUpperCase() === 'CREATOR' ? ' and prices' : ''}. Send it to brands on WhatsApp.
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#4FB3F6" />
+                  </TouchableOpacity>
+                )}
                 {/* Your own collab rating + latest reviews (hidden until someone rates you) */}
                 {!!userId && (
                   <View className="mx-5">
