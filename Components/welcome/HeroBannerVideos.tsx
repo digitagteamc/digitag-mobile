@@ -36,8 +36,10 @@ export const CREATOR_BANNER_VIDEOS: BannerVideo[] = [
   { uri: S3 + 'Slide1+Create+Connect+Collaborate.mp4' },
   // The profile card in this video ("Riya Sharma · 48K", verified) is a made-up example: label it so.
   { uri: S3 + 'Slide2+Creator+Journey.mp4', route: '/(tabs)/profile', tag: { text: 'EXAMPLE', left: 288, top: 64 } },
-  { uri: S3 + 'Slide3+Verified+Brands.mp4', route: '/brand-posts' },
-  { uri: S3 + 'Slide4+Content+to+Opportunities.mp4', route: '/brand-posts' },
+  // Made-up brands and amounts ("Glowly Skincare · ₹25K", "3 NEW") in this video.
+  { uri: S3 + 'Slide3+Verified+Brands.mp4', route: '/brand-posts', tag: { text: 'EXAMPLE', left: 217, top: 184 } },
+  // "Digitag Pay" and "₹1.7L open this week" in this video are illustrations.
+  { uri: S3 + 'Slide4+Content+to+Opportunities.mp4', route: '/brand-posts', tag: { text: 'EXAMPLE', left: 217, top: 184 } },
 ];
 
 /** Freelancer hero (Figma 13239:11881) as videos: 6s clips, 1200x600 (the 400x200 banner at 3x). */
@@ -231,15 +233,16 @@ function PlayerLayer({ index, player }: { index: number; player: VideoPlayer }) 
   );
 }
 
-/** A fixed label over one banner's video (above the player layers, moving with the track). */
+/** A small, quiet label over one banner's video (above the player layers, moving with the track). */
 function BannerTag({ index, tag }: { index: number; tag: NonNullable<BannerVideo['tag']> }) {
   const wrap = useWrap(index);
   return (
     <Animated.View
       pointerEvents="none"
-      style={[{ position: 'absolute', left: index * SLIDE_STEP + tag.left, top: tag.top, height: 14, paddingHorizontal: 6, borderRadius: 7, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.35)' }, wrap]}
+      style={[{ position: 'absolute', left: index * SLIDE_STEP + tag.left, top: tag.top, height: 10, justifyContent: 'center' }, wrap]}
     >
-      <T style={{ color: '#ffffff', fontSize: 7.5, lineHeight: 10, letterSpacing: 0.8, fontFamily: 'Poppins_600SemiBold' }}>{tag.text}</T>
+      {/* Deliberately quiet: readable if you look, never competing with the banner. */}
+      <T style={{ color: 'rgba(255,255,255,0.42)', fontSize: 6.5, lineHeight: 9, letterSpacing: 0.7, fontFamily: 'Poppins_500Medium' }}>{tag.text}</T>
     </Animated.View>
   );
 }
