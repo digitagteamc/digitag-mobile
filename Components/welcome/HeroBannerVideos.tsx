@@ -22,24 +22,20 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ClockContext, sampleTrack } from './keyframes';
 import { useSectionActive } from './motion';
 import { MOTION, MOTION_DURATION } from './motionData';
-import { T, type SectionProps, type WelcomeRoute } from './primitives';
+import type { SectionProps, WelcomeRoute } from './primitives';
 import { repairVideoCacheOnce } from '../../services/videoCacheRepair';
 
 const S3 = 'https://digitag-media.s3.ap-south-1.amazonaws.com/';
 const S3_WEB = 'https://digitag-web-media.s3.ap-south-1.amazonaws.com/';
 
-// `tag`: a small static label drawn over the video at a fixed spot (banner design coords, 400x200).
-type BannerVideo = { uri: string; route?: WelcomeRoute; tag?: { text: string; left: number; top: number } };
+type BannerVideo = { uri: string; route?: WelcomeRoute };
 
 /** Banner order = carousel order. `route` is where the banner's CTA button goes (undefined = default CTA action). */
 export const CREATOR_BANNER_VIDEOS: BannerVideo[] = [
   { uri: S3 + 'Slide1+Create+Connect+Collaborate.mp4' },
-  // The profile card in this video ("Riya Sharma · 48K", verified) is a made-up example: label it so.
-  { uri: S3 + 'Slide2+Creator+Journey.mp4', route: '/(tabs)/profile', tag: { text: 'EXAMPLE', left: 288, top: 64 } },
-  // Made-up brands and amounts ("Glowly Skincare · ₹25K", "3 NEW") in this video.
-  { uri: S3 + 'Slide3+Verified+Brands.mp4', route: '/brand-posts', tag: { text: 'EXAMPLE', left: 217, top: 184 } },
-  // "Digitag Pay" and "₹1.7L open this week" in this video are illustrations.
-  { uri: S3 + 'Slide4+Content+to+Opportunities.mp4', route: '/brand-posts', tag: { text: 'EXAMPLE', left: 217, top: 184 } },
+  { uri: S3 + 'Slide2+Creator+Journey.mp4', route: '/(tabs)/profile' },
+  { uri: S3 + 'Slide3+Verified+Brands.mp4', route: '/brand-posts' },
+  { uri: S3 + 'Slide4+Content+to+Opportunities.mp4', route: '/brand-posts' },
 ];
 
 /** Freelancer hero (Figma 13239:11881) as videos: 6s clips, 1200x600 (the 400x200 banner at 3x). */
@@ -233,20 +229,6 @@ function PlayerLayer({ index, player }: { index: number; player: VideoPlayer }) 
   );
 }
 
-/** A small, quiet label over one banner's video (above the player layers, moving with the track). */
-function BannerTag({ index, tag }: { index: number; tag: NonNullable<BannerVideo['tag']> }) {
-  const wrap = useWrap(index);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[{ position: 'absolute', left: index * SLIDE_STEP + tag.left, top: tag.top, height: 10, justifyContent: 'center' }, wrap]}
-    >
-      {/* Deliberately quiet: readable if you look, never competing with the banner. */}
-      <T style={{ color: 'rgba(255,255,255,0.42)', fontSize: 6.5, lineHeight: 9, letterSpacing: 0.7, fontFamily: 'Poppins_500Medium' }}>{tag.text}</T>
-    </Animated.View>
-  );
-}
-
 /** Creator hero: the four banners laid out on the carousel track (inside the MotionView that slides it). */
 export function CreatorBannerVideos({ onAction }: SectionProps) {
   return <BannerVideos onAction={onAction} videos={CREATOR_BANNER_VIDEOS} bg={CREATOR_BG} />;
@@ -362,7 +344,6 @@ function BannerVideos({ onAction, videos, bg }: SectionProps & { videos: BannerV
       {players.map((p, k) => (
         <PlayerLayer key={k} index={shownBy[k]} player={p} />
       ))}
-      {videos.map((v, i) => (v.tag ? <BannerTag key={`tag${i}`} index={i} tag={v.tag} /> : null))}
     </>
   );
 }
