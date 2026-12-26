@@ -497,7 +497,7 @@ export default function AllCreatorsScreen() {
                             </View>
                             {!item.instagramFromInstagram && !!item.instagramReach && (
                                 <Text style={[styles.socialStatText, { marginTop: 4, fontSize: 10, color: '#7A7A8A' }]} numberOfLines={1}>
-                                    Instagram count self-reported
+                                    Self-reported
                                 </Text>
                             )}
                             {(item.engagementRate != null || item.avgReelViews != null) && (
