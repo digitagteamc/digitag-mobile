@@ -127,12 +127,10 @@ export default function AllCreatorsScreen() {
                 location: item.location || '',
                 languages: item.languages || [],
                 platform: [item.instagramHandle && 'Instagram', item.youtubeHandle && 'YouTube', item.facebookHandle && 'Facebook', item.twitterHandle && 'Twitter / X'].filter(Boolean),
-                // Verified Instagram numbers first; the self-entered count otherwise.
-                followersCount: item.instagram?.followers ?? item.instagramFollowers ?? 0,
+                // Only Instagram-verified numbers are shown; typed-in counts are hidden.
+                followersCount: item.instagram?.followers ?? 0,
                 avatar: item.profilePicture || null,
-                instagramReach: item.instagram?.followers ?? item.instagramFollowers ?? null,
-                // True when the Instagram number came from Instagram (verified account), not typed in.
-                instagramFromInstagram: item.instagram?.followers != null,
+                instagramReach: item.instagram?.followers ?? null,
                 engagementRate: item.instagram?.engagementRate ?? null,
                 avgReelViews: item.instagram?.avgReelViews ?? null,
                 youtubeReach: item.youtubeFollowers ?? null,
@@ -495,11 +493,6 @@ export default function AllCreatorsScreen() {
                                     <Text style={styles.socialStatText}>{formatCount(item.youtubeReach)}</Text>
                                 </View>
                             </View>
-                            {!item.instagramFromInstagram && !!item.instagramReach && (
-                                <Text style={[styles.socialStatText, { marginTop: 4, fontSize: 10, color: '#7A7A8A' }]} numberOfLines={1}>
-                                    Self-reported
-                                </Text>
-                            )}
                             {(item.engagementRate != null || item.avgReelViews != null) && (
                                 <Text style={[styles.socialStatText, { marginTop: 6, color: '#A0A0B0' }]} numberOfLines={1}>
                                     {[
