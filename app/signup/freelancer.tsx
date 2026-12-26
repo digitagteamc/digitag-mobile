@@ -607,6 +607,8 @@ export default function FreelancerSignup() {
         portfolioUrl: '',
         skillsInput: '',
         experienceLevel: '',
+        // Optional; digits only (₹ per hour). Shown on cards as "₹500/hr".
+        hourlyRate: '',
         availability: '',
         location: '',
         profilePicture: null as string | null,
@@ -664,6 +666,7 @@ export default function FreelancerSignup() {
                         profilePicture: p.profilePicture || null,
                         skillsInput: skills.join(', '),
                         experienceLevel: p.experienceLevel || '',
+                        hourlyRate: p.hourlyRate != null && Number(p.hourlyRate) > 0 ? String(Math.round(Number(p.hourlyRate))) : '',
                         availability: p.availability || 'AVAILABLE',
                         portfolioUrl: p.portfolioUrl || '',
                         instagramHandle: p.instagramHandle || '',
@@ -1175,6 +1178,8 @@ export default function FreelancerSignup() {
                 profilePicture: profilePictureUrl,
                 skills,
                 experienceLevel: form.experienceLevel,
+                // Empty clears it (null); otherwise whole rupees per hour.
+                hourlyRate: form.hourlyRate ? Number(form.hourlyRate) : null,
                 availability: form.availability,
                 portfolioUrl: form.portfolioUrl.trim(),
                 // Social Media Manager only — empty for every other category so a
@@ -1525,6 +1530,18 @@ export default function FreelancerSignup() {
                                 itemLabel={(i: any) => i.label}
                                 error={errors.experienceLevel}
                             />
+
+                            <FormField
+                                label="Hourly Rate (₹, optional)"
+                                placeholder="e.g. 500"
+                                value={form.hourlyRate}
+                                onChangeText={(v: string) => setForm({ ...form, hourlyRate: v.replace(/[^0-9]/g, '').slice(0, 6) })}
+                                keyboardType="number-pad"
+                                maxLength={6}
+                            />
+                            <Text className="text-[#8E8E9A] text-[12px] -mt-2 mb-4 ml-1">
+                                Shown on your card (e.g. ₹500/hr) so brands can see your price.
+                            </Text>
 
                             <SelectField
                                 label="Availability"

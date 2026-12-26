@@ -1184,6 +1184,24 @@ export default function ProfileScreen() {
           </View>
           {viewMode === 'main' ? (
               <>
+                {/* Freelancers without an hourly rate: ask for one (cards show "₹500/hr") */}
+                {userRole?.toUpperCase() === 'FREELANCER' && profile && !profile.hourlyRate && (
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => router.push('/signup/freelancer' as any)}
+                    className="mx-5 mt-4 flex-row items-center rounded-[20px] px-4 py-3"
+                    style={{ backgroundColor: 'rgba(255,122,24,0.10)', borderWidth: 1, borderColor: 'rgba(255,122,24,0.35)', gap: 12 }}
+                  >
+                    <Ionicons name="pricetag-outline" size={20} color="#FF9A4D" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Add your hourly rate</Text>
+                      <Text style={{ color: '#B8B8C6', fontSize: 12, fontFamily: 'Poppins_400Regular', marginTop: 2 }}>
+                        Brands see your price on your card and can filter by it.
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#FF9A4D" />
+                  </TouchableOpacity>
+                )}
                 {/* Your own collab rating + latest reviews (hidden until someone rates you) */}
                 {!!userId && (
                   <View className="mx-5">

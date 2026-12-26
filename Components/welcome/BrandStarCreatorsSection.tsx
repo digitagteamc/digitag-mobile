@@ -92,7 +92,7 @@ function buildBrandStarCreatorsSection(P: Tone) {
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 378 }}>
         <Image source={IMG.bg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 378 }} />
         <T numberOfLines={1} style={{ position: 'absolute', left: 32, top: 32, fontFamily: 'Poppins_600SemiBold', fontSize: 20, lineHeight: 26, color: P.c('#ffffff') }}>Star Creators</T>
-        <T numberOfLines={1} style={{ position: 'absolute', left: 32, top: 64, fontFamily: 'Poppins_400Regular', fontSize: 12, lineHeight: 18, color: P.c('#b4c0de') }}>Handpicked stars brands love working with</T>
+        <T numberOfLines={1} style={{ position: 'absolute', left: 32, top: 64, fontFamily: 'Poppins_400Regular', fontSize: 12, lineHeight: 18, color: P.c('#b4c0de') }}>Instagram-verified creators, most followed first</T>
         {/* Carousel row: clipped at the sheet's right edge, as in Figma */}
         <ScrollView
           horizontal

@@ -22,8 +22,13 @@ export type InstagramAccountStats = {
 const hasStats = (a: InstagramAccountStats) =>
     a.followers != null || a.engagementRate != null || a.avgReelViews != null;
 
+// Above this, small accounts whose posts reach far past their followers get
+// numbers like 80% that read as broken; show "20%+" instead.
+const ENGAGEMENT_CAP = 20;
+
 export function formatEngagement(rate: number | null | undefined): string {
     if (rate == null) return '—';
+    if (rate > ENGAGEMENT_CAP) return `${ENGAGEMENT_CAP}%+`;
     return `${rate < 1 ? rate.toFixed(2) : rate.toFixed(1)}%`;
 }
 
