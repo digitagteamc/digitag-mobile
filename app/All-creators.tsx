@@ -37,8 +37,10 @@ function formatCount(n?: number | string | null) {
     return String(n);
 }
 
-const FILTER_TABS = ['Categories', 'Platform', 'Location', 'Followers', 'Language'] as const;
+const FILTER_TABS = ['Categories', 'Platform', 'Location', 'Followers', 'Engagement', 'Reel views', 'Price', 'Language'] as const;
 type FilterTab = typeof FILTER_TABS[number];
+const emptyFilters = (): Record<FilterTab, string[]> =>
+    Object.fromEntries(FILTER_TABS.map((t) => [t, []])) as unknown as Record<FilterTab, string[]>;
 
 const FILTER_DATA: Record<FilterTab, string[]> = {
     // The current Creator categories (as on the home screen). Older ones that mean the same thing
@@ -76,6 +78,11 @@ const FILTER_DATA: Record<FilterTab, string[]> = {
     Platform: ['Instagram', 'YouTube', 'Facebook', 'Twitter / X'],
     Location: ['Hyderabad', 'Bangalore', 'Delhi', 'Mumbai', 'Chennai', 'Kolkata', 'Pune', 'Gurgaon'],
     Followers: ['Under 10K', '10K - 50K', '50K - 100K', '100K - 500K', '500K - 1M', '1M+'],
+    // From verified Instagram stats (median post engagement, average reel views).
+    Engagement: ['1%+', '3%+', '5%+', '10%+'],
+    'Reel views': ['1K+', '10K+', '50K+', '100K+'],
+    // From the creator's rate card (lowest price they set).
+    Price: ['Under ₹2K', '₹2K - ₹10K', '₹10K - ₹50K', '₹50K+'],
     Language: ['English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Marathi', 'Bengali'],
 };
 
@@ -95,20 +102,8 @@ export default function AllCreatorsScreen() {
     const [filterTabSearch, setFilterTabSearch] = useState('');
 
     // Active & Draft selected filter options
-    const [appliedFilters, setAppliedFilters] = useState<Record<FilterTab, string[]>>({
-        Categories: [],
-        Platform: [],
-        Location: [],
-        Followers: [],
-        Language: [],
-    });
-    const [draftFilters, setDraftFilters] = useState<Record<FilterTab, string[]>>({
-        Categories: [],
-        Platform: [],
-        Location: [],
-        Followers: [],
-        Language: [],
-    });
+    const [appliedFilters, setAppliedFilters] = useState<Record<FilterTab, string[]>>(emptyFilters);
+    const [draftFilters, setDraftFilters] = useState<Record<FilterTab, string[]>>(emptyFilters);
 
     const loadCreators = useCallback(async () => {
         if (!token) {
@@ -198,13 +193,7 @@ export default function AllCreatorsScreen() {
     };
 
     const handleClearAll = () => {
-        setDraftFilters({
-            Categories: [],
-            Platform: [],
-            Location: [],
-            Followers: [],
-            Language: [],
-        });
+        setDraftFilters(emptyFilters());
         setFilterTabSearch('');
     };
 
@@ -264,7 +253,7 @@ export default function AllCreatorsScreen() {
             const selectedFollowers = appliedFilters.Followers;
             const f = c.followersCount || 0;
             const inBucket = (b: string) => ({
-                'Under 10K': f < 10_000,
+                'Under 10K': f > 0 && f < 10_000,
                 '10K - 50K': f >= 10_000 && f < 50_000,
                 '50K - 100K': f >= 50_000 && f < 100_000,
                 '100K - 500K': f >= 100_000 && f < 500_000,
@@ -273,6 +262,25 @@ export default function AllCreatorsScreen() {
             } as Record<string, boolean>)[b] ?? true;
             const matchesFollowers = selectedFollowers.length === 0 || selectedFollowers.some(inBucket);
 
+            // Engagement / reel views: verified Instagram stats; any picked threshold passes.
+            const er = c.engagementRate;
+            const matchesEngagement = appliedFilters.Engagement.length === 0 ||
+                (er != null && appliedFilters.Engagement.some((b) => er >= parseFloat(b)));
+            const views = c.avgReelViews;
+            const viewsMin: Record<string, number> = { '1K+': 1_000, '10K+': 10_000, '50K+': 50_000, '100K+': 100_000 };
+            const matchesViews = appliedFilters['Reel views'].length === 0 ||
+                (views != null && appliedFilters['Reel views'].some((b) => views >= (viewsMin[b] ?? 0)));
+
+            // Price: the creator's lowest rate-card price
+            const price = c.startingRate;
+            const inPrice = (b: string) => price != null && (({
+                'Under ₹2K': price < 2_000,
+                '₹2K - ₹10K': price >= 2_000 && price < 10_000,
+                '₹10K - ₹50K': price >= 10_000 && price < 50_000,
+                '₹50K+': price >= 50_000,
+            } as Record<string, boolean>)[b] ?? false);
+            const matchesPrice = appliedFilters.Price.length === 0 || appliedFilters.Price.some(inPrice);
+
             // Language filter
             const selectedLangs = appliedFilters.Language;
             const langs: string[] = c.languages || [];
@@ -280,7 +288,7 @@ export default function AllCreatorsScreen() {
                 selectedLangs.length === 0 ||
                 selectedLangs.some((l) => langs.some((have) => have.toLowerCase() === l.toLowerCase()));
 
-            return matchesSearch && matchesCategory && matchesLocation && matchesPlatform && matchesFollowers && matchesLanguage;
+            return matchesSearch && matchesCategory && matchesLocation && matchesPlatform && matchesFollowers && matchesEngagement && matchesViews && matchesPrice && matchesLanguage;
         });
     }, [creators, searchQuery, appliedFilters]);
 
@@ -402,7 +410,7 @@ export default function AllCreatorsScreen() {
                         {FILTER_TABS.map((tab) =>
                             appliedFilters[tab].map((val) => (
                                 <View key={`${tab}-${val}`} style={styles.activeFilterChip}>
-                                    <Text style={styles.activeFilterChipText}>{val}</Text>
+                                    <Text style={styles.activeFilterChipText}>{tab === 'Engagement' ? `Eng. ${val}` : tab === 'Reel views' ? `${val} views` : val}</Text>
                                     <TouchableOpacity
                                         onPress={() => handleRemoveFilterTag(tab, val)}
                                         style={{ marginLeft: 6 }}
@@ -412,7 +420,7 @@ export default function AllCreatorsScreen() {
                                 </View>
                             ))
                         )}
-                        <TouchableOpacity onPress={() => setAppliedFilters({ Categories: [], Platform: [], Location: [], Followers: [], Language: [] })}>
+                        <TouchableOpacity onPress={() => setAppliedFilters(emptyFilters())}>
                             <Text style={styles.clearAllTagsText}>Clear all</Text>
                         </TouchableOpacity>
                     </View>

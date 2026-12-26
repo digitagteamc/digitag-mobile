@@ -25,7 +25,6 @@ import { useAuth } from '../context/AuthContext';
 import { getFeed, getUsersByCategory } from '../services/userService';
 import { RatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
-import { StartingRateLine } from '../Components/RateCard';
 import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { backOrHome } from '../services/homeNavigation';
@@ -123,6 +122,10 @@ const SORT_OPTIONS = [
     'Price: High to Low',
     'Newest Profiles',
     'Most Experienced',
+    // Verified Instagram stats (people without them go last)
+    'Most Followers',
+    'Highest Engagement',
+    'Most Reel Views',
 ];
 
 const EXPERIENCE_RANK: Record<string, number> = {
@@ -539,8 +542,10 @@ export default function CategoryResultsScreen() {
 
             const postBudget = p.budget;
             const hourlyRate = p.hourlyRate || pObj.hourlyRate || owner.hourlyRate;
-            const rawPrice = postBudget || hourlyRate || pObj.budget;
-            const pricingType = postBudget ? 'Per Project' : hourlyRate ? 'Per Hour' : 'Free Collab';
+            // Creators: the lowest price on their rate card counts as a per-project price.
+            const startingRate = owner.startingRate ?? null;
+            const rawPrice = postBudget || hourlyRate || pObj.budget || startingRate;
+            const pricingType = postBudget || (!hourlyRate && startingRate) ? 'Per Project' : hourlyRate ? 'Per Hour' : 'Free Collab';
             // Raw numeric value for Price sorting — priceLabel above is a
             // formatted display string ("₹15k /Project") that can't be
             // sorted directly. Takes the low end of a "X-Y" range.
@@ -568,6 +573,7 @@ export default function CategoryResultsScreen() {
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
                 isFreelancer,
                 instagram: owner.instagram ?? null,
+                startingRate,
                 completedCollabs: owner.completedCollabs ?? 0,
                 experienceLevel: experienceLevelRaw || null,
                 specializations,  // Real user-entered data only, up to 3
@@ -627,6 +633,9 @@ export default function CategoryResultsScreen() {
             list = [...list].sort((a, b) => (b.priceValue ?? -Infinity) - (a.priceValue ?? -Infinity));
         } else if (sort === 'Most Experienced') {
             list = [...list].sort((a, b) => b.experienceRank - a.experienceRank);
+        } else if (sort === 'Most Followers' || sort === 'Highest Engagement' || sort === 'Most Reel Views') {
+            const key = sort === 'Most Followers' ? 'followers' : sort === 'Highest Engagement' ? 'engagementRate' : 'avgReelViews';
+            list = [...list].sort((a, b) => (b.instagram?.[key] ?? -1) - (a.instagram?.[key] ?? -1));
         }
         return list;
     }, [profiles, query, sort, filterLocation, filterExperience, filterPriceMin, filterPriceMax, filterPricingType, filterAvailability]);
@@ -840,7 +849,6 @@ export default function CategoryResultsScreen() {
                         )}
                         {/* Instagram: followers · engagement · avg reel views */}
                         <InstagramStatsLine ig={item.instagram} center size={10.5} style={{ marginTop: 3, paddingHorizontal: 8 }} />
-                            <StartingRateLine rate={item.startingRate} center size={10.5} style={{ marginTop: 3 }} />
 
                         {/* Specializations — horizontal scroller for 3 chips */}
                         {item.specializations.length > 0 && (
