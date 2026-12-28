@@ -131,6 +131,10 @@ function profileChecklistItems(p: ProfileData, isFreelancer: boolean): Checklist
   ];
 }
 
+// Which step of the profile form each checklist item lives on. The form opens
+// there and scrolls to the field (?focus=), instead of at the top of step 1.
+const CHECKLIST_STEP: Record<string, number> = { photo: 2, bio: 1, instagram: 1, youtube: 1, portfolio: 1, rate: 2, skills: 2 };
+
 const PROFILE_REQUIRED_ITEMS = new Set(['my_profile', 'saved', 'my_posts', 'my_collabs', 'report']);
 
 export default function ProfileScreen() {
@@ -1222,7 +1226,10 @@ export default function ProfileScreen() {
                 {profile && (userRole?.toUpperCase() === 'CREATOR' || userRole?.toUpperCase() === 'FREELANCER') && (
                   <ProfileChecklist
                     items={profileChecklistItems(profile, userRole.toUpperCase() === 'FREELANCER')}
-                    onFix={() => router.push((userRole.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator') as any)}
+                    onFix={(key) => router.push({
+                      pathname: userRole.toUpperCase() === 'FREELANCER' ? '/signup/freelancer' : '/signup/creator',
+                      params: { step: String(CHECKLIST_STEP[key] ?? 1), focus: key },
+                    } as any)}
                   />
                 )}
                 {/* Media kit: a web page with their verified stats + rate card, to send to brands */}

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import EmailVerifyModal from '@/Components/EmailVerifyModal';
+import { useFocusField } from '@/Components/useFocusField';
 import IgVerifyModal from '@/Components/IgVerifyModal';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -567,6 +568,8 @@ export default function FreelancerSignup() {
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [prefilling, setPrefilling] = useState(true);
     const [step, setStep] = useState(initialStep);
+    // Profile checklist links open the form at one field (?focus=rate).
+    const { scrollRef, anchor } = useFocusField(params.focus as string | undefined, !prefilling, step);
     const [mode, setMode] = useState<'create' | 'update'>('create');
     const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -1289,6 +1292,7 @@ export default function FreelancerSignup() {
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
             >
                 <ScrollView
+                    ref={scrollRef}
                     className="flex-1 px-6"
                     contentContainerStyle={{   }}
                     showsVerticalScrollIndicator={false}
@@ -1391,6 +1395,7 @@ export default function FreelancerSignup() {
                                     {errors.workTypes ? <Text className="text-red-500 text-[12px] mt-2 ml-1">{errors.workTypes}</Text> : null}
                                 </View>
                             )}
+                            <View {...anchor('bio')} />
                             <FormField
                                 label="Bio / Description"
                                 required
@@ -1402,6 +1407,7 @@ export default function FreelancerSignup() {
                                 maxLength={BIO_MAX_LENGTH}
                                 minLength={BIO_MIN_LENGTH}
                             />
+                            <View {...anchor('portfolio')} />
                             <FormField
                                 label="Portfolio URL"
                                 placeholder="https://yourportfolio.com (optional)"
@@ -1411,7 +1417,7 @@ export default function FreelancerSignup() {
                             />
 
                             {/* Social Media Section */}
-                            <View className="mt-4 mb-8">
+                            <View className="mt-4 mb-8" {...anchor('instagram')}>
                                 <Text className="text-white font-poppins-bold text-xl mb-6">Social media Platforms</Text>
 
                                 {mode === 'update' ? (
@@ -1481,7 +1487,7 @@ export default function FreelancerSignup() {
                     ) : (
                         <>
                             {/* Step 2 View */}
-                            <View className="mb-4">
+                            <View className="mb-4" {...anchor('photo')}>
                                 <Text className="text-white font-poppins-regular text-[13px] mb-4 ml-1 -mt-6">
                                     Profile Photo <Text className="text-red-500">*</Text>
                                 </Text>
@@ -1531,6 +1537,7 @@ export default function FreelancerSignup() {
                                 error={errors.experienceLevel}
                             />
 
+                            <View {...anchor('rate')} />
                             <FormField
                                 label="Hourly Rate (₹, optional)"
                                 placeholder="e.g. 500"
@@ -1555,6 +1562,7 @@ export default function FreelancerSignup() {
                                 error={errors.availability}
                             />
 
+                            <View {...anchor('skills')} />
                             <FormField
                                 label="Skills"
                                 required

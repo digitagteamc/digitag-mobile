@@ -26,6 +26,7 @@ import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import EmailVerifyModal from '../../Components/EmailVerifyModal';
+import { useFocusField } from '../../Components/useFocusField';
 import ProfileTypeDropdown from '../../Components/ui/ProfileTypeDropdown';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationSuggestions } from '../../hooks/useLocationSuggestions';
@@ -787,6 +788,8 @@ export default function CreatorSignup() {
     const [showSuccessModal, setShowSuccessModal] = useState(false);
     const [prefilling, setPrefilling] = useState(true);
     const [step, setStep] = useState(initialStep);
+    // Profile checklist links open the form at one field (?focus=rate).
+    const { scrollRef, anchor } = useFocusField(params.focus as string | undefined, !prefilling, step);
     const [mode, setMode] = useState<'create' | 'update'>('create');
     const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -1125,6 +1128,12 @@ export default function CreatorSignup() {
             next.bio = `Bio must be at least ${BIO_MIN_LENGTH} characters.`;
         } else if (form.bio.trim().length > BIO_MAX_LENGTH) {
             next.bio = `Bio must be ${BIO_MAX_LENGTH} characters or less.`;
+        }
+        // Optional, but if something was typed it should look like a link.
+        const portfolio = form.portfolio.trim();
+        if (portfolio) {
+            const withProtocol = /^https?:\/\//i.test(portfolio) ? portfolio : `https://${portfolio}`;
+            if (!isValidUrl(withProtocol)) next.portfolio = 'Please enter a valid URL.';
         }
         if (mode === 'create') {
             if (!form.instagramHandle.trim()) {
@@ -1503,6 +1512,7 @@ export default function CreatorSignup() {
                 keyboardVerticalOffset={0}
             >
                 <ScrollView
+                    ref={scrollRef}
                     className="flex-1 px-6"
                     contentContainerStyle={{ paddingBottom: 0 }}
                     showsVerticalScrollIndicator={false}
@@ -1572,6 +1582,7 @@ export default function CreatorSignup() {
                                 itemLabel={(i: any) => i.name}
                                 error={errors.category}
                             />
+                            <View {...anchor('bio')} />
                             <FormField
                                 label="Bio / Description"
                                 required
@@ -1583,8 +1594,17 @@ export default function CreatorSignup() {
                                 maxLength={BIO_MAX_LENGTH}
                                 minLength={BIO_MIN_LENGTH}
                             />
+                            <View {...anchor('portfolio')} />
+                            <FormField
+                                label="Portfolio URL"
+                                placeholder="https://yourportfolio.com (optional)"
+                                value={form.portfolio}
+                                onChangeText={(v: string) => setForm({ ...form, portfolio: v })}
+                                error={errors.portfolio}
+                                keyboardType="url"
+                            />
                             {/* Social Media Section */}
-                            <View className="mt-4 mb-8">
+                            <View className="mt-4 mb-8" {...anchor('instagram', 'youtube')}>
                                 <Text className="text-white font-poppins-bold text-xl mb-6">Social Media Presence</Text>
 
                                 {mode === 'update' ? (
@@ -1657,7 +1677,7 @@ export default function CreatorSignup() {
                     ) : (
                         <>
                             {/* Step 2 View */}
-                            <View className="mb-4">
+                            <View className="mb-4" {...anchor('photo')}>
                                 <Text className="text-white font-poppins-regular text-[13px] mb-4 ml-1 -mt-6">
                                     Profile Photo <Text className="text-red-500">*</Text>
                                 </Text>
@@ -1713,6 +1733,7 @@ export default function CreatorSignup() {
                                 error={errors.location}
                             />
 
+                            <View {...anchor('rate')} />
                             <Text className="text-white font-poppins-semibold text-[15px] mt-4 mb-1 ml-1">Rate card (optional)</Text>
                             <Text className="text-[#8E8E9A] text-[12px] mb-3 ml-1">
                                 Your starting price in ₹. Brands see it on your profile before they message you.
