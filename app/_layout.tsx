@@ -25,6 +25,7 @@ import * as Sentry from '@sentry/react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef } from 'react';
+import { startFestivalIcons } from '../services/festivalIcon';
 import { AppState, Platform, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -236,6 +237,8 @@ function RootLayout() {
         Fraunces_600SemiBold_Italic,
         PlayfairDisplay_400Regular,
     });
+
+    useEffect(() => { startFestivalIcons(); }, []);
 
     useEffect(() => {
         SplashScreen.hideAsync().catch(() => {});

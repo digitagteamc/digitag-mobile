@@ -3,4 +3,15 @@
   <color name="iconBackground">#ffffff</color>
   <color name="colorPrimary">#023c69</color>
   <color name="colorPrimaryDark">#0A0A10</color>
+  <color name="iconBackgroundChristmas">#0E4A2C</color>
+  <color name="iconBackgroundDiwali">#1A0F2E</color>
+  <color name="iconBackgroundDussehra">#3B1452</color>
+  <color name="iconBackgroundGaneshChaturthi">#B52A1C</color>
+  <color name="iconBackgroundIndependenceDay">#FFFFFF</color>
+  <color name="iconBackgroundEid">#0B3B3C</color>
+  <color name="iconBackgroundUgadi">#2C2C2C</color>
+  <color name="iconBackgroundHoli">#FFF6EC</color>
+  <color name="iconBackgroundRepublicDay">#0D1B3E</color>
+  <color name="iconBackgroundSankranti">#5BB8FF</color>
+  <color name="iconBackgroundNewYear">#17112B</color>
 </resources>
