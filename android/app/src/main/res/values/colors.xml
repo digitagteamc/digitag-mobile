@@ -3,15 +3,15 @@
   <color name="iconBackground">#ffffff</color>
   <color name="colorPrimary">#023c69</color>
   <color name="colorPrimaryDark">#0A0A10</color>
-  <color name="iconBackgroundChristmas">#0E4A2C</color>
-  <color name="iconBackgroundDiwali">#1A0F2E</color>
-  <color name="iconBackgroundDussehra">#3B1452</color>
-  <color name="iconBackgroundGaneshChaturthi">#B52A1C</color>
-  <color name="iconBackgroundIndependenceDay">#FFFFFF</color>
-  <color name="iconBackgroundEid">#0B3B3C</color>
-  <color name="iconBackgroundUgadi">#2C2C2C</color>
-  <color name="iconBackgroundHoli">#FFF6EC</color>
-  <color name="iconBackgroundRepublicDay">#0D1B3E</color>
-  <color name="iconBackgroundSankranti">#5BB8FF</color>
-  <color name="iconBackgroundNewYear">#17112B</color>
+  <color name="iconBackgroundChristmas">#0D4A2D</color>
+  <color name="iconBackgroundDiwali">#1C0A2A</color>
+  <color name="iconBackgroundDussehra">#341048</color>
+  <color name="iconBackgroundGaneshChaturthi">#B32A18</color>
+  <color name="iconBackgroundIndependenceDay">#FBF7EF</color>
+  <color name="iconBackgroundEid">#0B3D40</color>
+  <color name="iconBackgroundUgadi">#1E1A10</color>
+  <color name="iconBackgroundHoli">#FFF8F0</color>
+  <color name="iconBackgroundRepublicDay">#0C1C45</color>
+  <color name="iconBackgroundSankranti">#55A9F2</color>
+  <color name="iconBackgroundNewYear">#120C2C</color>
 </resources>

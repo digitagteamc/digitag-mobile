@@ -183,7 +183,7 @@
             "ios": "./assets/images/festival-icons/newyear-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/newyear-android.png",
-              "backgroundColor": "#17112B"
+              "backgroundColor": "#120C2C"
             }
           },
           {
@@ -191,7 +191,7 @@
             "ios": "./assets/images/festival-icons/sankranti-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/sankranti-android.png",
-              "backgroundColor": "#5BB8FF"
+              "backgroundColor": "#55A9F2"
             }
           },
           {
@@ -199,7 +199,7 @@
             "ios": "./assets/images/festival-icons/republicday-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/republicday-android.png",
-              "backgroundColor": "#0D1B3E"
+              "backgroundColor": "#0C1C45"
             }
           },
           {
@@ -207,7 +207,7 @@
             "ios": "./assets/images/festival-icons/holi-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/holi-android.png",
-              "backgroundColor": "#FFF6EC"
+              "backgroundColor": "#FFF8F0"
             }
           },
           {
@@ -215,7 +215,7 @@
             "ios": "./assets/images/festival-icons/ugadi-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/ugadi-android.png",
-              "backgroundColor": "#2C2C2C"
+              "backgroundColor": "#1E1A10"
             }
           },
           {
@@ -223,7 +223,7 @@
             "ios": "./assets/images/festival-icons/eid-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/eid-android.png",
-              "backgroundColor": "#0B3B3C"
+              "backgroundColor": "#0B3D40"
             }
           },
           {
@@ -231,7 +231,7 @@
             "ios": "./assets/images/festival-icons/independenceday-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/independenceday-android.png",
-              "backgroundColor": "#FFFFFF"
+              "backgroundColor": "#FBF7EF"
             }
           },
           {
@@ -239,7 +239,7 @@
             "ios": "./assets/images/festival-icons/ganeshchaturthi-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/ganeshchaturthi-android.png",
-              "backgroundColor": "#B52A1C"
+              "backgroundColor": "#B32A18"
             }
           },
           {
@@ -247,7 +247,7 @@
             "ios": "./assets/images/festival-icons/dussehra-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/dussehra-android.png",
-              "backgroundColor": "#3B1452"
+              "backgroundColor": "#341048"
             }
           },
           {
@@ -255,7 +255,7 @@
             "ios": "./assets/images/festival-icons/diwali-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/diwali-android.png",
-              "backgroundColor": "#1A0F2E"
+              "backgroundColor": "#1C0A2A"
             }
           },
           {
@@ -263,7 +263,7 @@
             "ios": "./assets/images/festival-icons/christmas-ios.png",
             "android": {
               "foregroundImage": "./assets/images/festival-icons/christmas-android.png",
-              "backgroundColor": "#0E4A2C"
+              "backgroundColor": "#0D4A2D"
             }
           }
         ]
