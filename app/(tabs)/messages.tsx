@@ -22,11 +22,11 @@ import { isAgencyRole, TEAMC_EMAIL, TEAMC_PHONE, TEAMC_WHATSAPP } from '../../se
 import { listConversations, openConversationWith, searchProfiles } from '../../services/userService';
 import { PAGE_SIZE, toPage, usePagedList } from '../../services/usePagedList';
 import { useRoleTheme } from '../../theme/useRoleTheme';
-import { TAB_FOR_ROLE, useActiveRoleTab } from '../../Components/welcome/activeRoleTab';
+import { useActiveRoleTab } from '../../Components/welcome/activeRoleTab';
+import { chatRoleFilter, setMessageUnreadFromList } from '../../services/messageUnread';
 
 // Messages follows the role tab picked on Home: on the Brand tab only chats with brands show,
 // on the Freelancer tab only chats with freelancers, and so on. Your own role's tab shows them all.
-const ROLE_FOR_TAB: Record<string, string> = { Creator: 'CREATOR', Freelancer: 'FREELANCER', Brand: 'BRAND', Agency: 'AGENCY' };
 const TAB_LABEL: Record<string, string> = { CREATOR: 'creator', FREELANCER: 'freelancer', BRAND: 'brand', AGENCY: 'agency' };
 
 
@@ -134,9 +134,7 @@ function MessagesList() {
 
     // Role of the Home tab in use (the account's own role until a tab is picked).
     const pickedTab = useActiveRoleTab();
-    const pickedRole = ROLE_FOR_TAB[pickedTab ?? TAB_FOR_ROLE[userRole ?? ''] ?? ''] ?? null;
-    // Your own role's tab is your home, so it shows every chat; another role's tab shows only that role's chats.
-    const tabRole = pickedRole && pickedRole !== userRole ? pickedRole : null;
+    const tabRole = chatRoleFilter(pickedTab, userRole);
     const [showAll, setShowAll] = useState(false);
     useEffect(() => { setShowAll(false); }, [tabRole]);
     const roleFilter = showAll ? null : tabRole;
@@ -146,6 +144,12 @@ function MessagesList() {
         if (roleFilter && signedIn && paged.hasMore && !paged.loading && !paged.loadingMore) paged.loadMore();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [roleFilter, signedIn, paged.hasMore, paged.loading, paged.loadingMore, conversations.length]);
+
+    // Keep the nav badge in step with what this list just loaded (all pages loaded so far).
+    useEffect(() => {
+        if (signedIn && !paged.loading && !paged.hasMore) setMessageUnreadFromList(conversations);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [conversations, signedIn, paged.loading, paged.hasMore]);
 
     const filtered = conversations.filter((c) => {
         if (roleFilter && c.other?.role !== roleFilter) return false;

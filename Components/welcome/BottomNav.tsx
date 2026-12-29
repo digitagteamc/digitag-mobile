@@ -6,6 +6,7 @@ import { Image } from '@/Components/ui/AppImage';
 import Svg, { ClipPath, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { A } from './assets';
 import { FILL, T, type SectionProps } from './primitives';
+import { useMessageUnreadCount } from '../../services/messageUnread';
 
 export type BottomNavKey = 'home' | 'explore' | 'messages' | 'profile' | 'shortlist';
 
@@ -132,6 +133,9 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
   const iconKey = (key: BottomNavKey) => `${key}-${key === activeKey ? 'on' : 'off'}`;
   // Active dot sits 10pt in from the active icon's left edge; hidden when that tab isn't in this nav.
   const activeItem = items.find((it) => it.key === activeKey);
+  // Unread chats for the picked role tab (same filter as the Messages list).
+  const unread = useMessageUnreadCount();
+  const badgeColor = typeof v.dot === 'string' ? v.dot : v.active;
   return (
     <>
     <View style={{ position: "absolute", bottom: 0, height: 124, left: "50%", width: 440, marginLeft: -220 }}>
@@ -153,6 +157,12 @@ export default function BottomNav({ onAction, variant = 'creator', activeKey = '
             {it.label}
           </T>
         </React.Fragment>
+      ))}
+      {/* Messages unread badge */}
+      {unread > 0 && items.filter((it) => it.key === 'messages').map((it) => (
+        <View key="unread" pointerEvents="none" style={{ position: "absolute", left: it.iconLeft + 14, top: 53, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: badgeColor, borderWidth: 1.5, borderColor: '#0b0b10', alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ fontFamily: "Poppins_600SemiBold", fontSize: 10, lineHeight: 13, color: '#ffffff' }}>{unread > 9 ? '9+' : unread}</T>
+        </View>
       ))}
       {/* Active Dot */}
       {activeItem && (

@@ -49,6 +49,7 @@ import {
     unblockUser,
 } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
+import { refreshMessageUnread } from '../../services/messageUnread';
 
 const chatBg = require('../../assets/bg-chat.webp');
 const DARK_BUBBLE = '#1E1E26';
@@ -226,6 +227,8 @@ export default function ChatScreen() {
     const router = useRouter();
     const { id } = useLocalSearchParams<{ id: string }>();
     const { token, userId } = useAuth();
+    // Leaving the chat: its messages are read now, so the nav's unread badge drops.
+    useEffect(() => () => { refreshMessageUnread(token); }, [token]);
     const call = useCall();
     const insets = useSafeAreaInsets();
     const myTheme = useRoleTheme();
