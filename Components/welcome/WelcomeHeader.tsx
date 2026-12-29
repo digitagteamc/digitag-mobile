@@ -10,8 +10,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useAuth } from '../../context/AuthContext';
 import { useNotificationCount } from '../../context/NotificationCountContext';
-import { useFestivalKey } from '../../services/festivalIcon';
-import { FESTIVAL_THEMES } from '../../services/festivalThemeData';
+import { useFestivalTheme } from '../../services/festivalTheme';
 import { getFullProfile } from '../../services/userService';
 import { A } from './assets';
 import { EASE, useLoop } from './motion';
@@ -248,8 +247,7 @@ export default function WelcomeHeader({
   const isLoggedIn = Boolean(token);
   const previewing = Boolean(isLoggedIn && ownTab && ownTab !== activeTab);
   const { unreadCount, refreshUnreadCount } = useNotificationCount();
-  const festivalKey = useFestivalKey();
-  const festival = festivalKey ? FESTIVAL_THEMES[festivalKey] : undefined;
+  const festival = useFestivalTheme();
   // Re-check the badge whenever the home page comes back into view (e.g. after reading them).
   useFocusEffect(useCallback(() => { refreshUnreadCount(); }, [refreshUnreadCount]));
 

@@ -5,8 +5,7 @@ import React, { memo } from 'react';
 import { View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { useFestivalKey } from '../../services/festivalIcon';
-import { FESTIVAL_THEMES } from '../../services/festivalThemeData';
+import { useFestivalTheme } from '../../services/festivalTheme';
 import { A } from './assets';
 import { AgencyBanners } from './BrandHeroBanners';
 import FestivalBanner from './FestivalBanner';
@@ -56,8 +55,7 @@ const HeroBanners = memo(function HeroBanners({ variant, onAction }: SectionProp
 export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator', bannerVariant = variant }: SectionProps & { variant?: PanelVariant; bannerVariant?: PanelVariant }) {
   const v = PANEL_VARIANTS[variant];
   // Festival on: its banner replaces the carousel and its colour takes the headline accent.
-  const festivalKey = useFestivalKey();
-  const festival = festivalKey ? FESTIVAL_THEMES[festivalKey] : undefined;
+  const festival = useFestivalTheme();
   const fa = festival?.accent;
   return (
     <>

@@ -1,5 +1,5 @@
 // Festival banner: takes the Home hero carousel's place while a festival is on (see
-// services/festivalIcon.ts → useFestivalKey). Art is a pre-rendered PNG; the copy and the
+// services/festivalTheme.ts → useFestivalTheme). Art is a PNG (bundled, or a server URL); the copy and the
 // button are drawn here so they stay sharp. Coordinates are in the 440pt design canvas.
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';

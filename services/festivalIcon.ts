@@ -15,7 +15,7 @@ import { AppState, type AppStateStatus, Platform } from 'react-native';
  * alias while the app is on screen can close it on some phones.
  *
  * The same schedule drives the Home festival theme (banner, greeting, colours):
- * useFestivalKey() gives the festival that's on now, or null.
+ * useCurrentFestival() gives the festival on now (and any server theme override).
  */
 
 // Schedule key -> native icon name, as listed in app.json's
@@ -34,7 +34,13 @@ const ICONS: Record<string, string> = {
     christmas: 'Christmas',
 };
 
-type Entry = { iconKey: string; startsAt: string; endsAt: string };
+/** Server override of a festival's Home theme; any field left out keeps the built-in design. */
+export type ThemeOverride = Partial<{
+    greeting: string; kicker: string; title1: string; title2: string; sub: string; cta: string;
+    action: 'post' | 'profile'; accent: string; accent2: string; tint: string; ctaBg: string; ctaFg: string;
+    bannerUrl: string; decoUrl: string;
+}>;
+type Entry = { iconKey: string; startsAt: string; endsAt: string; theme?: ThemeOverride };
 type NativeIcons = {
     supportsAlternateIcons: boolean;
     setAlternateAppIcon(name: string | null): Promise<string | null>;
@@ -54,15 +60,20 @@ let fetchedAt = 0;
 let started = false;
 let busy = false;
 
-/** The festival key on at `now` (e.g. 'diwali'), or null. */
-export function festivalFor(entries: Entry[], now = Date.now()): string | null {
+/** The schedule entry on at `now`, or null. */
+function entryFor(entries: Entry[], now = Date.now()): Entry | null {
     let best: Entry | null = null;
     for (const e of entries) {
         const start = Date.parse(e.startsAt), end = Date.parse(e.endsAt);
         if (!ICONS[e.iconKey] || !(start <= now && now < end)) continue;
         if (!best || start > Date.parse(best.startsAt)) best = e; // overlap: the later one wins
     }
-    return best ? best.iconKey : null;
+    return best;
+}
+
+/** The festival key on at `now` (e.g. 'diwali'), or null. */
+export function festivalFor(entries: Entry[], now = Date.now()): string | null {
+    return entryFor(entries, now)?.iconKey ?? null;
 }
 
 /** The native icon name that should show at `now`, or null for the normal icon. */
@@ -72,19 +83,23 @@ export function iconFor(entries: Entry[], now = Date.now()): string | null {
 }
 
 // ─── Current festival, for the Home theme ───
-let currentKey: string | null = null;
+export type CurrentFestival = { key: string; theme?: ThemeOverride } | null;
+let current: CurrentFestival = null;
+let currentSig = '';
 const listeners = new Set<() => void>();
 function publish() {
-    const next = festivalFor(schedule);
-    if (next === currentKey) return;
-    currentKey = next;
+    const e = entryFor(schedule);
+    const sig = e ? `${e.iconKey}|${JSON.stringify(e.theme ?? null)}` : '';
+    if (sig === currentSig) return;
+    currentSig = sig;
+    current = e ? { key: e.iconKey, theme: e.theme } : null;
     listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
-/** The festival that's on now (a FESTIVAL_THEMES key), or null on a normal day. */
-export function useFestivalKey(): string | null {
-    return useSyncExternalStore(subscribe, () => currentKey, () => currentKey);
+/** The festival that's on now (key + any server override), or null on a normal day. */
+export function useCurrentFestival(): CurrentFestival {
+    return useSyncExternalStore(subscribe, () => current, () => current);
 }
 
 async function loadCached() {
