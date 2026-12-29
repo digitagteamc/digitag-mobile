@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FESTIVAL_PREVIEW_ENABLED } from '../services/festivalIcon';
 
 interface AccountItem {
   id: string;
@@ -119,22 +118,6 @@ export default function SettingsScreen() {
               ))}
             </View>
           </View>
-
-          {/* ── TESTING (dev builds / dev-API APKs only) ── */}
-          {FESTIVAL_PREVIEW_ENABLED && (
-            <View className="px-5 mb-8">
-              <Text className="text-white text-[17px] font-poppins-semibold mb-4">Testing</Text>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => router.push('/festival-preview' as any)}
-                className="flex-row items-center bg-[#121212] border border-[#2A2A2A] rounded-3xl py-4 px-5"
-              >
-                <Ionicons name="sparkles-outline" size={22} color="#FFB43A" style={{ marginRight: 14 }} />
-                <Text className="text-[#E0E0E0] text-[15px] flex-1 font-poppins-medium">Festival themes (test)</Text>
-                <Ionicons name="chevron-forward" size={20} color="#E0E0E0" />
-              </TouchableOpacity>
-            </View>
-          )}
         </ScrollView>
 
         {/* ── APP VERSION FOOTER ── */}
