@@ -188,7 +188,7 @@ export default function GigDetailScreen() {
                         {posted === '1' && gig.isMine && (
                             <View style={[styles.banner, { borderColor: theme.border, backgroundColor: theme.soft }]}>
                                 <Ionicons name="checkmark-circle" size={18} color={theme.primary} />
-                                <Text style={styles.bannerText}>Gig posted. Freelancers with matching skills have been notified.</Text>
+                                <Text style={styles.bannerText}>Gig posted. Freelancers with matching skills get an alert, and everyone can find it in Gigs.</Text>
                             </View>
                         )}
 
@@ -253,7 +253,7 @@ export default function GigDetailScreen() {
                                 </Text>
                                 {!gig.applicants?.length ? (
                                     <Text style={styles.muted}>
-                                        {gig.status === 'CLOSED' ? 'This gig is closed.' : 'No applications yet. We notified freelancers with matching skills.'}
+                                        {gig.status === 'CLOSED' ? 'This gig is closed.' : 'No applications yet. Freelancers with matching skills get an alert, and others can find it in Gigs.'}
                                     </Text>
                                 ) : gig.applicants.map((a) => {
                                     const hired = a.status === 'ACCEPTED' || a.status === 'COMPLETED';

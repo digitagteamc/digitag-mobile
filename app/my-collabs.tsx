@@ -20,7 +20,7 @@ import CollabTracker from '../Components/CollabTracker';
 import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
-import { completeCollab, listCollaborations, submitCollabContent } from '../services/userService';
+import { cancelCollaboration, completeCollab, listCollaborations, submitCollabContent } from '../services/userService';
 import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import { isCompanyRole } from '../services/roles';
@@ -32,7 +32,7 @@ export default function MyCollabsScreen() {
   const [completing, setCompleting] = useState<string | null>(null);
   // A COLLAB_DECLINED notification tap deep-links straight to the Rejected tab.
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<'collabs' | 'rejected'>(tabParam === 'rejected' ? 'rejected' : 'collabs');
+  const [tab, setTab] = useState<'collabs' | 'requested' | 'rejected'>(tabParam === 'rejected' ? 'rejected' : tabParam === 'requested' ? 'requested' : 'collabs');
 
   const isCreator = userRole === 'CREATOR';
   // Collab being rated in the sheet (id + name + existing review, if any).
@@ -77,17 +77,34 @@ export default function MyCollabsScreen() {
   };
 
   // Each tab pages on the server (20 at a time): Collabs = accepted +
-  // completed, Rejected = declined.
-  const pagedFor = (status: string) => async (page: number) =>
-    toPage<any>(await listCollaborations(token!, { direction: 'all', status }, { page, limit: PAGE_SIZE }));
+  // completed, Requested = requests I sent that are still waiting, Rejected = declined.
+  const pagedFor = (status: string, direction: 'all' | 'outgoing' = 'all') => async (page: number) =>
+    toPage<any>(await listCollaborations(token!, { direction, status }, { page, limit: PAGE_SIZE }));
   const activeList = usePagedList<any>(pagedFor('ACCEPTED,COMPLETED'), { enabled: !!token });
+  const requestedList = usePagedList<any>(pagedFor('PENDING', 'outgoing'), { enabled: !!token });
   const rejectedList = usePagedList<any>(pagedFor('DECLINED'), { enabled: !!token });
-  const list = tab === 'rejected' ? rejectedList : activeList;
+  const list = tab === 'rejected' ? rejectedList : tab === 'requested' ? requestedList : activeList;
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const handleCancel = (collabId: string, otherName: string) => {
+    Alert.alert('Cancel request?', `${otherName} won't see this request any more.`, [
+      { text: 'Keep', style: 'cancel' },
+      {
+        text: 'Cancel request', style: 'destructive', onPress: async () => {
+          setCancelling(collabId);
+          const res = await cancelCollaboration(token!, collabId);
+          setCancelling(null);
+          if (res.success) requestedList.setItems((prev) => prev.filter((c) => c.id !== collabId));
+          else Alert.alert('Could not cancel', res.error || 'Please try again.');
+        },
+      },
+    ]);
+  };
   const collabs = list.items;
   const loading = list.loading;
   // Row updates (completed, reviewed) apply to whichever list holds the row.
   const setAllCollabs = (fn: (prev: any[]) => any[]) => {
     activeList.setItems(fn);
+    requestedList.setItems(fn);
     rejectedList.setItems(fn);
   };
 
@@ -101,6 +118,7 @@ export default function MyCollabsScreen() {
       if (firstFocus.current) { firstFocus.current = false; return; }
       if (!token) return;
       activeList.reload();
+      requestedList.reload();
       rejectedList.reload();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [token])
@@ -158,6 +176,10 @@ export default function MyCollabsScreen() {
           <Text className="text-[14px]" style={{ fontFamily: 'Poppins_600SemiBold', color: tab === 'collabs' ? theme.primary : '#8A8A99' }}>Collabs</Text>
           {tab === 'collabs' && <View style={{ height: 2, borderRadius: 1, marginTop: 8, backgroundColor: theme.primary }} />}
         </TouchableOpacity>
+        <TouchableOpacity className="py-3 mr-7" onPress={() => setTab('requested')} activeOpacity={0.75}>
+          <Text className="text-[14px]" style={{ fontFamily: 'Poppins_600SemiBold', color: tab === 'requested' ? theme.primary : '#8A8A99' }}>Requested</Text>
+          {tab === 'requested' && <View style={{ height: 2, borderRadius: 1, marginTop: 8, backgroundColor: theme.primary }} />}
+        </TouchableOpacity>
         <TouchableOpacity className="py-3" onPress={() => setTab('rejected')} activeOpacity={0.75}>
           <Text className="text-[14px]" style={{ fontFamily: 'Poppins_600SemiBold', color: tab === 'rejected' ? theme.primary : '#8A8A99' }}>Rejected</Text>
           {tab === 'rejected' && <View style={{ height: 2, borderRadius: 1, marginTop: 8, backgroundColor: theme.primary }} />}
@@ -177,7 +199,7 @@ export default function MyCollabsScreen() {
         >
           {collabs.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>
-              {tab === 'rejected' ? 'No rejected collabs.' : 'No collabs found.'}
+              {tab === 'rejected' ? 'No rejected collabs.' : tab === 'requested' ? 'No pending requests. Requests you send show here until they reply.' : 'No collabs found.'}
             </Text>
           ) : (
             collabs.map(collab => {
@@ -197,6 +219,7 @@ export default function MyCollabsScreen() {
               // the Freelancer when working with a Creator (mirrors the backend).
               const iAmDoer = isCompanyRole(other?.role) || (!isCompanyRole(userRole) && !isCreator && other?.role === 'CREATOR');
               const isActive = collab.status === 'ACCEPTED';
+              const isPending = collab.status === 'PENDING';
               const contentSent = !!collab.contentSubmittedAt;
 
               return (
@@ -236,7 +259,9 @@ export default function MyCollabsScreen() {
                     </View>
                     <View
                       className="rounded-full border px-2.5 py-[5px]"
-                      style={isDeclined
+                      style={isPending
+                        ? { backgroundColor: 'rgba(245,158,11,0.12)', borderColor: 'rgba(245,158,11,0.3)' }
+                        : isDeclined
                         ? { backgroundColor: 'rgba(239,68,68,0.12)', borderColor: 'rgba(239,68,68,0.3)' }
                         : isCompleted
                           ? { backgroundColor: 'rgba(100,100,100,0.12)', borderColor: 'rgba(100,100,100,0.3)' }
@@ -245,15 +270,34 @@ export default function MyCollabsScreen() {
                     >
                       <Text
                         className="text-[11px] font-semibold"
-                        style={{ fontFamily: 'Poppins_600SemiBold', color: isDeclined ? '#EF4444' : isCompleted ? '#8A8A99' : '#10B981' }}
+                        style={{ fontFamily: 'Poppins_600SemiBold', color: isPending ? '#F59E0B' : isDeclined ? '#EF4444' : isCompleted ? '#8A8A99' : '#10B981' }}
                       >
-                        {isDeclined ? 'Declined' : isCompleted ? 'Completed' : 'Active'}
+                        {isPending ? 'Pending' : isDeclined ? 'Declined' : isCompleted ? 'Completed' : 'Active'}
                       </Text>
                     </View>
                   </TouchableOpacity>
 
                   {/* Requested → Accepted → Content sent → Completed → Reviewed */}
                   {!isDeclined && <CollabTracker collab={collab} color={theme.primary} />}
+
+                  {isPending && iAmSender && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+                      <Text className="text-[#8A8A99] text-[12px]" style={{ fontFamily: 'Poppins_400Regular', flex: 1, marginRight: 10 }}>
+                        Waiting for {otherName} to reply
+                      </Text>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        disabled={cancelling === collab.id}
+                        onPress={() => handleCancel(collab.id, otherName)}
+                        className="rounded-full border px-3.5 py-1.5"
+                        style={{ borderColor: 'rgba(239,68,68,0.4)' }}
+                      >
+                        <Text className="text-[12px]" style={{ fontFamily: 'Poppins_600SemiBold', color: '#EF4444' }}>
+                          {cancelling === collab.id ? 'Cancelling…' : 'Cancel request'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
 
                   {/* Delivering side: say the work is sent (optional link) */}
                   {iAmDoer && isActive && !contentSent && (
