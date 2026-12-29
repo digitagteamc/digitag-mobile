@@ -1149,7 +1149,7 @@ export default function ProfileScreen() {
                     className="flex-row items-baseline gap-1.5"
                     onPress={() => router.push('/followers' as any)}
                   >
-                    <Text className="text-white text-[15px]" style={{ fontFamily: 'Poppins_700Bold' }}>{fmtCount(followerCount)}</Text>
+                    <Text className="text-white text-[15px]" style={{ fontFamily: 'Poppins_700Bold' }}>{followerCount ? fmtCount(followerCount) : '0'}</Text>
                     <Text className="text-[#888] text-[13px]" style={{ fontFamily: 'Poppins_400Regular' }}>Followers</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -1157,7 +1157,7 @@ export default function ProfileScreen() {
                     className="flex-row items-baseline gap-1.5"
                     onPress={() => router.push('/following' as any)}
                   >
-                    <Text className="text-white text-[15px]" style={{ fontFamily: 'Poppins_700Bold' }}>{fmtCount(followingCount)}</Text>
+                    <Text className="text-white text-[15px]" style={{ fontFamily: 'Poppins_700Bold' }}>{followingCount ? fmtCount(followingCount) : '0'}</Text>
                     <Text className="text-[#888] text-[13px]" style={{ fontFamily: 'Poppins_400Regular' }}>Following</Text>
                   </TouchableOpacity>
                 </View>

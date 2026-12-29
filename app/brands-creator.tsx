@@ -684,14 +684,14 @@ export default function BrandsCreatorScreen() {
                                 >
                                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <Ionicons name="logo-youtube" size={26} color="#FF0000" />
-                                        <Ionicons name="add" size={20} color="#8E8E93" />
+                                        {ytHandle ? <Ionicons name="open-outline" size={16} color="#8E8E93" /> : null}
                                     </View>
                                     <View>
                                         <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
                                             Youtube
                                         </Text>
                                         <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            {ytHandle ? `@${ytHandle}` : 'Add youtube link'}
+                                            {ytHandle ? `@${ytHandle}` : 'Not linked'}
                                         </Text>
                                     </View>
                                 </LinearGradient>
@@ -734,14 +734,14 @@ export default function BrandsCreatorScreen() {
                                 >
                                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <FontAwesome6 name="x-twitter" size={22} color="#FFFFFF" style={{ marginTop: 2 }} />
-                                        <Ionicons name="add" size={20} color="#8E8E93" />
+                                        {twHandle ? <Ionicons name="open-outline" size={16} color="#8E8E93" /> : null}
                                     </View>
                                     <View>
                                         <Text style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.medium }}>
                                             Twitter
                                         </Text>
                                         <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            {twHandle ? `@${twHandle}` : 'Add twitter link'}
+                                            {twHandle ? `@${twHandle}` : 'Not linked'}
                                         </Text>
                                     </View>
                                 </LinearGradient>

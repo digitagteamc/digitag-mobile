@@ -104,6 +104,11 @@ export function routeNotificationData(router: ReturnType<typeof useRouter>, data
             // A TV / YouTube channel moved or replied on my ad request — open that request.
             router.push({ pathname: '/my-ad-requests', params: data.adRequestId ? { requestId: data.adRequestId } : {} } as any);
             break;
+        case 'CELEBRITY_REQUEST_UPDATE':
+            // TeamC moved my celebrity request (contacted / accepted / declined). There's no
+            // single-celebrity endpoint to load a profile from an id, so open the list.
+            router.push('/celebrities' as any);
+            break;
         case 'CAMPAIGN_CLOSED':
             // My campaign hit its deadline or filled every slot.
             router.push('/brands/campaign' as any);

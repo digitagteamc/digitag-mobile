@@ -82,14 +82,14 @@ export default function ProfileViewersScreen() {
             See who&apos;s checking you out
           </Text>
           <Text className="text-[#8A8A99] text-[14px] text-center leading-5" style={{ fontFamily: 'Poppins_400Regular' }}>
-            Who Viewed My Profile is a Premium feature. Upgrade to see everyone who&apos;s recently visited your profile.
+            Who Viewed My Profile is a Premium feature. Premium is coming soon. We&apos;ll let you know when you can see everyone who visited your profile.
           </Text>
           <TouchableOpacity
-            onPress={() => router.push('/(tabs)/profile' as any)}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile' as any))}
             className="mt-6 rounded-full px-6 py-3"
             style={{ backgroundColor: theme.primary }}
           >
-            <Text className="text-white text-[14px]" style={{ fontFamily: 'Poppins_600SemiBold' }}>Go to Upgrade</Text>
+            <Text className="text-white text-[14px]" style={{ fontFamily: 'Poppins_600SemiBold' }}>Got it</Text>
           </TouchableOpacity>
         </View>
       ) : (
