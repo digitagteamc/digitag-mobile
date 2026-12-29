@@ -22,6 +22,12 @@ import { isAgencyRole, TEAMC_EMAIL, TEAMC_PHONE, TEAMC_WHATSAPP } from '../../se
 import { listConversations, openConversationWith, searchProfiles } from '../../services/userService';
 import { PAGE_SIZE, toPage, usePagedList } from '../../services/usePagedList';
 import { useRoleTheme } from '../../theme/useRoleTheme';
+import { TAB_FOR_ROLE, useActiveRoleTab } from '../../Components/welcome/activeRoleTab';
+
+// Messages follows the role tab picked on Home: on the Brand tab only chats with brands show,
+// on the Freelancer tab only chats with freelancers, and so on. Your own role's tab shows them all.
+const ROLE_FOR_TAB: Record<string, string> = { Creator: 'CREATOR', Freelancer: 'FREELANCER', Brand: 'BRAND', Agency: 'AGENCY' };
+const TAB_LABEL: Record<string, string> = { CREATOR: 'creator', FREELANCER: 'freelancer', BRAND: 'brand', AGENCY: 'agency' };
 
 
 function formatTime(dateStr: string | null | undefined) {
@@ -126,7 +132,23 @@ function MessagesList() {
 
     const onRefresh = paged.refresh;
 
+    // Role of the Home tab in use (the account's own role until a tab is picked).
+    const pickedTab = useActiveRoleTab();
+    const pickedRole = ROLE_FOR_TAB[pickedTab ?? TAB_FOR_ROLE[userRole ?? ''] ?? ''] ?? null;
+    // Your own role's tab is your home, so it shows every chat; another role's tab shows only that role's chats.
+    const tabRole = pickedRole && pickedRole !== userRole ? pickedRole : null;
+    const [showAll, setShowAll] = useState(false);
+    useEffect(() => { setShowAll(false); }, [tabRole]);
+    const roleFilter = showAll ? null : tabRole;
+    const roleLabel = roleFilter ? TAB_LABEL[roleFilter] : null;
+    // The list loads 20 at a time; with a role filter keep loading so older chats with that role still show.
+    useEffect(() => {
+        if (roleFilter && signedIn && paged.hasMore && !paged.loading && !paged.loadingMore) paged.loadMore();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [roleFilter, signedIn, paged.hasMore, paged.loading, paged.loadingMore, conversations.length]);
+
     const filtered = conversations.filter((c) => {
+        if (roleFilter && c.other?.role !== roleFilter) return false;
         if (!search.trim()) return true;
         const q = search.trim().toLowerCase();
         const name = (c.other?.name || '').toLowerCase();
@@ -155,7 +177,9 @@ function MessagesList() {
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                     <Text style={styles.title}>Messages</Text>
-                    <Text style={styles.subtitle}>Your Collab Conversations</Text>
+                    <Text style={styles.subtitle}>
+                        {roleLabel ? `Your chats with ${roleLabel}s` : 'Your Collab Conversations'}
+                    </Text>
                 </View>
             </View>
 
@@ -221,10 +245,19 @@ function MessagesList() {
             ) : filtered.length === 0 ? (
                 <View style={styles.emptyBox}>
                     <Ionicons name="chatbubbles-outline" size={48} color="#3A3A47" />
-                    <Text style={styles.emptyTitle}>No conversations yet</Text>
+                    <Text style={styles.emptyTitle}>{roleLabel ? `No ${roleLabel} chats yet` : 'No conversations yet'}</Text>
                     <Text style={styles.emptySubtitle}>
-                        Accepted collab requests open a chat here. Send or accept a request to get started.
+                        {roleFilter === 'AGENCY'
+                            ? 'Agencies connect with you through the TeamC team, so their chats don’t show here.'
+                            : roleLabel
+                                ? `Chats with ${roleLabel}s show here once a collab request is accepted. Switch the role tab on Home to see your other chats.`
+                                : 'Accepted collab requests open a chat here. Send or accept a request to get started.'}
                     </Text>
+                    {roleFilter && conversations.length > 0 && (
+                        <TouchableOpacity onPress={() => setShowAll(true)} style={{ marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 99, borderWidth: 1, borderColor: accentColor }}>
+                            <Text style={{ color: accentColor, fontFamily: 'Poppins_500Medium', fontSize: 13 }}>Show all chats</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             ) : (
                 <FlatList
