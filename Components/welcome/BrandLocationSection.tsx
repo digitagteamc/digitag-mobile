@@ -51,10 +51,44 @@ function buildBrandLocationSection(P: Tone) {
     params: { title: `Creators in ${city}`, role: 'CREATOR', location: city },
   });
 
+  // Neighbourhoods people type as their city: shown with their metro's picture.
+  const LOCALITY: Record<string, string> = {
+    madhapur: 'hyderabad', gachibowli: 'hyderabad', 'hitech city': 'hyderabad', 'hi-tech city': 'hyderabad', kondapur: 'hyderabad',
+    kukatpally: 'hyderabad', 'banjara hills': 'hyderabad', 'jubilee hills': 'hyderabad', ameerpet: 'hyderabad', secunderabad: 'hyderabad',
+    begumpet: 'hyderabad', miyapur: 'hyderabad', manikonda: 'hyderabad', 'lb nagar': 'hyderabad', dilsukhnagar: 'hyderabad', uppal: 'hyderabad', kompally: 'hyderabad',
+    andheri: 'mumbai', bandra: 'mumbai', thane: 'mumbai', 'navi mumbai': 'mumbai', powai: 'mumbai', borivali: 'mumbai',
+    noida: 'delhi', ghaziabad: 'delhi', dwarka: 'delhi',
+    whitefield: 'bengaluru', koramangala: 'bengaluru', indiranagar: 'bengaluru', 'electronic city': 'bengaluru', hsr: 'bengaluru',
+    'pimpri': 'pune', 'chinchwad': 'pune', hinjewadi: 'pune',
+  };
+  const lookupIn = (table: Record<string, string | number>, text: string) => {
+    const key = Object.keys(table).find((k) => new RegExp(`\\b${k.replace(/[-]/g, '\\$&')}\\b`).test(text));
+    return key ? table[key] : undefined;
+  };
+  /** Picture for a free-text city: the city, its metro, then its state's photo. */
+  function artFor(city: string): number | undefined {
+    const text = city.toLowerCase().trim();
+    if (CITY_ART[text]) return CITY_ART[text];
+    const metro = lookupIn(CITY_ART, text) as number | undefined; // "Hyderabad, Telangana"
+    if (metro) return metro;
+    const viaLocality = lookupIn(LOCALITY, text) as string | undefined;
+    if (viaLocality) return CITY_ART[viaLocality];
+    const state = stateIdOf(text);
+    return state ? STATE_ART[state] : undefined;
+  }
+
   function CityArt({ city, width, height }: { city: string; width: number; height: number }) {
-    const art = CITY_ART[city.toLowerCase()];
-    if (art) return <Image source={art} resizeMode="stretch" style={{ width, height }} />;
-    return <LinearGradient colors={[P.c('#9fd3ff'), P.c('#dfefff')]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ width, height }} />;
+    const art = artFor(city);
+    if (art) return <Image source={art} resizeMode="cover" style={{ width, height }} />;
+    return (
+      <View style={{ width, height }}>
+        <LinearGradient colors={[P.c('#9fd3ff'), P.c('#dfefff')]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={FILL} />
+        {/* Unknown place: a simple skyline so the card isn't an empty block. */}
+        <Svg width={width} height={height * 0.5} viewBox="0 0 100 50" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, bottom: 0 }}>
+          <Path d="M0 50V30h8v-8h6v12h6V18h10v14h5V10h9v22h6V24h8v10h7V16h8v18h6v-6h8v8h6V26h7v24z" fill={P.c('#7fb3ea')} opacity={0.55} />
+        </Svg>
+      </View>
+    );
   }
 
   function CityCard({ c, onAction }: { c: CityStat; onAction: SectionProps['onAction'] }) {

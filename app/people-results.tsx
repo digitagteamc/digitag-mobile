@@ -34,26 +34,28 @@ export default function PeopleResultsScreen() {
 
     const load = useCallback(async () => {
         if (!token) { setLoading(false); return; }
-        // A whole state: people write their city or their state, so match both here. Reads the full list page by
-        // page, or searches each city / state name when that takes fewer requests (the API is rate limited).
+        // A whole state: people write their city or their state, so ask for any of the
+        // state's names in one query (`locations`) and keep the ones that really are in
+        // the state. Pages are read one after another (the API is rate limited, and a
+        // burst of parallel requests used to drop people). A server without `locations`
+        // returns everyone, page by page, and the state filter below still applies.
         if (params.state) {
             const state = params.state;
-            const fetchPeople = async (opts: { page?: number; location?: string }) =>
-                getFollowSuggestions(token, { limit: 50, role: params.role, ...opts });
-            const first = await fetchPeople({ page: 1 });
-            const inState = (rows: any[]) =>
-                [...new Map(rows.filter((p) => stateIdOf(p.location) === state).map((p) => [p.id, p])).values()];
-            // Show the first matches right away; the rest are added when they arrive.
-            const early = inState(first.data);
-            if (early.length) { setPeople(early); setLoading(false); }
-            const pages = first.meta?.totalPages ?? 1;
             const terms = stateSearchTerms(state);
-            const rest = await Promise.all(
-                pages - 1 <= terms.length
-                    ? Array.from({ length: Math.max(0, pages - 1) }, (_, i) => fetchPeople({ page: i + 2 }))
-                    : terms.map((location) => fetchPeople({ location })),
-            );
-            setPeople(inState([first, ...rest].flatMap((r) => r.data as any[])));
+            const found = new Map<string, any>();
+            for (let page = 1; page <= 10; page++) {
+                let res = await getFollowSuggestions(token, { limit: 50, role: params.role, page, locations: terms, includeFollowed: true });
+                if (!res.success) {
+                    await new Promise((r) => setTimeout(r, 800)); // one retry
+                    res = await getFollowSuggestions(token, { limit: 50, role: params.role, page, locations: terms, includeFollowed: true });
+                }
+                if (!res.success) break;
+                for (const p of res.data as any[]) if (p?.id && stateIdOf(p.location) === state) found.set(p.id, p);
+                // Show matches as they arrive.
+                if (found.size) { setPeople([...found.values()]); setLoading(false); }
+                if (!res.meta?.hasNextPage) break;
+            }
+            setPeople([...found.values()]);
             setLoading(false);
             return;
         }
@@ -62,6 +64,7 @@ export default function PeopleResultsScreen() {
             role: params.role,
             location: params.location,
             categorySlug: params.categorySlug,
+            includeFollowed: true,
         });
         if (res.success) setPeople(res.data);
         setLoading(false);

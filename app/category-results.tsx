@@ -448,6 +448,14 @@ export default function CategoryResultsScreen() {
 
     useEffect(() => { load(); }, [load]);
 
+    // Sorting happens on the phone, so a sort other than the feed's own order
+    // pulls in the rest of the category first (30 per page, up to 300 people);
+    // otherwise "Most Followers" would only reorder the first page.
+    const sortNeedsAll = !['Recommended', 'Most Relevant'].includes(sort);
+    useEffect(() => {
+        if (sortNeedsAll && categoryHasMore && !loadingMore && !loading && categoryPage < 10) loadMoreProfiles();
+    }, [sortNeedsAll, categoryHasMore, loadingMore, loading, categoryPage, loadMoreProfiles]);
+
     // One card per unique profile (not one per post), filtered to this
     // category — sourced from both post authors (existing behavior) and
     // getUsersByCategory (every other matching profile in the app that
@@ -573,6 +581,10 @@ export default function CategoryResultsScreen() {
                 role: categoryNames[0] || (isFreelancer ? 'Freelancer' : 'Creator'),
                 isFreelancer,
                 instagram: owner.instagram ?? null,
+                // Verified Instagram count first, else the number the person typed on
+                // their profile, so "Most Followers" still orders people who haven't
+                // verified (and works on servers that don't send verified stats).
+                followerSortValue: owner.instagram?.followers ?? (Number(pObj.instagramFollowers ?? owner.instagramFollowers) || null),
                 startingRate,
                 completedCollabs: owner.completedCollabs ?? 0,
                 experienceLevel: experienceLevelRaw || null,
@@ -634,8 +646,9 @@ export default function CategoryResultsScreen() {
         } else if (sort === 'Most Experienced') {
             list = [...list].sort((a, b) => b.experienceRank - a.experienceRank);
         } else if (sort === 'Most Followers' || sort === 'Highest Engagement' || sort === 'Most Reel Views') {
-            const key = sort === 'Most Followers' ? 'followers' : sort === 'Highest Engagement' ? 'engagementRate' : 'avgReelViews';
-            list = [...list].sort((a, b) => (b.instagram?.[key] ?? -1) - (a.instagram?.[key] ?? -1));
+            const value = (c: any): number => (sort === 'Most Followers' ? c.followerSortValue
+                : sort === 'Highest Engagement' ? c.instagram?.engagementRate : c.instagram?.avgReelViews) ?? -1;
+            list = [...list].sort((a, b) => value(b) - value(a));
         }
         return list;
     }, [profiles, query, sort, filterLocation, filterExperience, filterPriceMin, filterPriceMax, filterPricingType, filterAvailability]);

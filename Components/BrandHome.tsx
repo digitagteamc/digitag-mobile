@@ -598,7 +598,7 @@ function BrandCtaFooter() {
                         </TouchableOpacity>
                     </View>
                     <TouchableOpacity activeOpacity={0.85} onPress={() => openUrl(DIGITAG_WHATSAPP_URL)} style={contactButton}>
-                        <Ionicons name="chatbubble-outline" size={u(19)} color="#2F8CF0" />
+                        <Ionicons name="logo-whatsapp" size={u(20)} color="#2F8CF0" />
                     </TouchableOpacity>
                     <TouchableOpacity activeOpacity={0.85} onPress={() => openUrl(DIGITAG_PHONE_URL)} style={contactButton}>
                         <Ionicons name="call-outline" size={u(19)} color="#2F8CF0" />

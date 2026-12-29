@@ -3,6 +3,7 @@
 // (celebrities, YouTube channels, brand deals) return nothing when logged out.
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { checklistPercent, hasRateCard, profileChecklist } from '../../services/profileChecklist';
 import { isCompanyRole } from '../../services/roles';
 import {
     getBrandDirectory,
@@ -239,27 +240,26 @@ export function useProfileCompletion() {
     const { token, userRole } = useAuth();
     const role = userRole === 'CREATOR' || userRole === 'FREELANCER' ? userRole : null;
     return useLoad<ProfileCompletion | null>(null, async (t) => {
+        // Same tasks as the Profile tab's checklist (services/profileChecklist), so both show one number.
         const res = role === 'FREELANCER' ? await getMyFreelancerProfile(t as string) : await getMyCreatorProfile(t as string);
         const p = res.success ? (res.data?.profile ?? res.data) : null;
         if (!p) return null;
-        const checks: [boolean, string][] = [
-            [filled(p.profilePicture), 'Add a profile photo'],
-            [filled(p.bio), 'Write a short bio'],
-            [filled(p.location), 'Add your city'],
-            [filled(p.categoryId) || filled(p.categories), 'Pick your categories'],
-            [filled(p.instagramHandle) || filled(p.youtubeHandle) || filled(p.facebookHandle) || filled(p.twitterHandle), 'Link a social account'],
-            role === 'FREELANCER'
-                ? [filled(p.skills), 'Add your skills']
-                : [filled(p.languages) || filled(p.language), 'Add your languages'],
-            [filled(p.portfolioUrl), 'Add your portfolio'],
-        ];
-        const done = checks.filter(([ok]) => ok).length;
+        const isFreelancer = role === 'FREELANCER';
+        const items = profileChecklist({
+            profilePicture: p.profilePicture,
+            bio: p.bio,
+            instagramVerified: Array.isArray(p.instagramAccounts) && p.instagramAccounts.length > 0,
+            hasRate: isFreelancer ? Number(p.hourlyRate) > 0 : hasRateCard(p),
+            skills: Array.isArray(p.skills) ? p.skills : null,
+            portfolioUrl: p.portfolioUrl,
+        }, isFreelancer);
+        const done = items.filter((i) => i.done).length;
         return {
             role: role as 'CREATOR' | 'FREELANCER',
-            percent: Math.round((done / checks.length) * 100),
+            percent: checklistPercent(items),
             done,
-            total: checks.length,
-            next: checks.find(([ok]) => !ok)?.[1] ?? null,
+            total: items.length,
+            next: items.find((i) => !i.done)?.label ?? null,
             photo: p.profilePicture || null,
         };
     }, [role], Boolean(token && role));

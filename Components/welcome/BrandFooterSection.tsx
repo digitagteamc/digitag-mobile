@@ -4,6 +4,7 @@
 // chat + call buttons and the Instagram follow line. Everything enters in a stagger (keyframes in motionDataBrand.ts).
 // The creator count is live (GET /follows/cities total).
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
+import { Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
@@ -30,7 +31,7 @@ function buildBrandFooterSection(P: Tone) {
     avatar4: require('../../assets/welcome/brand/footer/bfAvatar4.png'),
     avatarMore: (P.agency ? require('../../assets/welcome/agency/footer/bfAvatarMore.png') : require('../../assets/welcome/brand/footer/bfAvatarMore.png')),
     arrow: (P.agency ? require('../../assets/welcome/agency/footer/bfArrow.png') : require('../../assets/welcome/brand/footer/bfArrow.png')),
-    whatsapp: require('../../assets/welcome/brand/footer/bfWhatsapp.png'),
+    whatsapp: null, // drawn as the WhatsApp logo (Ionicons) so the icon matches what it opens
     call: require('../../assets/welcome/brand/footer/bfCall.png'),
   };
 
@@ -115,7 +116,9 @@ function buildBrandFooterSection(P: Tone) {
         {/* Chat (WhatsApp) + Call */}
         {[['13506:32645', 'WhatsApp', IMG.whatsapp, 306], ['13506:32648', 'Call', IMG.call, 368]].map(([id, name, src, left]) => (
           <MotionView key={id as string} id={id as string} onPress={() => onAction(name as string)} style={{ position: 'absolute', left: left as number, top: 367, width: 52, height: 52, borderRadius: 16, borderWidth: 1.2, borderColor: P.c('rgba(93,174,255,0.7)'), backgroundColor: P.c('rgba(26,140,255,0.16)') }}>
-            <Image source={src as number} resizeMode="stretch" style={{ position: 'absolute', left: 12.8, top: 12.8, width: 24, height: 24 }} />
+            {name === 'WhatsApp'
+              ? <Ionicons name="logo-whatsapp" size={25} color={P.c('#6cb6ff')} style={{ position: 'absolute', left: 12.3, top: 12.3 }} />
+              : <Image source={src as number} resizeMode="stretch" style={{ position: 'absolute', left: 12.8, top: 12.8, width: 24, height: 24 }} />}
           </MotionView>
         ))}
         {/* Follow line */}

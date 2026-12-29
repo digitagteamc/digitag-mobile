@@ -690,20 +690,34 @@ const HeroAnimatedImage = React.memo(({ source, style, activeCatId, isFreelancer
 // CATEGORIES hero — plays the category's banner video full-bleed in place of
 // the old gradient+text+character hero. Keyed by category id in the parent so
 // switching categories remounts this (fresh useVideoPlayer instance per clip).
-const HeroVideo = React.memo(({ uri, style }: { uri: string; style: any }) => {
-  const player = useVideoPlayer(uri, (p) => {
+const HeroVideo = React.memo(({ uri, style, tint }: { uri: string; style: any; tint?: [string, string] }) => {
+  // useCaching keeps the clip on disk, so a second visit plays at once instead of
+  // re-streaming ~4 MB from S3.
+  const player = useVideoPlayer({ uri, useCaching: true }, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();
   });
+  // Until the first frame is decoded the VideoView is blank: show the category's
+  // gradient and a spinner over it so the card never looks empty or broken.
+  const [shown, setShown] = useState(false);
   return (
-    <VideoView
-      player={player}
-      style={style}
-      contentFit="cover"
-      nativeControls={false}
-      pointerEvents="none"
-    />
+    <>
+      <VideoView
+        player={player}
+        style={style}
+        contentFit="cover"
+        nativeControls={false}
+        pointerEvents="none"
+        onFirstFrameRender={() => setShown(true)}
+      />
+      {!shown && (
+        <View style={[style, { backgroundColor: tint?.[1] ?? '#15151c', alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+          {tint && <View style={[StyleSheet.absoluteFill, { backgroundColor: tint[0], opacity: 0.55 }]} />}
+          <ActivityIndicator color="rgba(255,255,255,0.8)" />
+        </View>
+      )}
+    </>
   );
 });
 
@@ -1483,7 +1497,7 @@ export default function ExploreTab() {
       const tagBg = browsesCreators ? '#ED2A91' : '#F26930';
       return (
         <View style={s.heroCard}>
-          <HeroVideo key={activeCat.id} uri={heroVideoUri} style={[StyleSheet.absoluteFill, { borderRadius: 24 }]} />
+          <HeroVideo key={activeCat.id} uri={heroVideoUri} tint={(activeCat as any).gradient} style={[StyleSheet.absoluteFill, { borderRadius: 24 }]} />
           <View style={s.heroVideoOverlay} pointerEvents="none">
             {!!tag && (
               <View style={[s.heroVideoTag, { backgroundColor: tagBg }]}>

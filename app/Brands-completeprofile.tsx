@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { gstinProblem, normalizeGstin } from '@/services/gstin';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -68,7 +70,7 @@ const AGENCY_CATEGORIES = [
 /** Company registration for Brands and Agencies (both keep a company profile; the copy follows the role). */
 export default function BrandsCompleteProfile() {
     const router = useRouter();
-    const { token, userRole, setProfileCompleted, setProfiles } = useAuth();
+    const { token, userId, userRole, setProfileCompleted, setProfiles } = useAuth();
     const isAgency = userRole === 'AGENCY';
     const kind = companyLabel(userRole); // "Brand" / "Agency"
     const categories = isAgency ? AGENCY_CATEGORIES : CATEGORIES;
@@ -108,52 +110,90 @@ export default function BrandsCompleteProfile() {
     // Kept apart from logoUri, which is only ever a new local pick to upload.
     const [savedLogoUrl, setSavedLogoUrl] = useState<string | null>(null);
 
+    // The form's fields, by name: what the on-device draft stores and restores.
+    const FIELDS = {
+        firstName: [firstName, setFirstName], email: [email, setEmail],
+        primaryLanguage: [primaryLanguage, setPrimaryLanguage], secondaryLanguage: [secondaryLanguage, setSecondaryLanguage],
+        category: [category, setCategory], businessName: [businessName, setBusinessName], gstNumber: [gstNumber, setGstNumber],
+        instagramLink: [instagramLink, setInstagramLink], instagramFollowers: [instagramFollowers, setInstagramFollowers],
+        youtubeLink: [youtubeLink, setYoutubeLink], youtubeFollowers: [youtubeFollowers, setYoutubeFollowers],
+        snapchatLink: [snapchatLink, setSnapchatLink], snapchatFollowers: [snapchatFollowers, setSnapchatFollowers],
+        twitterLink: [twitterLink, setTwitterLink], twitterFollowers: [twitterFollowers, setTwitterFollowers],
+    } as const satisfies Record<string, readonly [string, React.Dispatch<React.SetStateAction<string>>]>;
+    type FieldName = keyof typeof FIELDS;
+    const draftKey = userId ? `@company_profile_draft:${userId}` : null;
+    // Saving starts only after the draft and the saved profile have been loaded,
+    // so an empty form never overwrites a stored draft.
+    const [restored, setRestored] = useState(false);
+
     // Edit Profile opens this same screen: fill the inputs with what's already
-    // saved. A first-time signup has no profile yet, so nothing changes there.
+    // saved. Two sources: the profile on the server and the on-device draft of this
+    // form. The server doesn't keep email, languages or follower counts, and a submit
+    // that failed (e.g. on GST) kept nothing, so the draft carries those. A draft
+    // that was never submitted is newer than the server copy and wins; after a
+    // successful submit the server wins and the draft only fills the gaps.
     // Only empty fields are filled, so anything typed meanwhile is kept.
     useEffect(() => {
         if (!token) return;
         let cancelled = false;
-        getMyBrandProfile(token).then((res) => {
+        Promise.all([
+            getMyBrandProfile(token),
+            draftKey ? AsyncStorage.getItem(draftKey).catch(() => null) : Promise.resolve(null),
+        ]).then(([res, rawDraft]) => {
+            if (cancelled) return;
             const p = res.success ? res.data : null;
-            if (cancelled || !p) return;
             const text = (v: any) => (v === null || v === undefined ? '' : String(v));
-            const fill = (setter: React.Dispatch<React.SetStateAction<string>>, v: any) => {
-                const val = text(v);
-                if (val) setter((prev) => prev || val);
-            };
-            const langs: string[] = Array.isArray(p.languages) ? p.languages.filter(Boolean) : [];
-            fill(setFirstName, p.contactPerson);
-            fill(setEmail, p.email);
-            fill(setPrimaryLanguage, p.language || langs[0]);
-            fill(setSecondaryLanguage, langs[1] || langs[0] || p.language);
-            fill(setCategory, p.industry);
-            fill(setBusinessName, p.name);
-            fill(setGstNumber, p.gstin);
-            fill(setInstagramLink, p.instagramHandle);
-            fill(setInstagramFollowers, p.instagramFollowers);
-            fill(setYoutubeLink, p.youtubeHandle);
-            fill(setYoutubeFollowers, p.youtubeFollowers);
-            fill(setSnapchatLink, p.snapchatHandle);
-            fill(setSnapchatFollowers, p.snapchatFollowers);
-            fill(setTwitterLink, p.twitterHandle);
-            fill(setTwitterFollowers, p.twitterFollowers);
-            if (p.profilePicture) setSavedLogoUrl(p.profilePicture);
+            const fromServer: Partial<Record<FieldName, string>> = {};
+            if (p) {
+                const langs: string[] = Array.isArray(p.languages) ? p.languages.filter(Boolean) : [];
+                Object.assign(fromServer, {
+                    firstName: text(p.contactPerson), email: text(p.email),
+                    primaryLanguage: text(p.language || langs[0]), secondaryLanguage: text(langs[1] || langs[0] || p.language),
+                    category: text(p.industry), businessName: text(p.name), gstNumber: text(p.gstin),
+                    instagramLink: text(p.instagramHandle), instagramFollowers: text(p.instagramFollowers),
+                    youtubeLink: text(p.youtubeHandle), youtubeFollowers: text(p.youtubeFollowers),
+                    snapchatLink: text(p.snapchatHandle), snapchatFollowers: text(p.snapchatFollowers),
+                    twitterLink: text(p.twitterHandle), twitterFollowers: text(p.twitterFollowers),
+                });
+                if (p.profilePicture) setSavedLogoUrl(p.profilePicture);
+            }
+            let draft: { fields?: Partial<Record<FieldName, string>>; submitted?: boolean } = {};
+            try { draft = rawDraft ? JSON.parse(rawDraft) : {}; } catch { /* corrupt draft: ignore */ }
+            const fromDraft = draft.fields || {};
+            const [first, second] = draft.submitted ? [fromServer, fromDraft] : [fromDraft, fromServer];
+            (Object.keys(FIELDS) as FieldName[]).forEach((name) => {
+                const val = first[name] || second[name] || '';
+                if (val) FIELDS[name][1]((prev) => prev || val);
+            });
+            setRestored(true);
         });
         return () => { cancelled = true; };
-    }, [token]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [token, draftKey]);
+
+    const formValues = (Object.keys(FIELDS) as FieldName[]).reduce(
+        (acc, name) => ({ ...acc, [name]: FIELDS[name][0] }), {} as Record<FieldName, string>);
+    const writeDraft = (submitted: boolean) => {
+        if (draftKey) AsyncStorage.setItem(draftKey, JSON.stringify({ fields: formValues, submitted })).catch(() => {});
+    };
+    // Keep the draft up to date while typing (short debounce).
+    const formSignature = JSON.stringify(formValues);
+    useEffect(() => {
+        if (!restored) return;
+        const t = setTimeout(() => writeDraft(false), 400);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [formSignature, restored]);
 
     const handleVerifyGst = () => {
-        if (!gstNumber.trim()) {
-            Alert.alert('GST Number Required', 'Please enter your GST number to verify.');
+        const problem = gstinProblem(gstNumber);
+        if (problem) {
+            setIsGstVerified(false);
+            Alert.alert('Invalid GST Number', problem);
             return;
         }
-        if (gstNumber.trim().length < 8) {
-            Alert.alert('Invalid GST Number', 'Please enter a valid GST number.');
-            return;
-        }
+        setGstNumber(normalizeGstin(gstNumber));
         setIsGstVerified(true);
-        Alert.alert('GST Verified', 'Your GST number has been verified successfully!');
     };
 
     const handleContinue = async () => {
@@ -181,8 +221,9 @@ export default function BrandsCompleteProfile() {
             Alert.alert(isAgency ? 'Agency Name Required' : 'Business Name Required', isAgency ? 'Please enter your agency name.' : 'Please enter your business name.');
             return;
         }
-        if (!gstNumber.trim()) {
-            Alert.alert('GST Number Required', 'Please enter your GST number.');
+        const gstProblem = gstinProblem(gstNumber);
+        if (gstProblem) {
+            Alert.alert(gstNumber.trim() ? 'Invalid GST Number' : 'GST Number Required', gstProblem);
             return;
         }
         if (!instagramLink.trim()) {
@@ -201,7 +242,7 @@ export default function BrandsCompleteProfile() {
             name: businessName.trim(),
             contactPerson: firstName.trim(),
             industry: category,
-            gstin: gstNumber.trim().toUpperCase(),
+            gstin: normalizeGstin(gstNumber),
             instagramHandle: instagramLink.trim() || undefined,
             youtubeHandle: youtubeLink.trim() || undefined,
         };
@@ -226,6 +267,7 @@ export default function BrandsCompleteProfile() {
             Alert.alert('Could Not Submit', res.error || 'Please try again.');
             return;
         }
+        writeDraft(true);
         setProfileCompleted(true);
         setProfiles(isAgency ? { AGENCY: true } : { BRAND: true });
         const approved = res.data?.approvalStatus === 'APPROVED';
@@ -412,7 +454,8 @@ export default function BrandsCompleteProfile() {
                                         setGstNumber(val);
                                         setIsGstVerified(false);
                                     }}
-                                    placeholder="GST Number"
+                                    placeholder="e.g. 22AAAAA0000A1ZC"
+                                    maxLength={18}
                                     placeholderTextColor="#6E7180"
                                     autoCapitalize="characters"
                                 />
@@ -425,7 +468,7 @@ export default function BrandsCompleteProfile() {
                                     : 'bg-[#6C47FF] border border-[#253E93] h-14 rounded-xl px-5 items-center justify-center'}
                             >
                                 <Text className="text-white text-base font-medium">
-                                    {isGstVerified ? 'Verified ✓' : 'Verify'}
+                                    {isGstVerified ? 'Valid ✓' : 'Check'}
                                 </Text>
                             </TouchableOpacity>
                         </View>

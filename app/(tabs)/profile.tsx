@@ -1,5 +1,6 @@
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import ProfileChecklist, { type ChecklistItem } from '../../Components/ProfileChecklist';
+import { hasRateCard, profileChecklist } from '../../services/profileChecklist';
 import { isCompanyRole, profileShareUrl, type AppRole } from '../../services/roles';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -88,6 +89,8 @@ interface ProfileData {
   preferredCollabType?: string | null;
   isAvailableForCollab?: boolean | null;
   startingRate?: number | null;
+  /** "Reel ₹2,000 · Story ₹800" — the rate card, for Profile Details. */
+  rateCardSummary?: string | null;
   // Freelancer-specific
   skills?: string[] | null;
   hourlyRate?: number | null;
@@ -109,26 +112,14 @@ export const MENU_ITEMS = [
 ];
 
 function profileChecklistItems(p: ProfileData, isFreelancer: boolean): ChecklistItem[] {
-  const igVerified = (p.instagramAccounts?.length ?? 0) > 0;
-  const common: ChecklistItem[] = [
-    { key: 'photo', label: 'Add a profile photo', hint: 'Profiles with a photo get far more messages.', done: !!p.profilePicture },
-    { key: 'bio', label: 'Write a short bio', hint: 'Tell brands what you do in two lines.', done: (p.bio || '').trim().length >= 20 },
-    { key: 'instagram', label: 'Verify your Instagram', hint: 'Shows your real followers and engagement on your card.', done: igVerified },
-  ];
-  if (isFreelancer) {
-    return [
-      ...common,
-      { key: 'rate', label: 'Add your hourly rate', hint: 'Brands see your price and can filter by it.', done: !!p.hourlyRate },
-      { key: 'skills', label: 'Add your skills', hint: 'Helps brands find you in search.', done: (p.skills?.length ?? 0) > 0 },
-      { key: 'portfolio', label: 'Add a portfolio link', hint: 'Show your past work.', done: !!p.portfolioUrl },
-    ];
-  }
-  return [
-    ...common,
-    { key: 'rate', label: 'Add your rate card', hint: 'Brands see "From ₹X" on your card and can filter by price.', done: !!p.startingRate },
-    { key: 'youtube', label: 'Link your YouTube', hint: 'Reach more brands looking for YouTube creators.', done: !!p.youtubeHandle },
-    { key: 'portfolio', label: 'Add a portfolio link', hint: 'Show your best past work.', done: !!p.portfolioUrl },
-  ];
+  return profileChecklist({
+    profilePicture: p.profilePicture,
+    bio: p.bio,
+    instagramVerified: (p.instagramAccounts?.length ?? 0) > 0,
+    hasRate: isFreelancer ? !!p.hourlyRate : !!p.startingRate,
+    skills: p.skills,
+    portfolioUrl: p.portfolioUrl,
+  }, isFreelancer);
 }
 
 // Which step of the profile form each checklist item lives on. The form opens
@@ -296,7 +287,9 @@ export default function ProfileScreen() {
                 preferredCollabType: p.preferredCollabType || null,
                 isAvailableForCollab: p.isAvailableForCollab ?? true,
                 portfolioUrl: p.portfolioUrl || null,
-                startingRate: [p.rateReel, p.rateStory, p.ratePost, p.rateYoutubeVideo].some((r: any) => Number(r) > 0) ? 1 : null,
+                startingRate: hasRateCard(p) ? 1 : null,
+                rateCardSummary: ([['Reel', p.rateReel], ['Story', p.rateStory], ['Post', p.ratePost], ['YouTube video', p.rateYoutubeVideo]] as [string, any][])
+                  .filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k} ₹${Number(v).toLocaleString('en-IN')}`).join(' · ') || null,
               });
             } else {
               Object.assign(base, {
@@ -1658,6 +1651,10 @@ export default function ProfileScreen() {
                   { key: 'location', icon: require('../../assets/map-icon.png'), label: 'Location', value: profile?.location || 'Not provided' },
                   { key: 'category', icon: require('../../assets/category-icon.png'), label: 'Category', value: profile?.categories?.join(', ') || profile?.category || 'Not provided' },
                   { key: 'language', icon: require('../../assets/language-icon.png'), label: 'Language', value: profile?.languages?.join(', ') || 'Not provided' },
+                  userRole?.toUpperCase() === 'FREELANCER'
+                    ? { key: 'rate', icon: require('../../assets/category-icon.png'), label: 'Hourly rate', value: profile?.hourlyRate ? `₹${Number(profile.hourlyRate).toLocaleString('en-IN')} / hour` : 'Not provided' }
+                    : { key: 'rate', icon: require('../../assets/category-icon.png'), label: 'Rate card', value: profile?.rateCardSummary || 'Not provided' },
+                  { key: 'portfolio', icon: require('../../assets/myprofile-icon.png'), label: 'Portfolio link', value: profile?.portfolioUrl || 'Not provided' },
                 ].map((row, index, rows) => (
                   <React.Fragment key={row.key}>
                     <View className="flex-row items-center py-4 px-5 gap-4">

@@ -206,9 +206,22 @@ export default function YoutubeChannelsScreen() {
                     !loading ? (
                         <View style={{ alignItems: 'center', marginTop: 60, gap: 10 }}>
                             <Ionicons name="logo-youtube" size={40} color={palette.borderStrong} />
-                            <Text style={{ color: palette.textMuted, fontSize: 14, fontFamily: fonts.regular }}>
-                                {token ? 'No channels found' : 'Log in to see channels'}
+                            <Text style={{ color: palette.textMuted, fontSize: 14, fontFamily: fonts.regular, textAlign: 'center', paddingHorizontal: 24 }}>
+                                {!token ? 'Log in to see channels'
+                                    : paged.error ? "Couldn't load channels. Check your connection."
+                                    : channels.length ? 'No channels match this filter'
+                                    : 'No YouTube channels listed yet. New channels appear here once the DigiTag team approves them.'}
                             </Text>
+                            {!!token && paged.error && (
+                                <TouchableOpacity onPress={paged.refresh} activeOpacity={0.85} style={{ marginTop: 6, backgroundColor: BRAND_PRIMARY, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 }}>
+                                    <Text style={{ color: '#fff', fontSize: 13, fontFamily: fonts.semibold }}>Try again</Text>
+                                </TouchableOpacity>
+                            )}
+                            {!!token && !paged.error && !channels.length && (
+                                <TouchableOpacity onPress={openChannelSignup} activeOpacity={0.85} style={{ marginTop: 6, borderWidth: 1, borderColor: '#FF5C5C', borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 }}>
+                                    <Text style={{ color: '#fff', fontSize: 13, fontFamily: fonts.semibold }}>Own a channel? List it</Text>
+                                </TouchableOpacity>
+                            )}
                             {!token && (
                                 <TouchableOpacity onPress={() => router.push('/login' as any)} activeOpacity={0.85} style={{ marginTop: 6, backgroundColor: BRAND_PRIMARY, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 10 }}>
                                     <Text style={{ color: '#fff', fontSize: 13, fontFamily: fonts.semibold }}>Log in</Text>

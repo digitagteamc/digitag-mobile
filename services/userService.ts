@@ -1792,7 +1792,9 @@ export const getFollowing = async (token: string, userId?: string, paging?: Page
  *  Freelancers-only sections). */
 export const getFollowSuggestions = async (
     token: string,
-    opts: { page?: number; limit?: number; role?: 'CREATOR' | 'FREELANCER'; location?: string; categorySlug?: string } = {},
+    opts: { page?: number; limit?: number; role?: 'CREATOR' | 'FREELANCER'; location?: string; categorySlug?: string;
+        /** Any of these places (a state's name and its cities). */ locations?: string[];
+        /** Keep people the viewer already follows (browsing a place, not "suggestions"). */ includeFollowed?: boolean } = {},
 ) => {
     try {
         const qs = new URLSearchParams({
@@ -1802,6 +1804,8 @@ export const getFollowSuggestions = async (
         if (opts.role) qs.set('role', opts.role);
         if (opts.location) qs.set('location', opts.location);
         if (opts.categorySlug) qs.set('categorySlug', opts.categorySlug);
+        if (opts.locations?.length) qs.set('locations', opts.locations.join('|'));
+        if (opts.includeFollowed) qs.set('includeFollowed', 'true');
         const body = await request(`/follows/suggestions?${qs}`, {
             method: 'GET',
             headers: authHeaders(token),
