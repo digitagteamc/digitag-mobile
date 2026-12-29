@@ -73,14 +73,27 @@ export function iconFor(entries: Entry[], now = Date.now()): string | null {
 
 // ─── Current festival, for the Home theme ───
 let currentKey: string | null = null;
+// Test builds only: Settings → Festival themes picks a theme to look at (icon unchanged).
+// undefined = follow the schedule, null = force the normal look.
+let previewKey: string | null | undefined;
 const listeners = new Set<() => void>();
 function publish() {
-    const next = festivalFor(schedule);
+    const next = previewKey !== undefined ? previewKey : festivalFor(schedule);
     if (next === currentKey) return;
     currentKey = next;
     listeners.forEach((l) => l());
 }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+
+/** Dev builds and APKs pointed at the dev API, never a store build. */
+export const FESTIVAL_PREVIEW_ENABLED = __DEV__ || /dev-api/.test(API_BASE_URL);
+
+export function setFestivalPreview(key: string | null | undefined) {
+    if (!FESTIVAL_PREVIEW_ENABLED) return;
+    previewKey = key;
+    publish();
+}
+export const getFestivalPreview = () => previewKey;
 
 /** The festival that's on now (a FESTIVAL_THEMES key), or null on a normal day. */
 export function useFestivalKey(): string | null {
