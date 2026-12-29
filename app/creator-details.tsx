@@ -1,4 +1,4 @@
-import { blockAgencyContact, companyAccent, isCompanyRole } from '../services/roles';
+import { blockAgencyContact, companyAccent, contactTeamC, isAgencyRole, isCompanyRole } from '../services/roles';
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
 import InstagramPortfolio from '../Components/InstagramPortfolio';
@@ -720,13 +720,17 @@ export default function CreatorDetails() {
                         {/* Message / Call only appear once a collab is accepted; say so, and how,
                             instead of leaving people hunting for a Message button. */}
                         {showContactHint && (
-                            <TouchableOpacity style={styles.contactHint} activeOpacity={0.7} onPress={explainContact}>
+                            <TouchableOpacity style={styles.contactHint} activeOpacity={0.7} onPress={isAgencyRole(userRole) ? () => contactTeamC(profile.freelancerProfile?.name || profile.creatorProfile?.name) : explainContact}>
                                 <Ionicons name="lock-closed-outline" size={12} color="#B8B8C6" />
                                 <Text style={styles.contactHintText} numberOfLines={2}>
-                                    {collabStatus === 'PENDING'
+                                    {/* Agencies never message people directly, even after a collab: TeamC connects them. */}
+                                    {isAgencyRole(userRole) ? 'Agencies connect with creators through the TeamC team. '
+                                    : collabStatus === 'PENDING'
                                         ? 'Collab request pending. Message and call unlock when it is accepted.'
                                         : 'Message and call unlock after a collab is accepted.'}
-                                    {collabStatus !== 'PENDING' && <Text style={[styles.contactHintText, { color: accentColor, textDecorationLine: 'underline' }]}> How?</Text>}
+                                    {isAgencyRole(userRole)
+                                        ? <Text style={[styles.contactHintText, { color: accentColor, textDecorationLine: 'underline' }]}>Contact TeamC</Text>
+                                        : collabStatus !== 'PENDING' && <Text style={[styles.contactHintText, { color: accentColor, textDecorationLine: 'underline' }]}> How?</Text>}
                                 </Text>
                             </TouchableOpacity>
                         )}
