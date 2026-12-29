@@ -6,6 +6,7 @@
 // Creators are live: GET /follows/top?featured=true (premium / verified first, then the most followed).
 // The app has no ratings, so the design's rating chip shows the Pro / Verified status instead.
 // Coordinates are in the 440pt design canvas; WelcomeCanvas scales them to the screen.
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -23,7 +24,6 @@ import { AGENCY_TONE, BRAND_TONE, type Tone } from './tone';
 function buildBrandStarCreatorsSection(P: Tone) {
   const IMG = {
     bg: (P.agency ? require('../../assets/welcome/agency/starcreators/scBg.png') : require('../../assets/welcome/brand/starcreators/scBg.png')),
-    icons: require('../../assets/welcome/brand/starcreators/scIcons.png'), // YouTube · Instagram · Facebook
   };
 
   // Figma keyframe ids for the breathing ring / photo of each of the five designed cards; reused in turn.
@@ -42,7 +42,13 @@ function buildBrandStarCreatorsSection(P: Tone) {
     const { ringId, photoId } = MOTION_IDS[index % MOTION_IDS.length];
     // Premium isn't offered, so the only status shown is Instagram verification.
     const badge = s.isVerified ? '✓ Verified' : null;
-    const hasSocials = Boolean(s.instagramHandle || s.facebookHandle);
+    // Only verified platforms get an icon (the old combined YouTube · Instagram · Facebook image
+    // showed all three for anyone with a handle).
+    const verifiedIcons = [
+      (s.instagramVerified ?? s.isVerified) && { name: 'logo-instagram' as const, color: '#E1306C' },
+      s.youtubeVerified && { name: 'logo-youtube' as const, color: '#FF0000' },
+      s.facebookVerified && { name: 'logo-facebook' as const, color: '#1877F2' },
+    ].filter(Boolean) as { name: 'logo-instagram' | 'logo-youtube' | 'logo-facebook'; color: string }[];
     const ig = s.instagram;
     // Children sit inside the card's 1pt border, so Figma positions are shifted by −1.
     return (
@@ -82,7 +88,14 @@ function buildBrandStarCreatorsSection(P: Tone) {
               <T numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: st.x, top: 162, width: st.w, fontFamily: 'Poppins_400Regular', fontSize: 8.5, lineHeight: 12, color: P.c('#9aa6c4') }}>{st.label}</T>
             </React.Fragment>
           ))
-        ) : hasSocials && <Image source={IMG.icons} resizeMode="stretch" style={{ position: 'absolute', left: 16, top: 152, width: 64, height: 16, opacity: 0.85 }} />}
+        ) : verifiedIcons.length > 0 && (
+          <View style={{ position: 'absolute', left: 16, top: 150, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {verifiedIcons.map((ic) => <Ionicons key={ic.name} name={ic.name} size={16} color={ic.color} />)}
+            {s.youtubeVerified && s.youtubeFollowers != null && (
+              <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 10, lineHeight: 15, color: P.c('#dce2f2') }}>{compact(s.youtubeFollowers)} subs</T>
+            )}
+          </View>
+        )}
       </Pressable>
     );
   }

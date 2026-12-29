@@ -3,7 +3,6 @@ import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
@@ -25,7 +24,7 @@ import ReportModal from '../Components/ui/ReportModal';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { useCall } from '../context/CallContext';
-import { instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
+import { instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import {
     blockUser,
     followUser,
@@ -268,18 +267,7 @@ export default function BrandsCreatorScreen() {
 
     const openLink = async (url: string | null | undefined) => {
         if (!url) return;
-        let target = url.trim();
-        if (!target) return;
-        if (!target.startsWith('http://') && !target.startsWith('https://')) target = 'https://' + target;
-        try {
-            await WebBrowser.openBrowserAsync(target);
-        } catch {
-            try {
-                await Linking.openURL(target);
-            } catch {
-                showAlert('Could not open link', 'This link could not be opened.');
-            }
-        }
+        if (!(await openExternalLink(url))) showAlert('Could not open link', 'This link could not be opened.');
     };
 
     if (loading) {
@@ -316,7 +304,7 @@ export default function BrandsCreatorScreen() {
         ? `Joined ${new Date(profile.createdAt).toLocaleString('en-US', { month: 'long', year: 'numeric' })}`
         : '';
     const handleUrl = p.instagramHandle
-        ? `instagram.com/${p.instagramHandle.replace(/^@/, '')}`
+        ? instagramUrl(p.instagramHandle).replace(/^https?:\/\/(www\.)?/, '')
         : '';
 
     const igHandle: string | null = p.instagramHandle || null;

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import CityInput from '@/Components/ui/CityInput';
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
@@ -76,7 +77,7 @@ export default function BrandSignup() {
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#0b0b14' }} edges={['top', 'left', 'right', 'bottom']}>
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+                behavior="padding"
                 style={{ flex: 1 }}
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
             >
@@ -148,12 +149,14 @@ export default function BrandSignup() {
                         <View style={styles.row}>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.label}>City</Text>
-                                <TextInput
-                                    style={[styles.input, { marginRight: 8 }]}
+                                <CityInput
+                                    inputStyle={styles.input}
+                                    style={{ marginRight: 8 }}
                                     placeholder="Mumbai"
                                     placeholderTextColor="#555"
                                     value={form.city}
                                     onChangeText={v => setForm(f => ({ ...f, city: v }))}
+                                    cityOnly
                                 />
                             </View>
                             <View style={{ flex: 1 }}>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import KeyboardAvoid from '@/Components/ui/KeyboardAvoid';
 import { LinearGradient } from 'expo-linear-gradient';
 import { isAgencyRole } from '../services/roles';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -281,6 +282,7 @@ export default function BrandCreateCampaign() {
                 <View className="w-10" />
             </View>
 
+            <KeyboardAvoid>
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 contentContainerClassName="px-4 pb-10 gap-5"
@@ -556,6 +558,7 @@ export default function BrandCreateCampaign() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
+            </KeyboardAvoid>
 
             {/* Selector Modal for Dropdowns */}
             <Modal

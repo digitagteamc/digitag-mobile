@@ -37,6 +37,7 @@ import {
     getInstagramVerificationStatus,
     getMyFreelancerProfile,
     getReusableInstagramAccount,
+    getMySocialVerifications,
     getSocialVerificationStatus,
     listInstagramAccounts,
     reuseInstagramAccount,
@@ -45,6 +46,7 @@ import {
     updateFreelancerProfile,
     uploadImage,
 } from '../../services/userService';
+import { toStoredHandle } from '../../services/socialLinks';
 
 const EMAIL_FORMAT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -599,6 +601,18 @@ export default function FreelancerSignup() {
     const [socialVerified, setSocialVerified] = useState<{ YOUTUBE: boolean; FACEBOOK: boolean }>({ YOUTUBE: false, FACEBOOK: false });
     const [socialVerifying, setSocialVerifying] = useState<{ YOUTUBE: boolean; FACEBOOK: boolean }>({ YOUTUBE: false, FACEBOOK: false });
     const [socialAccountNames, setSocialAccountNames] = useState<{ YOUTUBE: string; FACEBOOK: string }>({ YOUTUBE: '', FACEBOOK: '' });
+    // Verified only through Google / Facebook login; a typed or pasted link is not verification.
+    useEffect(() => {
+        if (!token) return;
+        getMySocialVerifications(token).then((r) => {
+            if (!r.success || !r.data) return;
+            setSocialVerified(prev => ({ YOUTUBE: prev.YOUTUBE || !!r.data.YOUTUBE, FACEBOOK: prev.FACEBOOK || !!r.data.FACEBOOK }));
+            setSocialAccountNames(prev => ({
+                YOUTUBE: prev.YOUTUBE || r.data.YOUTUBE?.accountName || '',
+                FACEBOOK: prev.FACEBOOK || r.data.FACEBOOK?.accountName || '',
+            }));
+        }).catch(() => {});
+    }, [token]);
 
     const [form, setForm] = useState({
         name: '',
@@ -1012,7 +1026,7 @@ export default function FreelancerSignup() {
     // without "https://") and reduces it to the bare handle either way —
     // the placeholders on these fields explicitly invite "site.com/username"
     // input, so the protocol can't be required.
-    const stripHandle = (v: string) => v.trim().replace(/^@/, '').replace(/^(https?:\/\/)?(www\.)?(instagram|youtube|twitter|x|facebook|snapchat)\.com\//i, '').replace(/[/?#].*$/, '');
+    const stripHandle = (v: string) => toStoredHandle(v);
 
     const isValidUrl = (v: string) => {
         try { new URL(v); return true; } catch { return false; }
@@ -1287,7 +1301,7 @@ export default function FreelancerSignup() {
             </View>
 
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+                behavior="padding"
                 className="flex-1"
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
             >
@@ -1442,14 +1456,14 @@ export default function FreelancerSignup() {
                                 )}
                                 <SocialVerifyRow
                                     platform="YouTube"
-                                    verified={socialVerified.YOUTUBE || !!form.youtubeHandle}
+                                    verified={socialVerified.YOUTUBE}
                                     verifying={socialVerifying.YOUTUBE}
                                     accountLabel={socialAccountNames.YOUTUBE || form.youtubeHandle}
                                     onVerifyPress={() => handleSocialVerify('YOUTUBE')}
                                 />
                                 <SocialVerifyRow
                                     platform="Facebook"
-                                    verified={socialVerified.FACEBOOK || isKnownPlatformLink(form.facebookHandle, ['facebook.com', 'fb.com'])}
+                                    verified={socialVerified.FACEBOOK}
                                     verifying={socialVerifying.FACEBOOK}
                                     accountLabel={socialAccountNames.FACEBOOK || form.facebookHandle}
                                     onVerifyPress={() => handleSocialVerify('FACEBOOK')}

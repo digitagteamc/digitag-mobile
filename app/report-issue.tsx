@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import KeyboardAvoid from '@/Components/ui/KeyboardAvoid';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -118,6 +119,7 @@ export default function ReportIssueScreen() {
           </Text>
         </View>
 
+        <KeyboardAvoid>
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 60 }}
@@ -329,6 +331,7 @@ export default function ReportIssueScreen() {
             </LinearGradient>
           </TouchableOpacity>
         </ScrollView>
+        </KeyboardAvoid>
       </SafeAreaView>
     </View>
   );

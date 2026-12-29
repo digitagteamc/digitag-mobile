@@ -44,6 +44,8 @@ export function useLocationSuggestions(query: string, { minLength = 3, debounceM
           format: 'json',
           addressdetails: '1',
           limit: '6',
+          // DigiTag is India-first: only Indian places, so "Visakh" finds Visakhapatnam.
+          countrycodes: 'in',
           email: CONTACT_EMAIL,
         });
         const res = await fetch(`${NOMINATIM_URL}?${params.toString()}`, {

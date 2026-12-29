@@ -9,7 +9,6 @@ import {
     KeyboardAvoidingView,
     Linking,
     Modal,
-    Platform,
     Pressable,
     ScrollView,
     Share,
@@ -243,7 +242,7 @@ export default function ApplyCollabScreen() {
                     <Text style={styles.missingText}>The brand may have closed it.</Text>
                 </View>
             ) : (
-                <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                         {/* Hero */}
                         <LinearGradient
@@ -536,7 +535,7 @@ export default function ApplyCollabScreen() {
 
             {/* Add sample link */}
             <Modal visible={linkOpen} transparent animationType="fade" onRequestClose={() => setLinkOpen(false)}>
-                <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                     <Pressable style={styles.sheetBackdrop} onPress={() => setLinkOpen(false)}>
                         <Pressable style={[styles.sheet, { paddingBottom: 20 + insets.bottom }]}>
                             <Text style={styles.sheetTitle}>Add sample work</Text>

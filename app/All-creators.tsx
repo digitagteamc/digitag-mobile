@@ -130,7 +130,10 @@ export default function AllCreatorsScreen() {
                 engagementRate: item.instagram?.engagementRate ?? null,
                 avgReelViews: item.instagram?.avgReelViews ?? null,
                 startingRate: item.startingRate ?? null,
-                youtubeReach: item.youtubeFollowers ?? null,
+                // Verified YouTube channel only (subscribers refreshed from YouTube).
+                youtubeReach: item.youtubeVerified ? (item.youtubeFollowers ?? null) : null,
+                instagramVerified: Boolean(item.instagramVerified ?? item.isVerified),
+                youtubeVerified: Boolean(item.youtubeVerified),
             })) : []);
         } catch {
             setCreators([]);
@@ -492,17 +495,23 @@ export default function AllCreatorsScreen() {
                                 </Text>
                             </View>
 
-                            <View style={styles.socialStatsRow}>
-                                <View style={styles.socialStatItem}>
-                                    <Ionicons name="logo-instagram" size={14} color="#E1306C" />
-                                    <Text style={styles.socialStatText}>{formatCount(item.instagramReach)}</Text>
+                            {/* Only verified accounts, with the numbers the platform gave */}
+                            {(item.instagramVerified || item.youtubeVerified) && (
+                                <View style={styles.socialStatsRow}>
+                                    {item.instagramVerified && (
+                                        <View style={styles.socialStatItem}>
+                                            <Ionicons name="logo-instagram" size={14} color="#E1306C" />
+                                            <Text style={styles.socialStatText}>{item.instagramReach != null ? formatCount(item.instagramReach) : 'Verified'}</Text>
+                                        </View>
+                                    )}
+                                    {item.youtubeVerified && (
+                                        <View style={styles.socialStatItem}>
+                                            <Ionicons name="logo-youtube" size={14} color="#FF0000" />
+                                            <Text style={styles.socialStatText}>{item.youtubeReach != null ? formatCount(item.youtubeReach) : 'Verified'}</Text>
+                                        </View>
+                                    )}
                                 </View>
-
-                                <View style={styles.socialStatItem}>
-                                    <Ionicons name="logo-youtube" size={14} color="#FF0000" />
-                                    <Text style={styles.socialStatText}>{formatCount(item.youtubeReach)}</Text>
-                                </View>
-                            </View>
+                            )}
                             <StartingRateLine rate={item.startingRate} size={11} style={{ marginTop: 6 }} />
                             {(item.engagementRate != null || item.avgReelViews != null) && (
                                 <Text style={[styles.socialStatText, { marginTop: 6, color: '#A0A0B0' }]} numberOfLines={1}>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import KeyboardAvoid from '@/Components/ui/KeyboardAvoid';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -380,6 +381,7 @@ export default function PreviewAdSheet() {
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#111118' }} edges={['top']}>
+                        <KeyboardAvoid>
                         <ScrollView
                             showsVerticalScrollIndicator={false}
                             contentContainerStyle={{ paddingBottom: 32 }}
@@ -1003,6 +1005,7 @@ export default function PreviewAdSheet() {
                                 </View>
                             )}
                         </ScrollView>
+                        </KeyboardAvoid>
 
                         {/* ── Footer ── */}
                         <View style={{

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import KeyboardAvoid from '@/Components/ui/KeyboardAvoid';
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -353,6 +354,7 @@ export default function CreatePost() {
         </Text>
       </View>
 
+      <KeyboardAvoid>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -666,6 +668,7 @@ export default function CreatePost() {
 
         <Animated.View style={keyboardSpacerStyle} />
       </ScrollView>
+      </KeyboardAvoid>
 
       {/* ── Custom Success/Error Popup ── */}
       <Modal

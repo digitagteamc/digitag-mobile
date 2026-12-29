@@ -43,12 +43,14 @@ function buildBrandTopCreatorsSection(P: Tone) {
         <View style={[GLASS_CHIP, { position: 'absolute', left: 9, top: 9, width: 34, height: 22, borderRadius: 11 }]}>
           <T style={{ fontFamily: 'Poppins_700Bold', fontSize: 11, lineHeight: 16, color: P.c('#ffffff') }}>#{rank}</T>
         </View>
-        {/* Shortlist */}
-        <Pressable onPress={() => { if (!isNewUser || requireProfile('shortlist creators')) shortlist.toggle(c.id); }} hitSlop={6} style={[GLASS_CHIP, { position: 'absolute', left: 119, top: 9, width: 30, height: 30, borderRadius: 15 }]}>
-          <Svg width={11} height={15} viewBox="-1 -1 11 15">
-            <Path d="M 0 0 L 9 0 L 9 13 L 4.5 10 L 0 13 Z" stroke={P.c("#ffffff")} strokeWidth={1.6} strokeLinejoin="round" fill={shortlist.isShortlisted(c.id) ? P.c("#ffffff") : "none"} />
-          </Svg>
-        </Pressable>
+        {/* Shortlist: Brands and Agencies only (a Creator / Freelancer looking at this tab can't save) */}
+        {(shortlist.canShortlist || isNewUser) && (
+          <Pressable onPress={() => { if (!isNewUser || requireProfile('shortlist creators')) shortlist.toggle(c.id); }} hitSlop={6} style={[GLASS_CHIP, { position: 'absolute', left: 119, top: 9, width: 30, height: 30, borderRadius: 15 }]}>
+            <Svg width={11} height={15} viewBox="-1 -1 11 15">
+              <Path d="M 0 0 L 9 0 L 9 13 L 4.5 10 L 0 13 Z" stroke={P.c("#ffffff")} strokeWidth={1.6} strokeLinejoin="round" fill={shortlist.isShortlisted(c.id) ? P.c("#ffffff") : "none"} />
+            </Svg>
+          </Pressable>
+        )}
         {/* Collab rating, on the photo's lower edge */}
         <RatingPill summary={c.rating} size={10.5} chip style={{ position: 'absolute', left: 9, top: 114 }} />
         {/* Name + blue tick (Instagram verified) */}

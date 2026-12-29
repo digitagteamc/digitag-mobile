@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -401,7 +400,7 @@ export default function MyCollabsScreen() {
 
       {/* Mark content as sent: optional link to the post / reel / drive folder */}
       <Modal visible={!!contentFor} transparent animationType="fade" onRequestClose={() => setContentFor(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <TouchableOpacity activeOpacity={1} onPress={() => setContentFor(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 }}>
             <TouchableOpacity activeOpacity={1} style={{ backgroundColor: '#151518', borderRadius: 20, padding: 20, borderWidth: 1, borderColor: '#2A2A2A' }}>
               <Text style={{ color: '#fff', fontSize: 17, fontFamily: 'Poppins_600SemiBold' }}>Mark content as sent</Text>

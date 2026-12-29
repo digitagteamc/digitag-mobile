@@ -2100,6 +2100,19 @@ export const getSocialVerificationStatus = async (token: string, id: string) => 
     }
 };
 
+/**
+ * GET /social-verifications/mine
+ * The caller's verified YouTube / Facebook accounts: { YOUTUBE: {accountName,…} | null, FACEBOOK: … | null }.
+ */
+export const getMySocialVerifications = async (token: string) => {
+    try {
+        const body = await request('/social-verifications/mine', { method: 'GET', headers: authHeaders(token) });
+        return { success: true, data: body?.data ?? null };
+    } catch (error: any) {
+        return { success: false, error: error.message, data: null };
+    }
+};
+
 /* ───────────────────────── CALLS ─────────────────────────── */
 
 export const registerFcmToken = async (token: string, fcmToken: string, platform?: string) => {

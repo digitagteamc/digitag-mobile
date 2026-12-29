@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import CityInput from '@/Components/ui/CityInput';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
     KeyboardAvoidingView,
-    Platform,
     ScrollView,
     StyleSheet,
     Switch,
@@ -101,7 +101,7 @@ export default function GigCreateScreen() {
                 <Text style={styles.title}>Post a gig</Text>
                 <View style={{ width: 36 }} />
             </View>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
                 <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
                     <Text style={styles.label}>What do you need?</Text>
                     <TextInput
@@ -168,13 +168,12 @@ export default function GigCreateScreen() {
                     </View>
 
                     <Text style={styles.label}>City {remoteOk ? '(optional)' : ''}</Text>
-                    <TextInput
+                    <CityInput
                         value={location}
                         onChangeText={setLocation}
-                        maxLength={120}
                         placeholder="e.g. Hyderabad"
-                        placeholderTextColor="#6E6E7A"
-                        style={styles.input}
+                        inputStyle={styles.input}
+                        accent={theme.primary}
                     />
 
                     <Text style={styles.label}>Details</Text>

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import React, { useState } from 'react';
+import KeyboardAvoid from './KeyboardAvoid';
 import { Dimensions, Modal, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { createReport } from '../../services/userService';
@@ -81,6 +82,7 @@ export default function ReportModal({ visible, type, targetId, targetName, onClo
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose} statusBarTranslucent>
+            <KeyboardAvoid>
             <View style={styles.overlay}>
                 <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
                 <View style={styles.card}>
@@ -137,6 +139,7 @@ export default function ReportModal({ visible, type, targetId, targetName, onClo
                     </TouchableOpacity>
                 </View>
             </View>
+            </KeyboardAvoid>
         </Modal>
     );
 }

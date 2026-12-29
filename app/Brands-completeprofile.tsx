@@ -9,7 +9,6 @@ import {
     Alert,
     KeyboardAvoidingView,
     Modal,
-    Platform,
     ScrollView,
     StatusBar,
     Text,
@@ -300,7 +299,7 @@ export default function BrandsCompleteProfile() {
             </View>
 
             <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior="padding"
                 style={{ flex: 1 }}
             >
                 <ScrollView

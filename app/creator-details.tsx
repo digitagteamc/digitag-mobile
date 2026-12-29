@@ -11,7 +11,6 @@ import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -55,7 +54,7 @@ import {
     unblockUser,
     unfollowUser,
 } from '../services/userService';
-import { facebookUrl, instagramUrl, twitterUrl, youtubeUrl } from '../services/socialLinks';
+import { facebookUrl, instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { getRoleTheme, useRoleTheme } from '../theme/useRoleTheme';
 import { matchesPortfolioCategory } from '../constants/portfolioCategories';
@@ -512,18 +511,7 @@ export default function CreatorDetails() {
         : null;
     const openLink = async (url: string | null | undefined) => {
         if (!url) return;
-        let target = url.trim();
-        if (!target) return;
-        if (!target.startsWith('http://') && !target.startsWith('https://')) target = 'https://' + target;
-        try {
-            await WebBrowser.openBrowserAsync(target);
-        } catch {
-            try {
-                await Linking.openURL(target);
-            } catch {
-                showAlert('Could not open link', 'This link could not be opened.');
-            }
-        }
+        if (!(await openExternalLink(url))) showAlert('Could not open link', 'This link could not be opened.');
     };
     // Each provided link renders as its own clickable icon — instagram, youtube,
     // twitter/X and portfolio are independent fields and can all be present at once.
@@ -664,7 +652,7 @@ export default function CreatorDetails() {
                                     <Ionicons name="call-outline" size={24} color="#fff" />
                                 </TouchableOpacity>
                             )}
-                            {canInvite && resolvedUserId && (
+                            {canInvite && shortlist.canShortlist && resolvedUserId && (
                                 <TouchableOpacity style={styles.topIconBtn} onPress={() => shortlist.toggle(String(resolvedUserId))} accessibilityLabel="Shortlist">
                                     <Ionicons name={shortlist.isShortlisted(String(resolvedUserId)) ? 'bookmark' : 'bookmark-outline'} size={22} color="#fff" />
                                 </TouchableOpacity>

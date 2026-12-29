@@ -8,7 +8,6 @@ import {
     KeyboardAvoidingView,
     Linking,
     Modal,
-    Platform,
     RefreshControl,
     ScrollView,
     StyleSheet,
@@ -356,7 +355,7 @@ export default function GigDetailScreen() {
 
             {/* Apply sheet */}
             <Modal visible={applyOpen} transparent animationType="fade" onRequestClose={() => setApplyOpen(false)}>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
                     <TouchableOpacity activeOpacity={1} onPress={() => setApplyOpen(false)} style={styles.sheetBackdrop}>
                         <TouchableOpacity activeOpacity={1} style={styles.sheet}>
                             <Text style={styles.sheetTitle}>Apply to this gig</Text>

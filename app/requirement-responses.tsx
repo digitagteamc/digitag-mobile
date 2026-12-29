@@ -9,7 +9,6 @@ import {
     KeyboardAvoidingView,
     Linking,
     Modal,
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -402,7 +401,7 @@ function DeclineSheet({ target, savedCount, waitingCount, accent, onClose, onSub
     const total = waitingCount + (includeSaved ? savedCount : 0);
     return (
         <Modal visible={!!target} transparent animationType="slide" onRequestClose={onClose}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
                 <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={onClose} />
                 <View style={[styles.sheet, { paddingBottom: 16 + insets.bottom }]}>
                     <Text style={styles.sheetTitle}>{bulk ? `Decline ${total} response${total === 1 ? '' : 's'}?` : `Decline ${target?.name || 'this response'}?`}</Text>

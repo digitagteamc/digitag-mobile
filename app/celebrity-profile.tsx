@@ -30,6 +30,7 @@ import {
 } from '../services/userService';
 import { palette, fonts } from '../theme/colors';
 import { parseAmount } from '../constants/filterMatching';
+import { instagramUrl, openExternalLink, youtubeUrl as toYoutubeUrl } from '@/services/socialLinks';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -223,10 +224,8 @@ export default function CelebrityProfile() {
     const adTypes = parseList<string>(brandIntegrations);
     const hasChannels = instagramList.length > 0 || youtubeList.length > 0;
 
-    const openInstagram = (handle: string) =>
-        Linking.openURL(`https://instagram.com/${handle.replace(/^@/, '')}`).catch(() => {});
-    const openYoutube = (url: string) =>
-        Linking.openURL(/^https?:\/\//i.test(url) ? url : `https://${url}`).catch(() => {});
+    const openInstagram = (handle: string) => { openExternalLink(instagramUrl(handle)); };
+    const openYoutube = (url: string) => { openExternalLink(toYoutubeUrl(url)); };
 
     return (
         <SafeAreaView style={styles.safeArea} edges={['bottom']}>
@@ -505,7 +504,7 @@ export default function CelebrityProfile() {
 
             {/* ── Message / Collaborate request sheet ── */}
             <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
-                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+                <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
                     <Pressable style={StyleSheet.absoluteFill} onPress={() => !sending && setSheet(null)}>
                         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} />
                     </Pressable>

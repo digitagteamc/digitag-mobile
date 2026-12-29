@@ -62,6 +62,11 @@ export type TopUser = {
     /** Entered on the profile (or filled after Instagram verification); null when not set. */
     instagramFollowers?: number | null;
     youtubeFollowers?: number | null;
+    youtubeHandle?: string | null;
+    /** Platforms whose account ownership was verified (YouTube / Facebook via Google / Meta login). */
+    instagramVerified?: boolean;
+    youtubeVerified?: boolean;
+    facebookVerified?: boolean;
     /** Collab rating (null until someone rates them). */
     rating?: { average: number | null; count: number } | null;
     /** Finished collaborations (COMPLETED), and freelancer experience / hourly rate. */

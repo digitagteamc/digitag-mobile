@@ -7,7 +7,6 @@ import {
     Alert,
     KeyboardAvoidingView,
     Linking,
-    Platform,
     ScrollView,
     StatusBar,
     Text,
@@ -183,7 +182,7 @@ export default function ChannelRequestQuoteScreen() {
                     <ActivityIndicator color={BLUE} size="large" />
                 </View>
             ) : (
-                <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
                     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
                         <Text style={{ color: '#A1A2A4', fontSize: 12, fontFamily: fonts.regular }}>Collab with</Text>
                         <Text style={{ color: '#FFFFFF', fontSize: 22, fontFamily: fonts.semibold }}>{channel?.name || 'Channel'}</Text>
