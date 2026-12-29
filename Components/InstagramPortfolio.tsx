@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import { fonts } from '../theme/colors';
@@ -43,9 +44,11 @@ export default function InstagramPortfolio({
         .flatMap((a) => (Array.isArray(a.topMedia) ? a.topMedia : []))
         .filter((m) => m?.thumbUrl && m?.permalink)
         .slice(0, 6);
+    // Measured: the card's padding and border leave less room than `width - 32`, and the
+    // estimate made the third tile wrap, leaving two columns and an empty right side.
+    const [inner, setInner] = useState(width - 34);
     if (!media.length && !results) return null;
 
-    const inner = width - 32;
     const tile = Math.floor((inner - GAP * 2) / 3);
 
     return (
@@ -70,16 +73,21 @@ export default function InstagramPortfolio({
                         <Text style={styles.title}>Top work</Text>
                         <Text style={styles.note}>from Instagram</Text>
                     </View>
-                    <View style={styles.grid}>
+                    <View style={styles.grid} onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && w !== inner) setInner(w); }}>
                         {media.map((m) => (
                             <TouchableOpacity
                                 key={m.id}
                                 activeOpacity={0.85}
                                 onPress={() => Linking.openURL(m.permalink).catch(() => Alert.alert('Could not open Instagram'))}
-                                style={{ width: tile, height: Math.round(tile * 1.45), borderRadius: 10, overflow: 'hidden', backgroundColor: '#1A1A22' }}
+                                style={{ width: tile, height: Math.round(tile * 1.6), borderRadius: 12, overflow: 'hidden', backgroundColor: '#1A1A22' }}
                             >
                                 <Image source={{ uri: m.thumbUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                                <View style={styles.shade} />
+                                <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.75)']} style={styles.shade} pointerEvents="none" />
+                                {m.type === 'REEL' && (
+                                    <View style={styles.typeBadge}>
+                                        <Ionicons name="film-outline" size={11} color="#fff" />
+                                    </View>
+                                )}
                                 <View style={styles.metric}>
                                     <Ionicons name={m.type === 'REEL' ? 'play' : 'heart'} size={11} color="#fff" />
                                     <Text style={styles.metricText}>
@@ -112,7 +120,8 @@ const styles = StyleSheet.create({
     title: { color: '#fff', fontSize: 14, fontFamily: fonts.semibold },
     note: { color: '#8A8A99', fontSize: 11, fontFamily: fonts.regular, marginLeft: 'auto' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-    shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 34, backgroundColor: 'rgba(0,0,0,0.45)' },
+    shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 48 },
+    typeBadge: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
     metric: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3 },
     metricText: { color: '#fff', fontSize: 11, fontFamily: fonts.semibold },
 });
