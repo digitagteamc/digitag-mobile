@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
 import { deadlineLabel } from '../../Components/gigs/GigCard';
 import { isCompanyRole, blockAgencyContact } from '@/services/roles';
@@ -1227,15 +1228,7 @@ export default function ExploreTab() {
     if (!token) return;
     const collabId = collabSentIds.get(postId);
     if (!collabId || cancellingCollabPostId) return;
-    Alert.alert(
-      'Cancel request?',
-      'This will withdraw your collaboration request. You can send a new one later.',
-      [
-        { text: 'Keep it', style: 'cancel' },
-        {
-          text: 'Cancel Request',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Cancel request?', message: 'This will withdraw your collaboration request. You can send a new one later.', confirmLabel: 'Cancel Request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             setCancellingCollabPostId(postId);
             try {
               const res = await cancelCollaboration(token, collabId);
@@ -1253,10 +1246,7 @@ export default function ExploreTab() {
             } finally {
               setCancellingCollabPostId(null);
             }
-          },
-        },
-      ],
-    );
+          })(); });
   }, [token, collabSentIds, cancellingCollabPostId]);
 
   const renderItem = useCallback(({ item }: { item: any }) => {

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -234,10 +235,7 @@ export default function NotificationsScreen() {
             if (action === 'ACCEPT' && updated) {
                 if (isAgencyRole(userRole)) {
                     // Agencies shortlist instead of chatting: the TeamC team makes the intro.
-                    Alert.alert('Shortlisted', 'TeamC will contact them and set up the collab for you.', [
-                        { text: 'OK', style: 'cancel' },
-                        { text: 'Contact TeamC', onPress: () => contactTeamC('a shortlisted response') },
-                    ]);
+                    confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'primary' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
                 } else {
                 const openRes = await openConversationWith(token, updated.senderId);
                 if (openRes.success && openRes.data?.id) {

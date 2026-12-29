@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import { ConfirmDialogHost } from '@/Components/ui/ConfirmDialog';
 import { CreateChooserHost } from '../Components/CreateChooser';
 import { CallProvider } from '@/context/CallContext';
 import { NotificationCountProvider, useNotificationCount } from '@/context/NotificationCountContext';
@@ -321,6 +322,7 @@ function RootLayout() {
                             <Stack.Screen name="gig-detail" options={{ animation: 'slide_from_right' }} />
                         </Stack>
                         <CreateChooserHost />
+                        <ConfirmDialogHost />
                     </CallProvider>
                     </ProfileGateProvider>
                     </NotificationCountProvider>

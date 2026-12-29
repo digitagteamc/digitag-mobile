@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -122,18 +123,12 @@ export default function RequirementResponsesScreen() {
         load();
         if (isAgency) {
             // Agencies shortlist instead of chatting: the TeamC team makes the intro.
-            Alert.alert('Shortlisted', 'TeamC will contact them and set up the collab for you.', [
-                { text: 'OK', style: 'cancel' },
-                { text: 'Contact TeamC', onPress: () => contactTeamC('a shortlisted response') },
-            ]);
+            confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'primary' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
             return;
         }
         const openRes = await openConversationWith(token, r.applicant.id);
         if (openRes.success && openRes.data?.id) {
-            Alert.alert('Hired!', `You can now chat with ${r.applicant.name || 'them'}.`, [
-                { text: 'Later', style: 'cancel' },
-                { text: 'Open chat', onPress: () => router.push({ pathname: '/chat/[id]', params: { id: openRes.data.id } } as any) },
-            ]);
+            confirmDialog({ title: 'Hired!', message: `You can now chat with ${r.applicant.name || 'them'}.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'primary' }).then((ok) => { if (ok) (() => router.push({ pathname: '/chat/[id]', params: { id: openRes.data.id } } as any))(); });
         }
     };
 

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -104,18 +105,13 @@ export default function GigDetailScreen() {
     const withdraw = () => {
         const appId = gig?.myApplicationDetail?.id;
         if (!token || !appId) return;
-        Alert.alert('Withdraw application?', 'You can apply again later while the gig is open.', [
-            { text: 'Keep', style: 'cancel' },
-            {
-                text: 'Withdraw', style: 'destructive', onPress: async () => {
+        confirmDialog({ title: 'Withdraw application?', message: 'You can apply again later while the gig is open.', confirmLabel: 'Withdraw', cancelLabel: 'Keep', tone: 'danger' }).then((ok) => { if (ok) (async () => {
                     setBusy('withdraw');
                     const res = await cancelCollaboration(token, appId);
                     setBusy(null);
                     if (!res.success) Alert.alert('Could not withdraw', res.error || 'Please try again.');
                     load();
-                },
-            },
-        ]);
+                })(); });
     };
 
     const respond = (collabId: string, person: GigPerson, action: 'ACCEPT' | 'DECLINE') => {
@@ -127,17 +123,11 @@ export default function GigDetailScreen() {
             if (!res.success) { Alert.alert('Could not update', res.error || 'Please try again.'); return; }
             await load();
             if (action === 'ACCEPT') {
-                Alert.alert('Hired!', `${person.name} is hired. Chat to share the details; track the work in My Collabs.`, [
-                    { text: 'Later', style: 'cancel' },
-                    { text: 'Open chat', onPress: () => openChat(person) },
-                ]);
+                confirmDialog({ title: 'Hired!', message: `${person.name} is hired. Chat to share the details; track the work in My Collabs.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'primary' }).then((ok) => { if (ok) (() => openChat(person))(); });
             }
         };
         if (action === 'ACCEPT') {
-            Alert.alert(`Hire ${person.name}?`, 'The gig stops taking new applications once you hire.', [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Hire', onPress: run },
-            ]);
+            confirmDialog({ title: `Hire ${person.name}?`, message: 'The gig stops taking new applications once you hire.', confirmLabel: 'Hire', tone: 'success' }).then((ok) => { if (ok) (run)(); });
         } else {
             run();
         }

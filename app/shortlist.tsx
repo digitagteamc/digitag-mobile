@@ -1,5 +1,6 @@
 // My shortlist (Brands / Agencies): creators & freelancers saved from the home, a profile or a list,
 // to come back to when hiring. Filter by role, open a profile, message (agencies go via TeamC), remove.
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { FreelancerStatsLine } from '../Components/FreelancerStats';
 import InstagramStatsLine from '../Components/InstagramStatsLine';
@@ -59,18 +60,13 @@ export default function ShortlistScreen() {
     }), [people]);
 
     const remove = (p: any) => {
-        Alert.alert('Remove from shortlist?', p.name || undefined, [
-            { text: 'Cancel', style: 'cancel' },
-            {
-                text: 'Remove', style: 'destructive', onPress: async () => {
+        confirmDialog({ title: 'Remove from shortlist?', message: p.name || undefined, confirmLabel: 'Remove', tone: 'danger' }).then((ok) => { if (ok) (async () => {
                     if (!token) return;
                     setPeople((list) => list.filter((x) => x.id !== p.id));
                     forget(p.id);
                     const res = await setShortlisted(token, p.id, false);
                     if (!res.success) { load(); Alert.alert('Could not remove', res.error || 'Please try again.'); }
-                },
-            },
-        ]);
+                })(); });
     };
 
     const message = async (p: any) => {

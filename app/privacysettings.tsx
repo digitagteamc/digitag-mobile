@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -49,15 +50,7 @@ export default function PrivacySettingsScreen() {
     // wipe is DELETE /auth/account, already fully implemented server-side.
     const handleRequestAccountDeletion = () => {
         if (!token || deleting) return;
-        Alert.alert(
-            'Delete your account?',
-            'This permanently deletes your DigiTag account, profile, posts, and messages. This cannot be undone.',
-            [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                    text: 'Delete Account',
-                    style: 'destructive',
-                    onPress: async () => {
+        confirmDialog({ title: 'Delete your account?', message: 'This permanently deletes your DigiTag account, profile, posts, and messages. This cannot be undone.', confirmLabel: 'Delete Account', tone: 'danger' }).then((ok) => { if (ok) (async () => {
                         setDeleting(true);
                         const res = await deleteAccount(token);
                         setDeleting(false);
@@ -67,10 +60,7 @@ export default function PrivacySettingsScreen() {
                         } else {
                             Alert.alert('Something went wrong', res.error || 'Could not delete your account. Please try again.');
                         }
-                    },
-                },
-            ],
-        );
+                    })(); });
     };
 
     // Custom Animated Switch Component (same as in settings.tsx)

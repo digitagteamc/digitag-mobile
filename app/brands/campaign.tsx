@@ -9,6 +9,7 @@
  *    view count, category badge, 2x2 requirement detail grid, excerpt text, and a "View Responses" gradient CTA
  *    that opens the creators/freelancers who tapped Interested (accepting one opens chat).
  */
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import EditCampaignSheet from '../../Components/campaign/EditCampaignSheet';
 import { companyAccent } from '../../services/roles';
 import { closesIn } from '../../Components/campaign/deadline';
@@ -711,10 +712,7 @@ export default function CampaignScreen() {
         // send them to Edit to add spots first.
         const max = item.creatorCountMax ?? 0;
         if (action === 'reopen' && item.status === 'CLOSED' && max > 0 && (item.filledCount ?? 0) >= max) {
-            Alert.alert('All spots are filled', `You've hired ${item.filledCount} of ${max}. Add more spots to reopen this campaign.`, [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Add spots', onPress: () => setEditing(item) },
-            ]);
+            confirmDialog({ title: 'All spots are filled', message: `You've hired ${item.filledCount} of ${max}. Add more spots to reopen this campaign.`, confirmLabel: 'Add spots', tone: 'primary' }).then((ok) => { if (ok) (() => setEditing(item))(); });
             return;
         }
         const run = async (opts: { declinePending?: boolean } = {}) => {
@@ -745,10 +743,7 @@ export default function CampaignScreen() {
             delete: ['Delete this campaign?', 'It will be removed for everyone. Anyone still waiting is told it was closed; responses you already accepted stay in your chats.', 'Delete'],
             reopen: ['Reopen this campaign?', item.applyBy && new Date(item.applyBy).getTime() <= Date.now() ? 'Its deadline has passed, so it reopens with a new deadline 7 days from today.' : 'Creators will be able to see it and respond again.', 'Reopen'],
         }[action];
-        Alert.alert(copy[0], copy[1], [
-            { text: 'Cancel', style: 'cancel' },
-            { text: copy[2], style: action === 'delete' ? 'destructive' : 'default', onPress: () => run() },
-        ]);
+        confirmDialog({ title: copy[0], message: copy[1], confirmLabel: copy[2], tone: 'primary' }).then((ok) => { if (ok) (() => run())(); });
     }, [token, load, router]);
 
     const renderItem = useCallback(({ item }: ListRenderItemInfo<Campaign>) => (

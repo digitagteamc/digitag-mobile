@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
@@ -86,18 +87,13 @@ export default function MyCollabsScreen() {
   const list = tab === 'rejected' ? rejectedList : tab === 'requested' ? requestedList : activeList;
   const [cancelling, setCancelling] = useState<string | null>(null);
   const handleCancel = (collabId: string, otherName: string) => {
-    Alert.alert('Cancel request?', `${otherName} won't see this request any more.`, [
-      { text: 'Keep', style: 'cancel' },
-      {
-        text: 'Cancel request', style: 'destructive', onPress: async () => {
+    confirmDialog({ title: 'Cancel request?', message: `${otherName} won't see this request any more.`, confirmLabel: 'Cancel request', cancelLabel: 'Keep', tone: 'danger' }).then((ok) => { if (ok) (async () => {
           setCancelling(collabId);
           const res = await cancelCollaboration(token!, collabId);
           setCancelling(null);
           if (res.success) requestedList.setItems((prev) => prev.filter((c) => c.id !== collabId));
           else Alert.alert('Could not cancel', res.error || 'Please try again.');
-        },
-      },
-    ]);
+        })(); });
   };
   const collabs = list.items;
   const loading = list.loading;

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { matchesPortfolioCategory } from '@/constants/portfolioCategories';
 import { isCompanyRole, blockAgencyContact } from '../../services/roles';
 import { useProfileGate } from '@/context/ProfileGateContext';
@@ -1335,15 +1336,7 @@ export function LegacyHomepage() {
     if (!token || !postId) return;
     const collabId = collabSentPostIds.get(postId);
     if (!collabId || cancellingCollabPostId) return;
-    Alert.alert(
-      'Cancel request?',
-      'This will withdraw your collaboration request. You can send a new one later.',
-      [
-        { text: 'Keep it', style: 'cancel' },
-        {
-          text: 'Cancel Request',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Cancel request?', message: 'This will withdraw your collaboration request. You can send a new one later.', confirmLabel: 'Cancel Request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             setCancellingCollabPostId(postId);
             try {
               const res = await cancelCollaboration(token, collabId);
@@ -1361,10 +1354,7 @@ export function LegacyHomepage() {
             } finally {
               setCancellingCollabPostId(null);
             }
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   const PREVIEW_POST_LIMIT = 3;

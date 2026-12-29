@@ -6,6 +6,7 @@
  * counts) and brand tools. Agencies get the gold accent, brands the blue one.
  * Data: GET /brands/profile, /brands/analytics, /brand-requirements/mine, reviews.
  */
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -312,10 +313,7 @@ export default function BrandProfileScreen() {
               activeOpacity={0.7}
               onPress={() => {
                 setMenuOpen(false);
-                Alert.alert('Logout', 'Are you sure you want to logout?', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Logout', style: 'destructive', onPress: () => { logout(); router.replace('/role-selection'); } },
-                ]);
+                confirmDialog({ title: 'Logout', message: 'Are you sure you want to logout?', confirmLabel: 'Logout', tone: 'danger' }).then((ok) => { if (ok) (() => { logout(); router.replace('/role-selection'); })(); });
               }}
             >
               <Ionicons name="log-out-outline" size={18} color="#FF5A5F" />

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { blockAgencyContact } from '../services/roles';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -222,15 +223,7 @@ export default function PostDetail() {
 
   const handleCancelCollab = () => {
     if (!token || !collabId || cancelBusy) return;
-    Alert.alert(
-      'Cancel request?',
-      'This will withdraw your collaboration request. You can send a new one later.',
-      [
-        { text: 'Keep it', style: 'cancel' },
-        {
-          text: 'Cancel Request',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Cancel request?', message: 'This will withdraw your collaboration request. You can send a new one later.', confirmLabel: 'Cancel Request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             setCancelBusy(true);
             try {
               const res = await cancelCollaboration(token, collabId);
@@ -253,10 +246,7 @@ export default function PostDetail() {
             } finally {
               setCancelBusy(false);
             }
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   const handleUpdateStatus = async (status: 'OPEN' | 'COMPLETED' | 'CLOSED') => {

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { FontAwesome6, Ionicons } from '@expo/vector-icons';
 import ProfileChecklist, { type ChecklistItem } from '../../Components/ProfileChecklist';
 import { hasRateCard, profileChecklist } from '../../services/profileChecklist';
@@ -388,25 +389,14 @@ export default function ProfileScreen() {
   };
 
   const handleRemoveIgAccount = (account: InstagramAccount) => {
-    Alert.alert(
-      'Remove account?',
-      `Disconnect @${account.instagramUsername} from your profile?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Remove account?', message: `Disconnect @${account.instagramUsername} from your profile?`, confirmLabel: 'Remove', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             if (!token) return;
             setRemovingIgId(account.id);
             const res = await removeInstagramAccount(token, account.id);
             setRemovingIgId(null);
             if (res.success) fetchProfile();
             else Alert.alert('Error', res.error || 'Could not remove account');
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   const isProfileIncomplete = () => {
@@ -487,15 +477,7 @@ export default function ProfileScreen() {
   }));
 
   const handleCompleteCollab = (collabId: string, otherName: string) => {
-    Alert.alert(
-      'Mark as Completed',
-      `Mark your collaboration with ${otherName} as completed? This ends the work session — chat and calls will be closed for both of you.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Mark Complete',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Mark as Completed', message: `Mark your collaboration with ${otherName} as completed? This ends the work session — chat and calls will be closed for both of you.`, confirmLabel: 'Mark Complete', tone: 'success' }).then((ok) => { if (ok) (async () => {
             if (!token) return;
             setCompletingCollabId(collabId);
             try {
@@ -510,10 +492,7 @@ export default function ProfileScreen() {
             } finally {
               setCompletingCollabId(null);
             }
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   // My Collabs screen's own card UI — kept 1:1 (avatar, name, role,

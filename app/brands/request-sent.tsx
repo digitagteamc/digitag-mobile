@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -107,10 +108,7 @@ export default function RequestSentPage() {
     };
 
     const confirmCancel = () => {
-        Alert.alert('Cancel this request?', `${creatorName} will be told you no longer need this.`, [
-            { text: 'Keep it', style: 'cancel' },
-            { text: 'Cancel request', style: 'destructive', onPress: cancelRequest },
-        ]);
+        confirmDialog({ title: 'Cancel this request?', message: `${creatorName} will be told you no longer need this.`, confirmLabel: 'Cancel request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (cancelRequest)(); });
     };
 
     return (

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -92,12 +93,7 @@ export default function MyAdRequestsScreen() {
     };
 
     const cancel = (id: string) => {
-        Alert.alert('Cancel this request?', 'The channel will be told you no longer need this quote.', [
-            { text: 'Keep it', style: 'cancel' },
-            {
-                text: 'Cancel request',
-                style: 'destructive',
-                onPress: async () => {
+        confirmDialog({ title: 'Cancel this request?', message: 'The channel will be told you no longer need this quote.', confirmLabel: 'Cancel request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (async () => {
                     if (!token) return;
                     setBusyId(id);
                     const res = await cancelAdRequest(token, id);
@@ -106,9 +102,7 @@ export default function MyAdRequestsScreen() {
                     setItems((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'CANCELLED' } : r)));
                     const fresh = await getAdRequestById(token, id);
                     if (fresh.success) setDetails((prev) => ({ ...prev, [id]: fresh.data }));
-                },
-            },
-        ]);
+                })(); });
     };
 
     return (

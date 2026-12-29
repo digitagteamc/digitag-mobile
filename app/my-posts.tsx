@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
@@ -65,15 +66,7 @@ export default function MyPostsScreen() {
   };
 
   const handleDelete = (postId: string) => {
-    Alert.alert(
-      'Delete post?',
-      'This post will be removed for everyone. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Delete post?', message: 'This post will be removed for everyone. This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             if (!token) return;
             setDeletingId(postId);
             const res = await deletePost(postId, token);
@@ -83,10 +76,7 @@ export default function MyPostsScreen() {
             } else {
               Alert.alert('Delete Failed', res.error || 'Could not delete the post. Please try again.');
             }
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   const handleBoost = async (postId: string) => {
@@ -111,21 +101,10 @@ export default function MyPostsScreen() {
   };
 
   const handleDeleteDraft = (draft: PostDraft) => {
-    Alert.alert(
-      'Delete draft?',
-      'This draft will be permanently removed.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
+    confirmDialog({ title: 'Delete draft?', message: 'This draft will be permanently removed.', confirmLabel: 'Delete', tone: 'danger' }).then((ok) => { if (ok) (async () => {
             await deleteDraft(draft.id);
             setDrafts(prev => prev.filter(d => d.id !== draft.id));
-          },
-        },
-      ],
-    );
+          })(); });
   };
 
   const getTimeAgo = (dateStr: string) => {

@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { blockAgencyContact, companyAccent, contactTeamC, isAgencyRole, isCompanyRole } from '../services/roles';
 import InviteToCampaignSheet from '../Components/campaign/InviteToCampaignSheet';
 import ProfileReviews, { UserRatingPill } from '../Components/reviews/ProfileReviews';
@@ -368,15 +369,7 @@ export default function CreatorDetails() {
     const handlePostCancelCollab = (postId: string) => {
         const entry = postCollab[postId];
         if (!token || !entry?.collabId || entry.busy) return;
-        Alert.alert(
-            'Cancel request?',
-            'This will withdraw your collaboration request. You can send a new one later.',
-            [
-                { text: 'Keep it', style: 'cancel' },
-                {
-                    text: 'Cancel Request',
-                    style: 'destructive',
-                    onPress: async () => {
+        confirmDialog({ title: 'Cancel request?', message: 'This will withdraw your collaboration request. You can send a new one later.', confirmLabel: 'Cancel Request', cancelLabel: 'Keep it', tone: 'danger' }).then((ok) => { if (ok) (async () => {
                         setPostCollab((prev) => ({ ...prev, [postId]: { ...entry, busy: true } }));
                         const res = await cancelCollaboration(token, entry.collabId!);
                         if (res.success !== false) {
@@ -385,10 +378,7 @@ export default function CreatorDetails() {
                             setPostCollab((prev) => ({ ...prev, [postId]: { ...entry, busy: false } }));
                             showAlert('Cancel Failed', (res as any).error || 'Could not cancel the request.');
                         }
-                    },
-                },
-            ],
-        );
+                    })(); });
     };
 
     if (loading) {
