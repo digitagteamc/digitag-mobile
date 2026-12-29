@@ -8,6 +8,20 @@ import { listCollaborations } from '../../services/userService';
 
 export type PostCollabState = 'sent' | 'accepted' | 'completed';
 
+/** A finished collab with the owner (sent from their profile or on another post) is kept under this key. */
+const ownerKey = (userId: string) => `user:${userId}`;
+
+/** State for one card: that post's own request first, else "completed" with the owner. */
+export const collabFor = (states: ReadonlyMap<string, PostCollabState>, post: { id: string; ownerId: string }) =>
+  states.get(post.id) ?? states.get(ownerKey(post.ownerId));
+
+/** Button text for each state. */
+export const COLLAB_LABEL: Record<PostCollabState, string> = {
+  sent: 'Request Sent',
+  accepted: 'Collaborating',
+  completed: 'Collaboration Completed',
+};
+
 const EMPTY: ReadonlyMap<string, PostCollabState> = new Map();
 
 export function useMyCollabStates(): ReadonlyMap<string, PostCollabState> {
@@ -20,6 +34,10 @@ export function useMyCollabStates(): ReadonlyMap<string, PostCollabState> {
       if (!alive || !res.success || !Array.isArray(res.data)) return; // keep the last known states
       const next = new Map<string, PostCollabState>();
       res.data.forEach((r: any) => {
+        if (r.status === 'COMPLETED') {
+          const other = r.senderId === userId ? r.receiverId : r.senderId;
+          if (other) next.set(ownerKey(String(other)), 'completed');
+        }
         if (!r.postId) return;
         const id = String(r.postId);
         if (r.status === 'ACCEPTED') next.set(id, 'accepted');

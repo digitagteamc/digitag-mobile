@@ -19,6 +19,7 @@ import { RatingPill } from '../reviews/ProfileReviews';
 import { MotionView, PageScrollingContext } from './keyframes';
 import { useSectionActive } from './motion';
 import { PostActionsProvider, usePostActions } from './postActions';
+import { COLLAB_LABEL, collabFor, useMyCollabStates, type PostCollabState } from './collabStates';
 import { PA } from './postsAssets';
 import { DESIGN_WIDTH, FILL, T, type SectionProps } from './primitives';
 
@@ -214,9 +215,24 @@ function Description({ text, lines, style, linkColor }: { text: string; lines: n
   );
 }
 
+/** Shown in place of Send Request once I have a request / collab on the post (or finished one with its owner). Opens the post. */
+function CollabStatusButton({ state, onPress, box }: { state: PostCollabState; onPress: () => void; box: { height: number; left: number; top: number; width: number } }) {
+  const sent = state === 'sent';
+  const color = sent ? '#ffb27a' : '#7ddc5a';
+  const icon = sent ? 'time-outline' : state === 'completed' ? 'checkmark-done-circle-outline' : 'checkmark-circle-outline';
+  // "Collaboration Completed" doesn't fit the narrow (portfolio) layout, so it shortens there.
+  const label = state === 'completed' && box.width < 200 ? 'Completed' : COLLAB_LABEL[state];
+  return (
+    <Pressable onPress={onPress} style={{ position: 'absolute', ...box, borderRadius: box.height / 2, borderWidth: 1, borderColor: sent ? 'rgba(242,105,48,0.6)' : 'rgba(90,191,57,0.5)', backgroundColor: sent ? 'rgba(242,105,48,0.12)' : 'rgba(90,191,57,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8 }}>
+      <Ionicons name={icon} size={15} color={color} />
+      <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 13, color, flexShrink: 1 }}>{label}</T>
+    </Pressable>
+  );
+}
+
 // ── Latest card (Figma "Card 1", 13125:10616) ─────────────────────────────────
 
-function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+function LatestCard({ post, onAction, collab }: { post: PostCard; onAction: SectionProps['onAction']; collab?: PostCollabState }) {
   // Creators have no portfolio (their profile never asks for one), so Send Request takes the full row.
   const isCreatorPost = post.role === 'CREATOR';
   const actions = usePostActions();
@@ -294,10 +310,14 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
         </Pressable>
       )}
       {/* Send Request */}
+      {collab ? (
+        <CollabStatusButton state={collab} onPress={() => onAction('Send Request', postRoute(post.id))} box={{ height: 38, left: isCreatorPost ? 18 : 134, top: 311, width: isCreatorPost ? 250 : 134 }} />
+      ) : (
       <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', backgroundColor: '#f26930', gap: 4, height: 38, alignItems: 'center', justifyContent: 'center', left: isCreatorPost ? 18 : 134, paddingHorizontal: 16, borderRadius: 99, top: 311, width: isCreatorPost ? 250 : 134, flexDirection: 'row', boxShadow: '0px 4px 6px rgba(242,105,48,0.35)' }}>
         <Image source={PA.send} resizeMode="stretch" style={{ width: 14, height: 14 }} />
         <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color: '#ffffff' }}>Send Request</T>
       </Pressable>
+      )}
     </>
   );
 }
@@ -309,7 +329,7 @@ function LatestCard({ post, onAction }: { post: PostCard; onAction: SectionProps
 
 const GOLD = ['#ffe7a3', '#f2c14e', '#d89a2b'] as const;
 
-function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionProps['onAction'] }) {
+function VerifiedCard({ post, onAction, collab }: { post: PostCard; onAction: SectionProps['onAction']; collab?: PostCollabState }) {
   const isCreatorPost = post.role === 'CREATOR';
   const actions = usePostActions();
   const meta = [post.subtitle, post.location].filter(Boolean).join('  ·  ');
@@ -406,11 +426,15 @@ function VerifiedCard({ post, onAction }: { post: PostCard; onAction: SectionPro
         </Pressable>
       )}
       {/* Send Request */}
+      {collab ? (
+        <CollabStatusButton state={collab} onPress={() => onAction('Send Request', postRoute(post.id))} box={{ height: 42, left: isCreatorPost ? 17 : 127, top: 309, width: isCreatorPost ? 250 : 140 }} />
+      ) : (
       <Pressable onPress={() => onAction('Send Request', postRoute(post.id))} style={{ position: 'absolute', height: 42, left: isCreatorPost ? 17 : 127, borderRadius: 21, top: 309, width: isCreatorPost ? 250 : 140, boxShadow: '0px 6px 9px rgba(242,193,78,0.45)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' }}>
         <LinearGradient colors={GOLD} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={FILL} />
         <Image source={PA.vSend} resizeMode="stretch" style={{ width: 15, height: 15 }} />
         <T style={{ fontFamily: 'Poppins_700Bold', color: '#2a1a05', fontSize: 13 }}>Send Request</T>
       </Pressable>
+      )}
     </View>
   );
 }
@@ -622,6 +646,7 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
   const { posts: shown, loading } = verified ? ver : all;
   const pos = useSharedValue(0);
   const glowStyle = useActiveGlowStyle(pos);
+  const collabs = useMyCollabStates();
 
   return (
     <PostActionsProvider theme={theme}>
@@ -654,7 +679,7 @@ export default function PostsSection({ onAction, ownerRole, theme = 'creator' }:
           onAction={onAction}
           accent={th.tint}
           emptyTitle={verified ? 'No verified posts yet' : 'No posts yet'}
-          renderCard={(post) => (verified ? <VerifiedCard post={post} onAction={onAction} /> : <LatestCard post={post} onAction={onAction} />)}
+          renderCard={(post) => (verified ? <VerifiedCard post={post} onAction={onAction} collab={collabFor(collabs, post)} /> : <LatestCard post={post} onAction={onAction} collab={collabFor(collabs, post)} />)}
         />
       </View>
       {/* Btn/Explore now ("View all posts") with the light sweeping along its border */}

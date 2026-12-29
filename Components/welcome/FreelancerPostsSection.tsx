@@ -13,7 +13,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { MotionView } from './keyframes';
 import { PostActionsProvider, usePostActions } from './postActions';
 import { PA } from './postsAssets';
-import { useMyCollabStates, type PostCollabState } from './collabStates';
+import { COLLAB_LABEL, collabFor, useMyCollabStates, type PostCollabState } from './collabStates';
 import { useAuth } from '../../context/AuthContext';
 import { RatingPill } from '../reviews/ProfileReviews';
 import { Avatar, formatBudgetK, postRoute, POSTS_THEMES, PostsCarousel, useActiveGlowStyle, usePublicPosts, type CarouselGeo, type PostCard, type PostsTheme } from './PostsSection';
@@ -70,10 +70,11 @@ function RequestButton({ state, onPress }: { state?: PostCollabState; onPress: (
   if (state) {
     const sent = state === 'sent';
     const color = sent ? '#ff7ab8' : '#7ddc5a';
+    const icon = sent ? 'time-outline' : state === 'completed' ? 'checkmark-done-circle-outline' : 'checkmark-circle-outline';
     return (
       <Pressable onPress={onPress} style={{ ...box, borderWidth: 1, borderColor: sent ? 'rgba(237,42,145,0.6)' : 'rgba(90,191,57,0.5)', backgroundColor: sent ? 'rgba(237,42,145,0.12)' : 'rgba(90,191,57,0.12)' }}>
-        <Ionicons name={sent ? 'time-outline' : 'checkmark-circle-outline'} size={16} color={color} />
-        <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color }}>{sent ? 'Request Sent' : 'Collaborated'}</T>
+        <Ionicons name={icon} size={16} color={color} />
+        <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color }}>{COLLAB_LABEL[state]}</T>
       </Pressable>
     );
   }
@@ -264,7 +265,7 @@ export default function FreelancerPostsSection({ onAction, top = 0, ownerRole, t
         top={CARDS_TOP}
         accent={PINK}
         emptyTitle={TABS[tab].key === 'verified' ? 'No verified posts yet' : 'No posts yet'}
-        renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} collab={collabs.get(post.id)} isOwn={!!userId && post.ownerId === userId} />}
+        renderCard={(post) => <BrandCollabCard post={post} onAction={onAction} collab={collabFor(collabs, post)} isOwn={!!userId && post.ownerId === userId} />}
       />
       {/* Active Card Glow: Figma's multicolour conic gradient spinning once every 3s, masked to the card rim */}
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: CARD_LEFT - 3, top: CARDS_TOP - 3, width: CARD_W + 6, height: CARD_H + 6 }, glowStyle]}>

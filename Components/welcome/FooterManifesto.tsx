@@ -5,10 +5,10 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useContext } from 'react';
-import { ImageSourcePropType, Pressable, View } from 'react-native';
+import { ImageSourcePropType, Platform, Pressable, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { A } from './assets';
 import { ClockContext, MotionText, MotionView } from './keyframes';
 import { useSectionIdle } from './motion';
@@ -28,7 +28,52 @@ const CURVE_SEGMENT = 0.4; // lit length as a fraction of the curve
  * lengths from the Curve Light SVGs, viewBox 109.151 x 548.401). Uses MaskedView:
  * an SVG <Mask> with an animated child is re-rasterised every frame and flickers.
  */
-function TravellingCurveLight({ id, source, d, length, startMs, left }: { id: string; source: ImageSourcePropType; d: string; length: number; startMs: number; left: number }) {
+function TravellingCurveLight({ id, source, d, length, startMs, left, color }: { id: string; source: ImageSourcePropType; d: string; length: number; startMs: number; left: number; color: string }) {
+  if (Platform.OS === 'android') return <StrokeCurveLight id={id} d={d} length={length} startMs={startMs} left={left} color={color} />;
+  return <MaskedCurveLight id={id} source={source} d={d} length={length} startMs={startMs} left={left} />;
+}
+
+/** Shared travel: the lit segment's dash offset for the clock time. */
+function useCurveDash(startMs: number, length: number) {
+  const clock = useContext(ClockContext);
+  const seg = length * CURVE_SEGMENT;
+  const dash = useAnimatedProps(() => {
+    const t = clock ? clock.value : 0;
+    const local = (((t - startMs) % CURVE_CYCLE) + CURVE_CYCLE) % CURVE_CYCLE;
+    const p = Math.min(local / CURVE_TRAVEL, 1);
+    return { strokeDashoffset: seg - p * (length + seg) };
+  }, [clock]);
+  return { seg, dash };
+}
+
+/**
+ * Android: the lit segment drawn as plain SVG strokes (a soft glow + a bright core). A MaskedView
+ * here had to flip between software and hardware rendering around scrolling, and Android drew the
+ * hardware snapshot blank, so the curves' side of the footer went empty while the page scrolled.
+ */
+function StrokeCurveLight({ id, d, length, startMs, left, color }: { id: string; d: string; length: number; startMs: number; left: number; color: string }) {
+  const { seg, dash } = useCurveDash(startMs, length);
+  const gid = `cl${id.replace(/[^0-9]/g, '')}`;
+  return (
+    <MotionView id={id} pointerEvents="none" style={{ position: "absolute", height: 530, left, top: -1, width: 90.75 }}>
+      <View style={{ position: "absolute", top: "-1.74%", right: "-10.14%", bottom: "-1.74%", left: "-10.14%" }}>
+        <Svg width="100%" height="100%" viewBox="0 0 109.151 548.401" preserveAspectRatio="none">
+          <Defs>
+            <SvgGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity={0.9} />
+              <Stop offset="1" stopColor="#ffd2a8" stopOpacity={1} />
+            </SvgGradient>
+          </Defs>
+          <AnimatedPath d={d} fill="none" stroke={color} strokeOpacity={0.22} strokeWidth={9} strokeLinecap="round" strokeDasharray={[seg, length + seg]} animatedProps={dash} />
+          <AnimatedPath d={d} fill="none" stroke={color} strokeOpacity={0.45} strokeWidth={4} strokeLinecap="round" strokeDasharray={[seg, length + seg]} animatedProps={dash} />
+          <AnimatedPath d={d} fill="none" stroke={`url(#${gid})`} strokeWidth={1.6} strokeLinecap="round" strokeDasharray={[seg, length + seg]} animatedProps={dash} />
+        </Svg>
+      </View>
+    </MotionView>
+  );
+}
+
+function MaskedCurveLight({ id, source, d, length, startMs, left }: { id: string; source: ImageSourcePropType; d: string; length: number; startMs: number; left: number }) {
   const clock = useContext(ClockContext);
   const seg = length * CURVE_SEGMENT;
   // Not while the page scrolls either: the clock holds still then, so the mask doesn't move and the
@@ -185,7 +230,7 @@ export default function FooterManifesto({ onAction, variant = 'creator' }: Secti
             </View>
           </View>
           {/* Curve Light */}
-          <TravellingCurveLight id={c.motion} source={v.img.curveLight[i]} left={c.left} startMs={c.startMs} length={c.length} d={c.d} />
+          <TravellingCurveLight id={c.motion} source={v.img.curveLight[i]} left={c.left} startMs={c.startMs} length={c.length} d={c.d} color={v.headingColors[1]} />
         </React.Fragment>
       ))}
       {/* Heart Badge */}

@@ -124,35 +124,30 @@ export default function MyCollabsScreen() {
     }, [token])
   );
 
-  const handleComplete = (collabId: string, otherName: string) => {
-    Alert.alert(
-      'Mark as Completed',
-      `Mark your collaboration with ${otherName} as completed? This ends the work session — chat and calls will be closed for both of you.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Mark Complete',
-          style: 'destructive',
-          onPress: async () => {
-            setCompleting(collabId);
-            try {
-              const res = await completeCollab(token!, collabId);
-              if (res.success) {
-                setAllCollabs(prev => prev.map((c: any) =>
-                  c.id === collabId ? { ...c, status: 'COMPLETED' } : c
-                ));
-              } else {
-                Alert.alert('Error', res.error || 'Could not complete collaboration.');
-              }
-            } catch {
-              Alert.alert('Error', 'Network error.');
-            } finally {
-              setCompleting(null);
-            }
-          },
-        },
-      ],
-    );
+  // "Mark as Completed" confirm pop-up (custom card, not the system alert).
+  const [completeFor, setCompleteFor] = useState<{ id: string; name: string } | null>(null);
+  const handleComplete = (collabId: string, otherName: string) => setCompleteFor({ id: collabId, name: otherName });
+  const confirmComplete = async () => {
+    if (!completeFor) return;
+    const collabId = completeFor.id;
+    setCompleting(collabId);
+    try {
+      const res = await completeCollab(token!, collabId);
+      if (res.success) {
+        setAllCollabs(prev => prev.map((c: any) =>
+          c.id === collabId ? { ...c, status: 'COMPLETED' } : c
+        ));
+        setCompleteFor(null);
+      } else {
+        setCompleteFor(null);
+        Alert.alert('Error', res.error || 'Could not complete collaboration.');
+      }
+    } catch {
+      setCompleteFor(null);
+      Alert.alert('Error', 'Network error.');
+    } finally {
+      setCompleting(null);
+    }
   };
 
   return (
@@ -446,6 +441,36 @@ export default function MyCollabsScreen() {
             </TouchableOpacity>
           </TouchableOpacity>
         </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Mark as Completed: confirm card */}
+      <Modal visible={!!completeFor} transparent animationType="fade" onRequestClose={() => !completing && setCompleteFor(null)}>
+        <TouchableOpacity activeOpacity={1} onPress={() => !completing && setCompleteFor(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 24 }}>
+          <TouchableOpacity activeOpacity={1} style={{ backgroundColor: '#151518', borderRadius: 24, paddingHorizontal: 22, paddingTop: 26, paddingBottom: 20, borderWidth: 1, borderColor: '#2A2A2A', alignItems: 'center' }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 1, borderColor: 'rgba(16,185,129,0.4)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="checkmark-done" size={30} color="#10B981" />
+            </View>
+            <Text style={{ color: '#fff', fontSize: 18, fontFamily: 'Poppins_600SemiBold', marginTop: 16, textAlign: 'center' }}>Mark as Completed?</Text>
+            <Text style={{ color: '#A0A0AE', fontSize: 13, fontFamily: 'Poppins_400Regular', marginTop: 8, textAlign: 'center', lineHeight: 20 }}>
+              Your collaboration with <Text style={{ color: '#fff', fontFamily: 'Poppins_500Medium' }}>{completeFor?.name}</Text> will be marked as completed.
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 14, backgroundColor: '#0E0E10', borderRadius: 12, borderWidth: 1, borderColor: '#2A2A2A', padding: 12, alignSelf: 'stretch' }}>
+              <Ionicons name="information-circle-outline" size={16} color="#F5A524" style={{ marginTop: 1 }} />
+              <Text style={{ flex: 1, color: '#C9C9D6', fontSize: 12, fontFamily: 'Poppins_400Regular', lineHeight: 18 }}>
+                This ends the work session. Chat and calls close for both of you, and you can rate each other.
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' }}>
+              <TouchableOpacity onPress={() => setCompleteFor(null)} disabled={!!completing} style={{ flex: 1, paddingVertical: 13, borderRadius: 99, alignItems: 'center', borderWidth: 1, borderColor: '#2A2A2A' }}>
+                <Text style={{ color: '#C9C9D6', fontSize: 14, fontFamily: 'Poppins_500Medium' }}>Not yet</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={confirmComplete} disabled={!!completing} style={{ flex: 1, paddingVertical: 13, borderRadius: 99, alignItems: 'center', backgroundColor: '#10B981', opacity: completing ? 0.6 : 1, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+                {completing ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="checkmark-circle" size={16} color="#fff" />}
+                <Text style={{ color: '#fff', fontSize: 14, fontFamily: 'Poppins_600SemiBold' }}>{completing ? 'Completing...' : 'Complete'}</Text>
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
       </Modal>
 
       {rating && (

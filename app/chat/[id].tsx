@@ -46,6 +46,7 @@ import {
     initiateCall,
     listMessages,
     uploadMessageImage,
+    unblockUser,
 } from '../../services/userService';
 import { useRoleTheme } from '../../theme/useRoleTheme';
 
@@ -234,7 +235,12 @@ export default function ChatScreen() {
     // than ACCEPTED (e.g. COMPLETED) means the chat is read-only — the backend
     // rejects sends anyway; this just surfaces it up front in the UI.
     const [collabStatus, setCollabStatus] = useState<string | null>(null);
-    const chatLocked = collabStatus !== null && collabStatus !== 'ACCEPTED';
+    // Block either way closes the chat: no composer, no call button.
+    const [blockedByMe, setBlockedByMe] = useState(false);
+    const [blockedMe, setBlockedMe] = useState(false);
+    const [unblocking, setUnblocking] = useState(false);
+    const isBlocked = blockedByMe || blockedMe;
+    const chatLocked = isBlocked || (collabStatus !== null && collabStatus !== 'ACCEPTED');
     const otherRef = useRef<any>(null);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [calls, setCalls] = useState<CallLogEntry[]>([]);
@@ -284,6 +290,8 @@ export default function ChatScreen() {
             setOther(convRes.data.other);
             otherRef.current = convRes.data.other;
             setCollabStatus(convRes.data.collabStatus ?? null);
+            setBlockedByMe(!!convRes.data.blockedByMe);
+            setBlockedMe(!!convRes.data.blockedMe);
         }
         if (msgsRes.success) {
             setMessages((prev) => mergeLatest(prev, msgsRes.data || []));
@@ -350,6 +358,8 @@ export default function ChatScreen() {
                     setOther(convRes.data.other);
                     otherRef.current = convRes.data.other;
                     setCollabStatus(convRes.data.collabStatus ?? null);
+            setBlockedByMe(!!convRes.data.blockedByMe);
+            setBlockedMe(!!convRes.data.blockedMe);
                 }
                 if (callsRes.success) setCalls(callsRes.data || []);
             } finally {
@@ -759,13 +769,34 @@ export default function ChatScreen() {
                     {chatLocked ? (
                         <View style={[styles.composerWrapper, { paddingBottom: Math.max(insets.bottom, 8) }]}>
                             <View style={styles.lockedBanner}>
-                                <Ionicons name="lock-closed-outline" size={16} color="#8A8A99" />
+                                <Ionicons name={isBlocked ? 'ban-outline' : 'lock-closed-outline'} size={16} color={isBlocked ? '#EF4444' : '#8A8A99'} />
                                 <Text style={styles.lockedBannerText}>
-                                    {collabStatus === 'COMPLETED'
+                                    {blockedByMe
+                                        ? `You blocked ${other?.name || 'this user'}. Unblock them to send messages or call.`
+                                        : blockedMe
+                                        ? "You can't message or call this user."
+                                        : collabStatus === 'COMPLETED'
                                         ? 'This collaboration is completed — messaging is closed. Start a new collab to chat again.'
                                         : 'Messaging is available only during an active collaboration.'}
                                 </Text>
                             </View>
+                            {blockedByMe && (
+                                <TouchableOpacity
+                                    activeOpacity={0.8}
+                                    disabled={unblocking}
+                                    onPress={async () => {
+                                        if (!token || !other?.id) return;
+                                        setUnblocking(true);
+                                        const res = await unblockUser(token, other.id);
+                                        setUnblocking(false);
+                                        if (res.success) { setBlockedByMe(false); load(); }
+                                        else Alert.alert('Could not unblock', res.error || 'Please try again.');
+                                    }}
+                                    style={[styles.unblockBtn, { borderColor: myTheme.primary }]}
+                                >
+                                    <Text style={[styles.unblockBtnText, { color: myTheme.primary }]}>{unblocking ? 'Unblocking…' : `Unblock ${other?.name || 'user'}`}</Text>
+                                </TouchableOpacity>
+                            )}
                         </View>
                     ) : (
                     <View style={[styles.composerWrapper, {
@@ -906,6 +937,7 @@ export default function ChatScreen() {
                     </View>
                 </TouchableOpacity>
 
+                {!isBlocked && (
                 <TouchableOpacity
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     style={[styles.callBtn, { backgroundColor: myTheme.primary }]}
@@ -914,6 +946,7 @@ export default function ChatScreen() {
                 >
                     <Ionicons name="call" size={20} color="#fff" />
                 </TouchableOpacity>
+                )}
             </View>
 
             {/* ── Body: keyboard pushes the composer up, WhatsApp-style ───────────── */}
@@ -1288,6 +1321,11 @@ const styles = StyleSheet.create({
 
     // ── Composer
     composerWrapper: { paddingHorizontal: 8, paddingTop: 4, backgroundColor: 'transparent' },
+    unblockBtn: {
+        alignSelf: 'center', marginTop: 10, borderWidth: 1, borderRadius: 999,
+        paddingHorizontal: 18, paddingVertical: 8,
+    },
+    unblockBtnText: { fontSize: 13, fontFamily: 'Poppins_600SemiBold' },
     lockedBanner: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
         backgroundColor: 'rgba(24,24,30,0.97)', borderRadius: 14,
