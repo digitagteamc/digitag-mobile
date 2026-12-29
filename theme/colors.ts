@@ -5,12 +5,14 @@
  * Role themes:
  *   - Creator    → pink/magenta
  *   - Freelancer → orange
+ *   - Brand      → blue   (same as the Brand home)
+ *   - Agency     → gold   (same as the Agency home)
  *
  * Role-agnostic surfaces (backgrounds, typography, borders, semantic colors)
  * live under `palette`.
  */
 
-export type Role = 'CREATOR' | 'FREELANCER';
+export type Role = 'CREATOR' | 'FREELANCER' | 'BRAND' | 'AGENCY';
 
 export interface RolePalette {
     primary: string;     // solid action color
@@ -40,6 +42,26 @@ export const rolePalettes: Record<Role, RolePalette> = {
         light: '#FFE2D6',
         border: 'rgba(242, 105, 48, 0.55)',
         onPrimary: '#FFFFFF',
+    },
+    // Brands and Agencies used to fall back to the Creator pink on shared
+    // screens (chat, collabs, notifications).
+    BRAND: {
+        primary: '#1A8CFF',
+        hover: '#0F6FD6',
+        soft: 'rgba(26, 140, 255, 0.12)',
+        softStrong: 'rgba(26, 140, 255, 0.20)',
+        light: '#D6EAFF',
+        border: 'rgba(26, 140, 255, 0.55)',
+        onPrimary: '#FFFFFF',
+    },
+    AGENCY: {
+        primary: '#E8B04A',
+        hover: '#C99330',
+        soft: 'rgba(232, 176, 74, 0.12)',
+        softStrong: 'rgba(232, 176, 74, 0.20)',
+        light: '#FBEBCB',
+        border: 'rgba(232, 176, 74, 0.55)',
+        onPrimary: '#1A1206',
     },
 };
 

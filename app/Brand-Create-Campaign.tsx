@@ -23,7 +23,7 @@ import { useProfileGate } from '../context/ProfileGateContext';
 import DeliverablePicker from '../Components/campaign/DeliverablePicker';
 import { BUDGET_RANGES, CREATOR_COUNTS, DEADLINE_OPTIONS } from '../Components/campaign/options';
 import { pickImage } from '../services/pickImage';
-import { createBrandRequirement, getBrandRequirementById, getCategories, uploadImage } from '../services/userService';
+import { createBrandRequirement, getBrandRequirementById, getCategories, getMyBrandProfile, uploadImage } from '../services/userService';
 
 const MAX_CAMPAIGN_IMAGES = 3;
 
@@ -82,6 +82,13 @@ export default function BrandCreateCampaign() {
     const isAgency = isAgencyRole(userRole);
     const A = isAgency ? AGENCY_ACCENT : BRAND_ACCENT;
     const [launching, setLaunching] = useState(false);
+    // A new brand waits for DigiTag approval before it can launch; say so up front
+    // instead of only after the whole form is filled in.
+    const [approval, setApproval] = useState<string | null>(null);
+    useEffect(() => {
+        if (!token) return;
+        getMyBrandProfile(token).then((res) => { if (res.success) setApproval(res.data?.approvalStatus ?? null); });
+    }, [token]);
     // Reference images (product shots, mood board) — local uris, uploaded on launch.
     const [images, setImages] = useState<string[]>([]);
     const addImage = async () => {
@@ -279,6 +286,17 @@ export default function BrandCreateCampaign() {
                 contentContainerClassName="px-4 pb-10 gap-5"
                 keyboardShouldPersistTaps="handled"
             >
+                {(approval === 'PENDING' || approval === 'REJECTED') && (
+                    <View className="flex-row gap-3 rounded-2xl border p-3.5" style={{ borderColor: 'rgba(245,158,11,0.4)', backgroundColor: 'rgba(245,158,11,0.10)' }}>
+                        <Ionicons name={approval === 'PENDING' ? 'time-outline' : 'alert-circle-outline'} size={20} color="#F59E0B" />
+                        <Text className="flex-1 text-[13px] leading-5" style={{ color: '#FCD9A0' }}>
+                            {approval === 'PENDING'
+                                ? `Your ${isAgency ? 'agency' : 'brand'} is waiting for DigiTag approval. You can fill this in and Save as Draft now; Launch works once you're approved.`
+                                : `Your ${isAgency ? 'agency' : 'brand'} profile wasn't approved, so campaigns can't go live yet. Update your profile or contact DigiTag support.`}
+                        </Text>
+                    </View>
+                )}
+
                 {/* 1. Campaign Brief (Optional) */}
                 <View className="gap-2">
                     <Text className="text-[#D6D6D6] text-sm tracking-tight">Campaign Brief (Optional)</Text>

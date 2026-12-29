@@ -342,8 +342,11 @@ export const getFullProfile = async (token: string) => {
         // Pick the profile matching the active role so dual-role accounts don't
         // accidentally show the "wrong" nested profile.
         const active = user?.activeRole || user?.role;
+        // Brands and Agencies keep their name and logo on brandProfile (the Home
+        // header showed "Welcome to Digitag" for them because this skipped it).
+        const isCompany = active === 'BRAND' || active === 'AGENCY';
         const profile =
-            (active === 'FREELANCER' ? user?.freelancerProfile : user?.creatorProfile)
+            (isCompany ? user?.brandProfile : active === 'FREELANCER' ? user?.freelancerProfile : user?.creatorProfile)
             || user?.creatorProfile
             || user?.freelancerProfile
             || user;
