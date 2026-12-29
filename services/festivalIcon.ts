@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo-modules-core';
+import { useSyncExternalStore } from 'react';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
 
 /**
@@ -12,6 +13,9 @@ import { AppState, type AppStateStatus, Platform } from 'react-native';
  * once at the start and once at the end of a festival, while the app is open.
  * Android switches when the app goes to the background: changing the launcher
  * alias while the app is on screen can close it on some phones.
+ *
+ * The same schedule drives the Home festival theme (banner, greeting, colours):
+ * useFestivalKey() gives the festival that's on now, or null.
  */
 
 // Schedule key -> native icon name, as listed in app.json's
@@ -38,7 +42,8 @@ type NativeIcons = {
 };
 
 const CACHE_KEY = '@festival_icon_schedule';
-const REFRESH_MS = 60 * 60 * 1000;
+// Dev: refetch on every foreground so a schedule edit on the dev server shows at once.
+const REFRESH_MS = __DEV__ ? 0 : 60 * 60 * 1000;
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
 // Optional: a build without the native module (an old dev client) just keeps its icon.
@@ -49,15 +54,37 @@ let fetchedAt = 0;
 let started = false;
 let busy = false;
 
-/** The native icon name that should show at `now`, or null for the normal icon. */
-export function iconFor(entries: Entry[], now = Date.now()): string | null {
+/** The festival key on at `now` (e.g. 'diwali'), or null. */
+export function festivalFor(entries: Entry[], now = Date.now()): string | null {
     let best: Entry | null = null;
     for (const e of entries) {
         const start = Date.parse(e.startsAt), end = Date.parse(e.endsAt);
         if (!ICONS[e.iconKey] || !(start <= now && now < end)) continue;
         if (!best || start > Date.parse(best.startsAt)) best = e; // overlap: the later one wins
     }
-    return best ? ICONS[best.iconKey] : null;
+    return best ? best.iconKey : null;
+}
+
+/** The native icon name that should show at `now`, or null for the normal icon. */
+export function iconFor(entries: Entry[], now = Date.now()): string | null {
+    const key = festivalFor(entries, now);
+    return key ? ICONS[key] : null;
+}
+
+// ─── Current festival, for the Home theme ───
+let currentKey: string | null = null;
+const listeners = new Set<() => void>();
+function publish() {
+    const next = festivalFor(schedule);
+    if (next === currentKey) return;
+    currentKey = next;
+    listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+
+/** The festival that's on now (a FESTIVAL_THEMES key), or null on a normal day. */
+export function useFestivalKey(): string | null {
+    return useSyncExternalStore(subscribe, () => currentKey, () => currentKey);
 }
 
 async function loadCached() {
@@ -95,24 +122,28 @@ async function apply() {
     }
 }
 
-/** Call once at app start. */
+/** Call once at app start: the Home theme and (where supported) the app icon. */
 export function startFestivalIcons() {
-    if (started || !native?.supportsAlternateIcons || Platform.OS === 'web') return;
+    if (started || Platform.OS === 'web') return;
     started = true;
 
     const sync = async (applyNow: boolean) => {
         await refresh();
+        publish();
         if (applyNow) await apply();
     };
 
-    // A short wait: iOS can cancel an icon change made while the app is still launching.
-    loadCached().then(() => setTimeout(() => sync(Platform.OS === 'ios'), 2500));
+    // Theme from the cache straight away. The icon waits a little: iOS can cancel an
+    // icon change made while the app is still launching.
+    loadCached().then(() => {
+        publish();
+        setTimeout(() => sync(Platform.OS === 'ios'), 2500);
+    });
+    // A festival can start or end while the app stays open.
+    setInterval(publish, 60 * 1000);
 
     AppState.addEventListener('change', (state: AppStateStatus) => {
-        if (Platform.OS === 'ios' && state === 'active') sync(true);
-        if (Platform.OS === 'android') {
-            if (state === 'active') sync(false);
-            else if (state === 'background') apply();
-        }
+        if (state === 'active') sync(Platform.OS === 'ios');
+        else if (Platform.OS === 'android' && state === 'background') apply();
     });
 }

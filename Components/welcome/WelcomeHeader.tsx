@@ -6,9 +6,12 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useAuth } from '../../context/AuthContext';
 import { useNotificationCount } from '../../context/NotificationCountContext';
+import { useFestivalKey } from '../../services/festivalIcon';
+import { FESTIVAL_THEMES } from '../../services/festivalThemeData';
 import { getFullProfile } from '../../services/userService';
 import { A } from './assets';
 import { EASE, useLoop } from './motion';
@@ -245,6 +248,8 @@ export default function WelcomeHeader({
   const isLoggedIn = Boolean(token);
   const previewing = Boolean(isLoggedIn && ownTab && ownTab !== activeTab);
   const { unreadCount, refreshUnreadCount } = useNotificationCount();
+  const festivalKey = useFestivalKey();
+  const festival = festivalKey ? FESTIVAL_THEMES[festivalKey] : undefined;
   // Re-check the badge whenever the home page comes back into view (e.g. after reading them).
   useFocusEffect(useCallback(() => { refreshUnreadCount(); }, [refreshUnreadCount]));
 
@@ -254,6 +259,26 @@ export default function WelcomeHeader({
       <View pointerEvents="none" style={{ position: 'absolute', height: 320, left: 0, top: 0, width: 440 }}>
         <ThemeFade theme={theme} render={(t) => <Image source={t.img.ambientGlow} resizeMode="stretch" style={FILL} />} />
       </View>
+      {/* Festival: header glow in the festival's colour, and its decoration across the top */}
+      {festival && (
+        <>
+          <View pointerEvents="none" style={{ position: 'absolute', height: 320, left: 0, top: 0, width: 440 }}>
+            <Svg width={440} height={320}>
+              <Defs>
+                <RadialGradient id="festivalTint" cx="30%" cy="0%" r="100%">
+                  <Stop offset="0" stopColor={festival.tint} stopOpacity={0.95} />
+                  <Stop offset="0.6" stopColor={festival.tint} stopOpacity={0.35} />
+                  <Stop offset="1" stopColor={festival.tint} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect x={0} y={0} width={440} height={320} fill="url(#festivalTint)" />
+            </Svg>
+          </View>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 110 }}>
+            <Image source={festival.deco} resizeMode="stretch" style={FILL} />
+          </View>
+        </>
+      )}
       {/* Avatar Ring */}
       <View style={{ position: 'absolute', left: 20, width: 48, height: 48, top: 56 }}>
         <Image source={A.imgAvatarRing2} resizeMode="stretch" style={FILL} />
@@ -270,8 +295,8 @@ export default function WelcomeHeader({
             <T style={{ fontFamily: 'Poppins_600SemiBold', fontSize: 10.5, color: OWN_ROLE_COLOR[ownTab] }}>{ownTab}</T>
           </View>
         )}
-        <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: 'Poppins_400Regular', color: '#9aa0ae', fontSize: 12 }}>
-          {previewing ? `viewing ${activeTab}` : greeting()}
+        <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: festival && !previewing ? 'Poppins_600SemiBold' : 'Poppins_400Regular', color: festival && !previewing ? festival.accent2 : '#9aa0ae', fontSize: 12 }}>
+          {previewing ? `viewing ${activeTab}` : festival ? festival.greeting : greeting()}
         </T>
       </View>
       <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: !isLoggedIn ? 1000 : previewing ? 200 : 290 }}>

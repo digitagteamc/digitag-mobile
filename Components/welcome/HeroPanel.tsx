@@ -5,8 +5,11 @@ import React, { memo } from 'react';
 import { View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { useFestivalKey } from '../../services/festivalIcon';
+import { FESTIVAL_THEMES } from '../../services/festivalThemeData';
 import { A } from './assets';
 import { AgencyBanners } from './BrandHeroBanners';
+import FestivalBanner from './FestivalBanner';
 import { BannerSwipeArea, BannerSwipeClock, BrandBannerVideos, CreatorBannerVideos, FreelancerBannerVideos } from './HeroBannerVideos';
 import { MotionView, RoleTrack } from './keyframes';
 import { FILL, T, type SectionProps } from './primitives';
@@ -52,14 +55,18 @@ const HeroBanners = memo(function HeroBanners({ variant, onAction }: SectionProp
 /** `bannerVariant` (default: `variant`) picks the banner videos; it may lag `variant` while those mount. */
 export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator', bannerVariant = variant }: SectionProps & { variant?: PanelVariant; bannerVariant?: PanelVariant }) {
   const v = PANEL_VARIANTS[variant];
+  // Festival on: its banner replaces the carousel and its colour takes the headline accent.
+  const festivalKey = useFestivalKey();
+  const festival = festivalKey ? FESTIVAL_THEMES[festivalKey] : undefined;
+  const fa = festival?.accent;
   return (
     <>
     {/* Hero Panel */}
     <View style={{ position: "absolute", height: 348, left: "50%", overflow: "hidden", borderBottomLeftRadius: 32, borderBottomRightRadius: 32, top: 280, width: 440, marginLeft: -220 }}>
-      <LinearGradient pointerEvents="none" colors={v.bg} locations={[0, 1] as any} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
+      <LinearGradient pointerEvents="none" colors={festival ? [`${festival.tint}B3`, '#0b0d14'] as const : v.bg} locations={[0, 1] as any} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }} />
       {/* Panel Glow */}
       <View pointerEvents="none" style={{ position: "absolute", left: 180, width: 380, height: 380, top: -160 }}>
-        {v.glow
+        {festival ? null : v.glow
           ? <Image source={v.glow} resizeMode="stretch" style={FILL} />
           : variant === 'agency' ? <PanelGlow color="#e8b04a" id="ahPanelGlow" /> : <PanelGlow color="#f26930" id="fhPanelGlow" />}
       </View>
@@ -69,62 +76,66 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
         <RoleTrack index={roleIndex} step={72} style={{ position: "absolute", height: 288, left: 0, top: 0, width: 400 }}>
           {/* Headline/Creator */}
           <View style={{ position: "absolute", height: 72, left: 0, top: 0, width: 400 }}>
-            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#ff2397", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: fa ?? "#ff2397", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
               {"CREATOR HOME"}
             </T>
             <T style={{ position: "absolute", fontFamily: "PlayfairDisplay_400Regular", left: 0, color: "#f5f3ee", fontSize: 0, top: 24, letterSpacing: -0.45, width: 1000 }}>
               <T style={{ fontFamily: "Fraunces_600SemiBold", fontSize: 30 }}>
                 {"Your craft, "}
               </T>
-              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#ed2a91", fontSize: 30 }}>
+              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: fa ?? "#ed2a91", fontSize: 30 }}>
                 {"amplified."}
               </T>
             </T>
           </View>
           {/* Headline/Freelancer */}
           <View style={{ position: "absolute", height: 72, left: 0, top: 72, width: 400 }}>
-            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#f26930", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: fa ?? "#f26930", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
               {"FREELANCER HOME"}
             </T>
             <T style={{ position: "absolute", fontFamily: "PlayfairDisplay_400Regular", left: 0, color: "#f5f3ee", fontSize: 0, top: 24, letterSpacing: -0.45, width: 1000 }}>
               <T style={{ fontFamily: "Fraunces_600SemiBold", fontSize: 30 }}>
                 {"Talent meets "}
               </T>
-              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#f26930", fontSize: 30 }}>
+              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: fa ?? "#f26930", fontSize: 30 }}>
                 {"demand."}
               </T>
             </T>
           </View>
           {/* Headline/Brand */}
           <View style={{ position: "absolute", height: 72, left: 0, top: 144, width: 400 }}>
-            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#1a8cff", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: fa ?? "#1a8cff", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
               {"BRAND HOME"}
             </T>
             <T style={{ position: "absolute", fontFamily: "PlayfairDisplay_400Regular", left: 0, color: "#f5f3ee", fontSize: 0, top: 24, letterSpacing: -0.45, width: 1000 }}>
               <T style={{ fontFamily: "Fraunces_600SemiBold", fontSize: 30 }}>
                 {"Culture, "}
               </T>
-              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#1a8cff", fontSize: 30 }}>
+              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: fa ?? "#1a8cff", fontSize: 30 }}>
                 {"on brief."}
               </T>
             </T>
           </View>
           {/* Headline/Agency */}
           <View style={{ position: "absolute", height: 72, left: 0, top: 216, width: 400 }}>
-            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: "#f2c46b", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
+            <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_600SemiBold", left: 0, color: fa ?? "#f2c46b", fontSize: 10.5, top: 6, letterSpacing: 2.31, width: 1000 }}>
               {"AGENCY HOME"}
             </T>
             <T style={{ position: "absolute", fontFamily: "PlayfairDisplay_400Regular", left: 0, color: "#f5f3ee", fontSize: 0, top: 24, letterSpacing: -0.45, width: 1000 }}>
               <T style={{ fontFamily: "Fraunces_600SemiBold", fontSize: 30 }}>
                 {"Rosters, run "}
               </T>
-              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: "#e8b04a", fontSize: 30 }}>
+              <T style={{ fontFamily: "Fraunces_600SemiBold_Italic", color: fa ?? "#e8b04a", fontSize: 30 }}>
                 {"beautifully."}
               </T>
             </T>
           </View>
         </RoleTrack>
       </View>
+      {festival ? (
+        <FestivalBanner theme={festival} company={variant === 'brand' || variant === 'agency'} onAction={onAction} />
+      ) : (
+      <>
       {/* Creator, Freelancer and Brand: video banners that swipe left/right; track and dots share the swipeable clock. */}
       <BannerSwipeClock>
       {/* Banner Viewport */}
@@ -150,6 +161,8 @@ export default function HeroPanel({ onAction, roleIndex = 0, variant = 'creator'
         <MotionView id="13125:18016" style={{ position: "absolute", backgroundColor: DOT_COLOR[variant], height: 6, left: 0, borderRadius: 3, top: 0, width: 14 }} />
       </View>
       </BannerSwipeClock>
+      </>
+      )}
     </View>
     </>
   );
