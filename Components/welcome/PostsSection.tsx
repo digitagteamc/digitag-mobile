@@ -220,12 +220,11 @@ function CollabStatusButton({ state, onPress, box }: { state: PostCollabState; o
   const sent = state === 'sent';
   const color = sent ? '#ffb27a' : '#7ddc5a';
   const icon = sent ? 'time-outline' : state === 'completed' ? 'checkmark-done-circle-outline' : 'checkmark-circle-outline';
-  // "Collaboration Completed" doesn't fit the narrow (portfolio) layout, so it shortens there.
-  const label = state === 'completed' && box.width < 200 ? 'Completed' : COLLAB_LABEL[state];
+  const label = COLLAB_LABEL[state];
   return (
     <Pressable onPress={onPress} style={{ position: 'absolute', ...box, borderRadius: box.height / 2, borderWidth: 1, borderColor: sent ? 'rgba(242,105,48,0.6)' : 'rgba(90,191,57,0.5)', backgroundColor: sent ? 'rgba(242,105,48,0.12)' : 'rgba(90,191,57,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8 }}>
       <Ionicons name={icon} size={15} color={color} />
-      <T numberOfLines={1} style={{ fontFamily: 'Poppins_500Medium', fontSize: 13, color, flexShrink: 1 }}>{label}</T>
+      <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: 'Poppins_500Medium', fontSize: 13, color, flexShrink: 1 }}>{label}</T>
     </Pressable>
   );
 }

@@ -919,7 +919,7 @@ const CarouselCard = React.memo(({ item, index, scrollX, ITEM_SIZE, CARD_WIDTH, 
               {completedCollabPostIds?.has(item.id) ? (
                 <View style={[styles.figmaCardRequestBtn, { backgroundColor: '#246307' }]}>
                   <Ionicons name="checkmark-circle-outline" size={14} color="#fff" />
-                  <Text style={styles.figmaCardRequestBtnText}>Collaborated</Text>
+                  <Text style={[styles.figmaCardRequestBtnText, { flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Collaboration Completed</Text>
                 </View>
               ) : acceptedCollabPostIds?.has(item.id) ? (
                 <View style={styles.figmaCardIconActionsRow}>
@@ -1145,7 +1145,7 @@ export function LegacyHomepage() {
         // must not show "Request Sent" on that owner's other posts too.
         if (r.status === 'PENDING' && r.senderId === userId && r.postId) sent.set(r.postId, r.id);
         // Also post-scoped — once the Creator marks this specific
-        // collaboration complete, this card must show "Collaborated"
+        // collaboration complete, this card must show "Collaboration Completed"
         // instead of falling back to the plain Collaborate button (which
         // otherwise looks like the request never happened, since
         // completed collabs drop out of `accepted` above).

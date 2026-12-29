@@ -74,7 +74,7 @@ function RequestButton({ state, onPress }: { state?: PostCollabState; onPress: (
     return (
       <Pressable onPress={onPress} style={{ ...box, borderWidth: 1, borderColor: sent ? 'rgba(237,42,145,0.6)' : 'rgba(90,191,57,0.5)', backgroundColor: sent ? 'rgba(237,42,145,0.12)' : 'rgba(90,191,57,0.12)' }}>
         <Ionicons name={icon} size={16} color={color} />
-        <T style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color }}>{COLLAB_LABEL[state]}</T>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: 'Poppins_500Medium', fontSize: 14, color, flexShrink: 1 }}>{COLLAB_LABEL[state]}</T>
       </Pressable>
     );
   }

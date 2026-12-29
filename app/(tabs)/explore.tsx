@@ -948,7 +948,7 @@ export default function ExploreTab() {
             pendingPostIds.set(r.postId, r.id);
           }
           // Post-scoped, like pendingPostIds above — once the Creator marks this
-          // specific collaboration complete, this card must show "Collaborated"
+          // specific collaboration complete, this card must show "Collaboration Completed"
           // instead of reverting to the plain Collaborate button (which otherwise
           // looks like the request never happened, since completed collabs drop
           // out of `accepted` above).
@@ -1385,7 +1385,7 @@ export default function ExploreTab() {
           {completedCollabPostIds.has(item.id) ? (
             <View style={[s.bigCollabBtn, { backgroundColor: '#246307' }]}>
               <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
-              <Text style={s.bigCollabBtnText}>Collaborated</Text>
+              <Text style={s.bigCollabBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Collaboration Completed</Text>
             </View>
           ) : acceptedCollabPostIds.has(item.id) ? (
             <View style={s.cardBottom}>

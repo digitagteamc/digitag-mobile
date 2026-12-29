@@ -700,7 +700,7 @@ export default function PostDetail() {
                   <View style={[styles.collabBtnIconWrap, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
                     <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
                   </View>
-                  <Text style={styles.collabBtnTitle}>{myCollabCompleted ? 'Collaborated' : 'Position Filled'}</Text>
+                  <Text style={styles.collabBtnTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{myCollabCompleted ? 'Collaboration Completed' : 'Position Filled'}</Text>
                 </View>
               ) : (
                 <TouchableOpacity

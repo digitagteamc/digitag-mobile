@@ -1008,7 +1008,7 @@ export default function CreatorDetails() {
                                                 collab.status === 'COMPLETED' ? (
                                                     <View style={[postStyles.bigCollabBtn, { backgroundColor: '#246307' }]}>
                                                         <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
-                                                        <Text style={postStyles.bigCollabBtnText}>Collaborated</Text>
+                                                        <Text style={postStyles.bigCollabBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Collaboration Completed</Text>
                                                     </View>
                                                 ) : collab.status === 'ACCEPTED' ? (
                                                     <View style={postStyles.cardBottom}>
