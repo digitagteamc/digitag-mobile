@@ -369,11 +369,11 @@ export default function CreatePost() {
         </View>
 
         {/* ── Text Input Card ── */}
-        <Text style={styles.sectionTitle}>Post Requirement</Text>
+        <Text style={styles.sectionTitle}>{isCreator ? 'Your post' : 'What do you offer?'}</Text>
         <View style={styles.inputCard}>
           <TextInput
             style={styles.bodyInput}
-            placeholder="Type here your post requirement"
+            placeholder={isCreator ? 'Share your work, an update or what you are looking for' : 'Your skills, past work and when you are available'}
             placeholderTextColor="#6E7180"
             value={body}
             onChangeText={setBody}
