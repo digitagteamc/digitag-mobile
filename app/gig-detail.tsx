@@ -1,10 +1,9 @@
-import { confirmDialog } from '@/Components/ui/ConfirmDialog';
+import { confirmDialog, noticeDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     KeyboardAvoidingView,
     Linking,
     Modal,
@@ -84,20 +83,20 @@ export default function GigDetailScreen() {
         if (!token) return;
         const res = await openConversationWith(token, person.id);
         if (res.success && res.data?.id) router.push({ pathname: '/chat/[id]', params: { id: res.data.id } } as any);
-        else Alert.alert('Could not open chat', res.error || 'Please try again.');
+        else noticeDialog('Could not open chat', res.error || 'Please try again.', 'danger');
     };
 
     const apply = async () => {
         if (!token || !gig) return;
         const q = Number(quote.replace(/[^0-9]/g, ''));
-        if (!q || q < 100) { Alert.alert('Add your quote', 'Enter your price for this task (₹100 or more).'); return; }
-        if (note.trim().length < 10) { Alert.alert('Add a short note', 'Tell them why you are a good fit (10+ letters).'); return; }
+        if (!q || q < 100) { noticeDialog('Add your quote', 'Enter your price for this task (₹100 or more).'); return; }
+        if (note.trim().length < 10) { noticeDialog('Add a short note', 'Tell them why you are a good fit (10+ letters).'); return; }
         setBusy('apply');
         const res = await sendCollaboration(token, { receiverId: gig.owner.id, postId: gig.id, quoteAmount: q, message: note.trim() });
         setBusy(null);
-        if (!res.success) { Alert.alert('Could not apply', res.error || 'Please try again.'); return; }
+        if (!res.success) { noticeDialog('Could not apply', res.error || 'Please try again.', 'danger'); return; }
         setApplyOpen(false);
-        Alert.alert('Applied!', `${gig.owner.name} will see your quote. You'll get a notification when they reply.`);
+        noticeDialog('Applied!', `${gig.owner.name} will see your quote. You'll get a notification when they reply.`, 'success', 'checkmark-circle-outline');
         load();
     };
 
@@ -108,7 +107,7 @@ export default function GigDetailScreen() {
                     setBusy('withdraw');
                     const res = await cancelCollaboration(token, appId);
                     setBusy(null);
-                    if (!res.success) Alert.alert('Could not withdraw', res.error || 'Please try again.');
+                    if (!res.success) noticeDialog('Could not withdraw', res.error || 'Please try again.', 'danger');
                     load();
                 })(); });
     };
@@ -119,7 +118,7 @@ export default function GigDetailScreen() {
             setBusy(collabId);
             const res = await respondCollaboration(token, collabId, action);
             setBusy(null);
-            if (!res.success) { Alert.alert('Could not update', res.error || 'Please try again.'); return; }
+            if (!res.success) { noticeDialog('Could not update', res.error || 'Please try again.', 'danger'); return; }
             await load();
             if (action === 'ACCEPT') {
                 confirmDialog({ title: 'Hired!', message: `${person.name} is hired. Chat to share the details; track the work in My Collabs.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'success', icon: 'checkmark-circle-outline' }).then((ok) => { if (ok) (() => openChat(person))(); });
@@ -139,7 +138,7 @@ export default function GigDetailScreen() {
         const res = await setGigStatus(token, gig.id, next);
         setBusy(null);
         if (res.success && res.data) setGig(res.data);
-        else Alert.alert('Could not update', res.error || 'Please try again.');
+        else noticeDialog('Could not update', res.error || 'Please try again.', 'danger');
     };
 
     const due = gig ? deadlineLabel(gig) : null;
@@ -292,9 +291,15 @@ export default function GigDetailScreen() {
                                                 </View>
                                             ) : hired ? (
                                                 <View style={styles.actions}>
-                                                    <TouchableOpacity onPress={() => openChat(a.person)} style={[styles.actionBtn, { borderWidth: 1, borderColor: '#10B981' }]}>
-                                                        <Text style={{ color: '#10B981', fontFamily: fonts.semibold, fontSize: 13 }}>Chat</Text>
-                                                    </TouchableOpacity>
+                                                    {a.status === 'COMPLETED' ? (
+                                                        <View style={[styles.actionBtn, { backgroundColor: 'rgba(16,185,129,0.15)' }]}>
+                                                            <Text style={{ color: '#10B981', fontFamily: fonts.semibold, fontSize: 13 }}>Completed ✓</Text>
+                                                        </View>
+                                                    ) : (
+                                                        <TouchableOpacity onPress={() => openChat(a.person)} style={[styles.actionBtn, { borderWidth: 1, borderColor: '#10B981' }]}>
+                                                            <Text style={{ color: '#10B981', fontFamily: fonts.semibold, fontSize: 13 }}>Chat</Text>
+                                                        </TouchableOpacity>
+                                                    )}
                                                     <TouchableOpacity onPress={() => router.push('/my-collabs' as any)} style={[styles.actionBtn, { borderWidth: 1, borderColor: '#2A2A2A' }]}>
                                                         <Text style={{ color: '#C9C9D6', fontFamily: fonts.medium, fontSize: 13 }}>Track work</Text>
                                                     </TouchableOpacity>
@@ -332,9 +337,16 @@ export default function GigDetailScreen() {
                                 </View>
                             ) : gig.myApplication === 'ACCEPTED' || gig.myApplication === 'COMPLETED' ? (
                                 <View style={{ flexDirection: 'row', gap: 10 }}>
-                                    <TouchableOpacity onPress={() => openChat(gig.owner)} style={[styles.cta, { flex: 1, backgroundColor: '#10B981' }]}>
-                                        <Text style={styles.ctaText}>You're hired · Chat</Text>
-                                    </TouchableOpacity>
+                                    {gig.myApplication === 'COMPLETED' ? (
+                                        // Chat closes when the work is signed off: don't offer it.
+                                        <View style={[styles.cta, { flex: 1, backgroundColor: 'rgba(16,185,129,0.15)' }]}>
+                                            <Text style={[styles.ctaText, { color: '#10B981' }]}>Work completed ✓</Text>
+                                        </View>
+                                    ) : (
+                                        <TouchableOpacity onPress={() => openChat(gig.owner)} style={[styles.cta, { flex: 1, backgroundColor: '#10B981' }]}>
+                                            <Text style={styles.ctaText}>You're hired · Chat</Text>
+                                        </TouchableOpacity>
+                                    )}
                                     <TouchableOpacity onPress={() => router.push('/my-collabs' as any)} style={[styles.cta, { flex: 1, borderWidth: 1, borderColor: '#2A2A2A' }]}>
                                         <Text style={[styles.ctaText, { color: '#C9C9D6' }]}>My Collabs</Text>
                                     </TouchableOpacity>

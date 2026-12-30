@@ -1,13 +1,15 @@
 import { confirmDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  DeviceEventEmitter,
   KeyboardAvoidingView,
   Linking,
   Modal,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -119,6 +121,26 @@ export default function MyCollabsScreen() {
     }, [token])
   );
 
+  const reloadAll = useCallback(() => {
+    activeList.reload();
+    requestedList.reload();
+    rejectedList.reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+  // A collab push (accepted, content sent, completed…) while this screen is open.
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('pushReceived', (data: Record<string, string>) => {
+      if (/^(COLLAB|GIG_)/.test(data?.type || '')) reloadAll();
+    });
+    return () => sub.remove();
+  }, [reloadAll]);
+  const [pulling, setPulling] = useState(false);
+  const onPull = useCallback(async () => {
+    setPulling(true);
+    reloadAll();
+    setTimeout(() => setPulling(false), 700);
+  }, [reloadAll]);
+
   // "Mark as Completed" confirm pop-up (custom card, not the system alert).
   const [completeFor, setCompleteFor] = useState<{ id: string; name: string } | null>(null);
   const handleComplete = (collabId: string, otherName: string) => setCompleteFor({ id: collabId, name: otherName });
@@ -186,6 +208,7 @@ export default function MyCollabsScreen() {
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={200}
           onScroll={(e) => { if (nearBottom(e)) list.loadMore(); }}
+          refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPull} tintColor="#fff" />}
         >
           {collabs.length === 0 ? (
             <Text className="text-[#8A8A99] text-center mt-10" style={{ fontFamily: 'Poppins_400Regular' }}>

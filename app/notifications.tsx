@@ -18,7 +18,7 @@ import IconButton from '../Components/ui/IconButton';
 import NotificationItem from '../Components/ui/NotificationItem';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
-import { contactTeamC, isAgencyRole } from '../services/roles';
+import { contactTeamC, isAgencyRole, isCompanyRole } from '../services/roles';
 import { useNotificationCount } from '../context/NotificationCountContext';
 import { fonts, palette, spacing } from '../theme/colors';
 import { useRoleTheme } from '../theme/useRoleTheme';
@@ -80,6 +80,11 @@ function requestSubtitle(r: any): string {
     if (r.post?.kind === 'GIG') {
         const quote = r.quoteAmount ? ` · ₹${Number(r.quoteAmount).toLocaleString('en-IN')}` : '';
         return `Gig application${r.post.title ? `: ${r.post.title}` : ''}${quote}`;
+    }
+    // A response to one of my campaigns: say which one, and the quote.
+    if (r.post?.title && r.post?.kind !== 'GIG' && r.postId) {
+        const quote = r.quoteAmount ? ` · ₹${Number(r.quoteAmount).toLocaleString('en-IN')}` : '';
+        return `Applied to ${r.post.title}${quote}`;
     }
     return 'Sent a Collab Request';
 }
@@ -275,6 +280,12 @@ export default function NotificationsScreen() {
     };
 
     const handleNotificationPress = (n: AppNotification) => {
+        // Brand / Agency: a campaign response opens that campaign's responses, where
+        // the quote, pitch and samples are (the Requests tab shows only a name).
+        if (n.type === 'COLLAB_REQUEST' && isCompanyRole(userRole) && (n.data as any)?.postId) {
+            routeNotificationData(router, { type: n.type, ...(n.data || {}) }, undefined, userRole ?? undefined);
+            return;
+        }
         if (n.type === 'COLLAB_REQUEST') {
             // routeNotificationData would push another /notifications route on
             // top of this one — we're already here, just switch tabs instead.
@@ -289,6 +300,15 @@ export default function NotificationsScreen() {
         // fixes notifications already sitting in the list, not just ones
         // created after the backend started persisting it too.
         routeNotificationData(router, { type: n.type, ...(n.data || {}) }, undefined, userRole ?? undefined);
+    };
+
+    // Brand / Agency: a campaign response opens the campaign's responses (pitch,
+    // quote, samples). Anything else opens the sender's profile.
+    const openRequest = (r: any) => {
+        if (isCompanyRole(userRole) && r.postId && r.post?.kind !== 'GIG') {
+            return () => router.push({ pathname: '/requirement-responses', params: { requirementId: r.postId } } as any);
+        }
+        return r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined;
     };
 
     const pending = requests.filter((r) => r.status === 'PENDING');
@@ -356,7 +376,7 @@ export default function NotificationsScreen() {
                                         acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
-                                        onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
+                                        onNamePress={openRequest(r)}
                                     />
                                 ))}
 
@@ -374,7 +394,7 @@ export default function NotificationsScreen() {
                                         acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
-                                        onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
+                                        onNamePress={openRequest(r)}
                                     />
                                 ))}
 
@@ -392,7 +412,7 @@ export default function NotificationsScreen() {
                                         acceptLabel={r.post?.kind === 'GIG' ? 'Hire' : isAgencyRole(userRole) ? 'Shortlist' : 'Accept'}
                                         onAccept={() => handleRespond(r.id, 'ACCEPT')}
                                         onReject={() => handleRespond(r.id, 'DECLINE')}
-                                        onNamePress={r.sender?.id ? () => router.push({ pathname: '/creator-details', params: { userId: r.sender.id } } as any) : undefined}
+                                        onNamePress={openRequest(r)}
                                     />
                                 ))}
 

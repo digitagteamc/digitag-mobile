@@ -15,7 +15,8 @@ export type ConfirmOptions = {
   title: string;
   message?: string;
   confirmLabel?: string;
-  cancelLabel?: string;
+  /** null hides the second button (a plain notice with one OK). */
+  cancelLabel?: string | null;
   /** danger = red (delete, cancel, remove), success = green (complete, hire), primary = neutral. */
   tone?: ConfirmTone;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
@@ -40,6 +41,11 @@ const TONES: Record<ConfirmTone, { color: string; soft: string; icon: React.Comp
   success: { color: '#10B981', soft: 'rgba(16,185,129,0.12)', icon: 'checkmark-done' },
   primary: { color: '#8B5CF6', soft: 'rgba(139,92,246,0.12)', icon: 'help-circle-outline' },
 };
+
+/** A one-button notice in the app's own pop-up (instead of the system Alert). */
+export function noticeDialog(title: string, message?: string, tone: ConfirmTone = 'primary', icon?: ConfirmOptions['icon']): Promise<boolean> {
+  return confirmDialog({ title, message, tone, icon: icon ?? (tone === 'primary' ? 'information-circle-outline' : undefined), confirmLabel: 'OK', cancelLabel: null });
+}
 
 export function ConfirmDialogHost() {
   const [current, setCurrent] = useState<Pending | null>(null);
@@ -72,9 +78,11 @@ export function ConfirmDialogHost() {
             <Text style={styles.title}>{current.title}</Text>
             {!!current.message && <Text style={styles.message}>{current.message}</Text>}
             <View style={styles.row}>
-              <TouchableOpacity onPress={() => finish(false)} style={[styles.btn, styles.cancel]} activeOpacity={0.8}>
-                <Text style={styles.cancelText}>{current.cancelLabel ?? 'Cancel'}</Text>
-              </TouchableOpacity>
+              {current.cancelLabel !== null && (
+                <TouchableOpacity onPress={() => finish(false)} style={[styles.btn, styles.cancel]} activeOpacity={0.8}>
+                  <Text style={styles.cancelText}>{current.cancelLabel ?? 'Cancel'}</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity onPress={() => finish(true)} style={[styles.btn, { backgroundColor: tone.color }]} activeOpacity={0.85}>
                 <Text style={styles.confirmText} numberOfLines={1} adjustsFontSizeToFit>{current.confirmLabel ?? 'OK'}</Text>
               </TouchableOpacity>

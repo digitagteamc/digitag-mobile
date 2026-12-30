@@ -1,3 +1,4 @@
+import { noticeDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { agencyCampaignChat, blockAgencyContact } from '../services/roles';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -5,7 +6,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     KeyboardAvoidingView,
     Linking,
     Modal,
@@ -153,7 +153,7 @@ export default function ApplyCollabScreen() {
         if (!url) return;
         if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
         if (!/^https?:\/\/[^\s/]+\.[^\s]+/i.test(url)) {
-            Alert.alert('Check the link', 'Paste a full link to your Reel, video or post.');
+            noticeDialog('Check the link', 'Paste a full link to your Reel, video or post.');
             return;
         }
         setSamples((prev) => (prev.includes(url) ? prev : [...prev, url].slice(0, MAX_SAMPLES)));
@@ -179,9 +179,9 @@ export default function ApplyCollabScreen() {
         if (!editable || submitting || !token || !item) return;
         // Brands / Agencies judge responses by the profile, so it has to be finished first.
         if (!requireProfile('apply to this campaign')) return;
-        if (!quoteNum) { Alert.alert('Add your quote', 'Enter how much you want to charge for this collab.'); return; }
-        if (pitch.trim().length < 10) { Alert.alert('Tell them why', 'Write a few lines on why you are a great fit.'); return; }
-        if (!agreed) { Alert.alert('Agree to the terms', 'Tick the box to confirm you will deliver as per the brief.'); return; }
+        if (!quoteNum) { noticeDialog('Add your quote', 'Enter how much you want to charge for this collab.'); return; }
+        if (pitch.trim().length < 10) { noticeDialog('Tell them why', 'Write a few lines on why you are a great fit.'); return; }
+        if (!agreed) { noticeDialog('Agree to the terms', 'Tick the box to confirm you will deliver as per the brief.'); return; }
         setSubmitting(true);
         const res = await sendCollaboration(token, {
             receiverId: item.brandUser?.id,
@@ -192,7 +192,7 @@ export default function ApplyCollabScreen() {
         });
         setSubmitting(false);
         if (!res.success) {
-            Alert.alert('Could not submit', res.error || 'Please try again.');
+            noticeDialog('Could not submit', res.error || 'Please try again.', 'danger');
             return;
         }
         router.replace({
@@ -205,6 +205,7 @@ export default function ApplyCollabScreen() {
                 deliverables: item.deliverables || '',
                 quote: String(quoteNum),
                 appliedAt: res.data?.updatedAt || new Date().toISOString(),
+                ownerRole: item.brandUser?.role || '',
             },
         } as any);
     };
@@ -317,17 +318,21 @@ export default function ApplyCollabScreen() {
                                 <Text style={styles.heroAmount} numberOfLines={1}>{heroAmount(range, item.budget) || 'Discussed in chat'}</Text>
                                 {!!range && <Text style={styles.heroPer}>per creator</Text>}
                             </View>
-                            {total != null && (
+                            {/* In-flow row (was absolutely positioned and overlapped the amount
+                                whenever the invite / closes-in badges pushed the content down). */}
+                            <View style={styles.heroFoot}>
+                            {total != null ? (
                                 <View style={styles.spots}>
                                     <Text style={styles.spotsText}>{Math.min(filled, total)} of {total} spots filled</Text>
                                     <View style={styles.spotsTrack}>
                                         <View style={[styles.spotsFill, { width: (150 * Math.min(filled, total)) / Math.max(total, 1) }]} />
                                     </View>
                                 </View>
-                            )}
+                            ) : <View />}
                             <View style={styles.escrow}>
                                 <SvgXml xml={APPLY_COLLAB_SVGS.shield} width={14} height={14} />
                                 <Text style={styles.escrowText}>{item?.brandUser?.role === 'AGENCY' ? 'Verified agency' : 'Verified brand'}</Text>
+                            </View>
                             </View>
                         </LinearGradient>
 
@@ -590,7 +595,8 @@ const styles = StyleSheet.create({
     content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
 
     hero: {
-        height: 196,
+        minHeight: 196,
+        paddingBottom: 14,
         borderRadius: 22,
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.2)',
@@ -609,14 +615,12 @@ const styles = StyleSheet.create({
     earnRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     heroAmount: { color: '#fff', fontSize: 26, lineHeight: 34, fontFamily: fonts.bold, flexShrink: 1 },
     heroPer: { color: '#D3E0FF', fontSize: 11, lineHeight: 16, fontFamily: fonts.regular },
-    spots: { position: 'absolute', left: 14, top: 164 },
+    heroFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 10 },
+    spots: { flexShrink: 1 },
     spotsText: { color: '#D3E0FF', fontSize: 10.5, lineHeight: 14, fontFamily: fonts.regular },
     spotsTrack: { width: 150, height: 6, borderRadius: 3, marginTop: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
     spotsFill: { height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
     escrow: {
-        position: 'absolute',
-        right: 15,
-        top: 158,
         height: 26,
         borderRadius: 13,
         paddingHorizontal: 10,

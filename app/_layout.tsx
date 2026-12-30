@@ -27,7 +27,7 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef } from 'react';
 import { startFestivalIcons } from '../services/festivalIcon';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, DeviceEventEmitter, Platform, View } from 'react-native';
 import { Image } from '@/Components/ui/AppImage';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -140,6 +140,8 @@ function NotificationHandler() {
         const unsubscribe = onMessage(msgInstance, remoteMessage => {
             const data = remoteMessage.data as Record<string, string> | undefined;
             if (!data) return;
+            // Open screens (e.g. My Collabs) refresh themselves when a push about them lands.
+            DeviceEventEmitter.emit('pushReceived', data);
             if (data.type === 'INCOMING_CALL' || data.type === 'CALL_ENDED' || data.type === 'CALL_DECLINED') {
                 routeNotificationData(router, data, pathnameRef.current, userRoleRef.current);
                 return;

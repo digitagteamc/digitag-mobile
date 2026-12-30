@@ -67,11 +67,18 @@ interface QuotedMessage {
  *  (loaded via scroll-up) stay; the latest page replaces everything it covers
  *  so edits, reactions and deletions still refresh. */
 function mergeLatest(prev: ChatMessage[], latest: ChatMessage[]): ChatMessage[] {
-    if (!latest.length) return latest; // conversation emptied — same as before paging
+    if (!latest.length) return prev.filter((m) => m.id.startsWith('tmp-')); // empty: keep only unsent copies
     const oldest = new Date(latest[0].createdAt).getTime();
     const ids = new Set(latest.map((m) => m.id));
-    const older = prev.filter((m) => !ids.has(m.id) && !m.id.startsWith('optimistic') && new Date(m.createdAt).getTime() < oldest);
-    return [...older, ...latest];
+    // Unsent copies ("tmp-…") stay until their send returns, unless the server copy
+    // already arrived here; they're matched by sender + text since their id differs.
+    // (This used to check an 'optimistic' prefix the send code never used, so a
+    // poll landing mid-send kept the temp copy beside the real one and the swap
+    // that followed left the same message in the list twice.)
+    const older = prev.filter((m) => !ids.has(m.id) && !m.id.startsWith('tmp-') && new Date(m.createdAt).getTime() < oldest);
+    const pending = prev.filter((m) => m.id.startsWith('tmp-')
+        && !latest.some((l) => l.senderId === m.senderId && (l.content || '') === (m.content || '') && Math.abs(new Date(l.createdAt).getTime() - new Date(m.createdAt).getTime()) < 120000));
+    return [...older, ...latest, ...pending];
 }
 
 interface ChatMessage {
@@ -480,7 +487,7 @@ export default function ChatScreen() {
 
             const res = await apiSendMessage(token, String(id), '', undefined, undefined, { lat: latitude, lng: longitude });
             if (res.success) {
-                setMessages((prev) => prev.map((m) => (m.id === optimisticId ? res.data : m)));
+                setMessages((prev) => (prev.some((m) => m.id === res.data?.id) ? prev.filter((m) => m.id !== optimisticId) : prev.map((m) => (m.id === optimisticId ? res.data : m))));
             } else {
                 setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
                 Alert.alert('Send Failed', (res as any).error || 'Could not share location');
@@ -545,7 +552,7 @@ export default function ChatScreen() {
                 Alert.alert('Send Failed', (res as any).error || 'Could not send message');
                 return;
             }
-            setMessages((prev) => prev.map((m) => (m.id === optimisticId ? res.data : m)));
+            setMessages((prev) => (prev.some((m) => m.id === res.data?.id) ? prev.filter((m) => m.id !== optimisticId) : prev.map((m) => (m.id === optimisticId ? res.data : m))));
         } finally {
             setSending(false);
             // List is inverted, so the bottom (newest message) is offset 0 — scrollToEnd()
@@ -742,7 +749,7 @@ export default function ChatScreen() {
                                         call={item.call}
                                         mine={item.call.callerId === userId}
                                         accentColor={myTheme.primary}
-                                        onCallBack={handleCall}
+                                        onCallBack={chatLocked ? undefined : handleCall}
                                     />
                                 );
                             }
@@ -940,7 +947,8 @@ export default function ChatScreen() {
                     </View>
                 </TouchableOpacity>
 
-                {!isBlocked && (
+                {/* Calls follow the same rule as messages: only during an active collab. */}
+                {!chatLocked && (
                 <TouchableOpacity
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                     style={[styles.callBtn, { backgroundColor: myTheme.primary }]}
@@ -1230,7 +1238,7 @@ function CallLogRow({ call, mine, accentColor, onCallBack }: {
     call: CallLogEntry;
     mine: boolean;
     accentColor: string;
-    onCallBack: () => void;
+    onCallBack?: () => void;
 }) {
     const missed = call.status === 'MISSED' || call.status === 'DECLINED';
     const iconColor = missed ? '#EF4444' : accentColor;
@@ -1240,6 +1248,7 @@ function CallLogRow({ call, mine, accentColor, onCallBack }: {
                 style={styles.callLogPill}
                 activeOpacity={0.75}
                 onPress={onCallBack}
+                disabled={!onCallBack}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
                 <Ionicons name="call" size={13} color={iconColor} />

@@ -32,11 +32,19 @@ const CONFETTI = [
     { x: 260, y: 242.12, w: 8, h: 8, color: '#22C55E', rotate: '-80deg', delay: 580 },
 ];
 
-const STEPS = [
+// No in-app payments yet: payment terms are agreed directly, so promise nothing more.
+const BRAND_STEPS = [
     { title: 'Application sent', sub: 'Just now', done: true },
-    { title: 'Brand reviews your profile', sub: 'Within 48 hours', done: false },
-    { title: 'Get shortlisted & sign the brief', sub: 'Chat opens with the brand', done: false },
-    { title: 'Create, deliver & get paid', sub: 'Paid within 7 days of approval', done: false },
+    { title: 'Brand reviews your profile', sub: "We'll notify you when they reply", done: false },
+    { title: 'Get hired', sub: 'Chat opens with the brand', done: false },
+    { title: 'Create & deliver', sub: 'Payment as agreed with the brand', done: false },
+];
+// Agencies never chat in the app: TeamC makes the introduction.
+const AGENCY_STEPS = [
+    { title: 'Application sent', sub: 'Just now', done: true },
+    { title: 'Agency reviews your profile', sub: "We'll notify you if you're shortlisted", done: false },
+    { title: 'Get shortlisted', sub: 'The TeamC team contacts you', done: false },
+    { title: 'Create & deliver', sub: 'Terms agreed through TeamC', done: false },
 ];
 
 function appliedOn(iso?: string) {
@@ -86,8 +94,10 @@ export default function ApplicationSentScreen() {
     const { width } = useWindowDimensions();
     const params = useLocalSearchParams<{
         brandId?: string; brandName?: string; brandAvatar?: string; title?: string;
-        deliverables?: string; quote?: string; appliedAt?: string;
+        deliverables?: string; quote?: string; appliedAt?: string; ownerRole?: string;
     }>();
+    const isAgency = params.ownerRole === 'AGENCY';
+    const STEPS = isAgency ? AGENCY_STEPS : BRAND_STEPS;
 
     const brandName = params.brandName || 'The brand';
     const quote = Number(params.quote) || 0;
@@ -140,7 +150,7 @@ export default function ApplicationSentScreen() {
                 <View style={styles.body}>
                     <Text style={styles.title}>Application sent!</Text>
                     <Text style={styles.subtitle}>
-                        {brandName} usually replies within 48 hours.{'\n'}We&apos;ll notify you the moment they do.
+                        {brandName} will review it.{'\n'}We&apos;ll notify you the moment they reply.
                     </Text>
 
                     {/* Summary */}
