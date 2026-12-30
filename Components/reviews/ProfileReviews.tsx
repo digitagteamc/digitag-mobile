@@ -69,7 +69,7 @@ export default function ProfileReviews({ userId }: { userId: string }) {
                             ? <Image source={{ uri: r.reviewer.picture }} style={styles.avatar} />
                             : <View style={[styles.avatar, styles.avatarEmpty]}><Text style={styles.initial}>{(r.reviewer?.name || '?').charAt(0).toUpperCase()}</Text></View>}
                         <View style={{ flex: 1 }}>
-                            <Text style={styles.name} numberOfLines={1}>{r.reviewer?.name || 'Digitag user'} <Text style={styles.role}>· {ROLE(r.reviewer?.role)}</Text></Text>
+                            <Text style={styles.name} numberOfLines={1}>{r.reviewer?.name || 'DigiTag user'} <Text style={styles.role}>· {ROLE(r.reviewer?.role)}</Text></Text>
                             <View style={{ flexDirection: 'row', gap: 2, marginTop: 2 }}>
                                 {[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name={n <= r.rating ? 'star' : 'star-outline'} size={11} color="#FFB800" />)}
                             </View>

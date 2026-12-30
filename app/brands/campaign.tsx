@@ -712,7 +712,7 @@ export default function CampaignScreen() {
         // send them to Edit to add spots first.
         const max = item.creatorCountMax ?? 0;
         if (action === 'reopen' && item.status === 'CLOSED' && max > 0 && (item.filledCount ?? 0) >= max) {
-            confirmDialog({ title: 'All spots are filled', message: `You've hired ${item.filledCount} of ${max}. Add more spots to reopen this campaign.`, confirmLabel: 'Add spots', tone: 'primary' }).then((ok) => { if (ok) (() => setEditing(item))(); });
+            confirmDialog({ title: 'All spots are filled', message: `You've hired ${item.filledCount} of ${max}. Add more spots to reopen this campaign.`, confirmLabel: 'Add spots', tone: 'primary', icon: 'people-outline' }).then((ok) => { if (ok) (() => setEditing(item))(); });
             return;
         }
         const run = async (opts: { declinePending?: boolean } = {}) => {

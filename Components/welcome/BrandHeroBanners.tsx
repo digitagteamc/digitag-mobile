@@ -226,7 +226,7 @@ function buildHeroBanners(P: Palette) {
             <Image source={topCreator?.profilePicture ? { uri: topCreator.profilePicture } : PA.defaultAvatar} resizeMode="cover" style={{ position: 'absolute', left: -1, top: -1, width: 112, height: 92 }} />
             <LinearGradient colors={[P.c('rgba(10,18,54,0)'), P.c('rgba(10,18,54,0.9)')]} style={{ position: 'absolute', left: -1, top: 51, width: 112, height: 40 }} />
             <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 95, fontFamily: 'Poppins_700Bold', fontSize: 11.5, lineHeight: 17, color: P.c('#ffffff') }}>{topCreator?.name || 'Top creators'}</T>
-            <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 111, fontFamily: 'Poppins_500Medium', fontSize: 9.5, lineHeight: 14, color: P.c('#afc3ec') }}>{topCreator ? `${niche} · ${compact(topCreator.followerCount)}` : 'on Digitag'}</T>
+            <T numberOfLines={1} style={{ position: 'absolute', left: 9, top: 111, fontFamily: 'Poppins_500Medium', fontSize: 9.5, lineHeight: 14, color: P.c('#afc3ec') }}>{topCreator ? `${niche} · ${compact(topCreator.followerCount)}` : 'on DigiTag'}</T>
             <MotionView id="13506:19751" style={{ position: 'absolute', left: 9, top: 129, width: 66, height: 18, borderRadius: 9, backgroundColor: P.c('#c8ff0a'), alignItems: 'center', justifyContent: 'center' }}>
               <T numberOfLines={1} style={{ fontFamily: 'Poppins_700Bold', fontSize: 9, lineHeight: 14, color: P.c('#0a1236') }}>Top creator</T>
             </MotionView>

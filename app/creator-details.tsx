@@ -325,7 +325,7 @@ export default function CreatorDetails() {
 
     const handleSharePost = async (postId: string) => {
         try {
-            await Share.share({ message: `Check out this post on digitag! https://thedigitag.ai/post/${postId}`, title: 'digitag Post' });
+            await Share.share({ message: `Check out this post on DigiTag! https://thedigitag.ai/post/${postId}`, title: 'DigiTag post' });
         } catch (e: any) {
             showAlert('Error', e.message);
         }

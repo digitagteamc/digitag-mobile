@@ -23,13 +23,13 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'q1',
-    question: 'How do i create a requirement post?',
+    question: 'How do I create a requirement post?',
     answer:
-      'Navigate to the Home tab and tap the "+" button. Fill in your project details, budget, and timeline, then hit Publish. Your post will be visible to all creators on the platform.',
+      'Tap the "+" button at the bottom of the screen. Creators and freelancers can share a post or, as a creator, hire for a task (a gig). Brands and agencies create a campaign from the same button.',
   },
   {
     id: 'q2',
-    question: 'How do i save Posts for later?',
+    question: 'How do I save posts for later?',
     answer:
       'Tap the bookmark icon on any post card. You can find all your saved posts in the Profile tab under "Saved Posts".',
   },
@@ -37,11 +37,11 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'q3',
     question: 'What are the different user types?',
     answer:
-      'Digitag supports three user types: Brands (companies looking for creators), Creators (influencers and content professionals), and Freelancers (independent marketing experts).',
+      'DigiTag has four profile types: Creators (influencers and content makers), Freelancers (editors, designers, photographers and more), Brands (companies running campaigns) and Agencies (teams running campaigns for their clients). One phone number can hold several profiles; switch from Profile > Switch / Add Profile.',
   },
   {
     id: 'q4',
-    question: 'How do i contact someone about a post?',
+    question: 'How do I contact someone about a post?',
     answer:
       'Open the post and tap "Send Request". The brand or creator will receive your inquiry and can respond via the in-app chat.',
   },

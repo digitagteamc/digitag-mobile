@@ -711,7 +711,7 @@ export const setCelebrityFollow = async (token: string, celebrityId: string, fol
     }
 };
 
-/** POST /celebrities/:id/requests — handled by the Digitag team */
+/** POST /celebrities/:id/requests — handled by the DigiTag team */
 export const sendCelebrityRequest = async (
     token: string,
     celebrityId: string,
@@ -1860,7 +1860,7 @@ export const getTopUsers = async (
     }
 };
 
-/** GET /brands/directory — approved brands on Digitag, newest first (Agency home; agencies only). */
+/** GET /brands/directory — approved brands on DigiTag, newest first (Agency home; agencies only). */
 export const getBrandDirectory = async (token: string, opts: { limit?: number; search?: string } = {}) => {
     try {
         const qs = new URLSearchParams();

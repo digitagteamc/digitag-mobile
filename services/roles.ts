@@ -31,8 +31,8 @@ export const AGENCY_CONTACT_CODE = 'AGENCY_CONTACT_VIA_TEAMC';
  */
 export function contactTeamC(about?: string) {
     const message = about
-        ? `Hi TeamC, I'm reaching out from my agency account on Digitag about ${about}.`
-        : "Hi TeamC, I'm reaching out from my agency account on Digitag.";
+        ? `Hi TeamC, I'm reaching out from my agency account on DigiTag about ${about}.`
+        : "Hi TeamC, I'm reaching out from my agency account on DigiTag.";
     const open = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Could not open', 'Please try another option.'));
     Alert.alert(
         'Contact the TeamC team',
@@ -80,7 +80,7 @@ export function agencyCampaignChat(owner?: { role?: string | null } | null): boo
         'This campaign is run by an agency. Agencies work through the TeamC team, so TeamC will contact you about next steps.',
         [
             { text: 'OK', style: 'cancel' },
-            { text: 'Contact TeamC', onPress: () => Linking.openURL(`https://wa.me/${TEAMC_WHATSAPP}?text=${encodeURIComponent("Hi TeamC, I'm following up on an agency campaign on Digitag.")}`).catch(() => {}) },
+            { text: 'Contact TeamC', onPress: () => Linking.openURL(`https://wa.me/${TEAMC_WHATSAPP}?text=${encodeURIComponent("Hi TeamC, I'm following up on an agency campaign on DigiTag.")}`).catch(() => {}) },
         ],
     );
     return true;

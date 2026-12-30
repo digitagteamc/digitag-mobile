@@ -122,12 +122,12 @@ export default function RequirementResponsesScreen() {
         load();
         if (isAgency) {
             // Agencies shortlist instead of chatting: the TeamC team makes the intro.
-            confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'primary' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
+            confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'success', icon: 'checkmark-circle-outline' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
             return;
         }
         const openRes = await openConversationWith(token, r.applicant.id);
         if (openRes.success && openRes.data?.id) {
-            confirmDialog({ title: 'Hired!', message: `You can now chat with ${r.applicant.name || 'them'}.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'primary' }).then((ok) => { if (ok) (() => router.push({ pathname: '/chat/[id]', params: { id: openRes.data.id } } as any))(); });
+            confirmDialog({ title: 'Hired!', message: `You can now chat with ${r.applicant.name || 'them'}.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'success', icon: 'checkmark-circle-outline' }).then((ok) => { if (ok) (() => router.push({ pathname: '/chat/[id]', params: { id: openRes.data.id } } as any))(); });
         }
     };
 
@@ -169,7 +169,7 @@ export default function RequirementResponsesScreen() {
                     )}
                     <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <Text style={styles.name} numberOfLines={1}>{a.name || 'Digitag member'}</Text>
+                            <Text style={styles.name} numberOfLines={1}>{a.name || 'DigiTag member'}</Text>
                             <VerifiedBadge isPremium={a.isPremium} size={13} />
                         </View>
                         <Text style={styles.sub} numberOfLines={1}>

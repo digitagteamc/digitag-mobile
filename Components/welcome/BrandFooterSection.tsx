@@ -55,7 +55,7 @@ function buildBrandFooterSection(P: Tone) {
 
   function BrandFooterSection({ onAction, top }: SectionProps & { top: number }) {
     const { data: cities, loading } = useCreatorCities(1);
-    const creatorsLine = loading ? 'Creators on Digitag' : `${cities.total.toLocaleString('en-IN')} creator${cities.total === 1 ? '' : 's'} on Digitag`;
+    const creatorsLine = loading ? 'Creators on DigiTag' : `${cities.total.toLocaleString('en-IN')} creator${cities.total === 1 ? '' : 's'} on DigiTag`;
     return (
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 480, overflow: 'hidden' }}>
         <Image source={IMG.bg} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 480 }} />

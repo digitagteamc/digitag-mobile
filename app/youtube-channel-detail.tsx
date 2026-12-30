@@ -135,7 +135,7 @@ export default function YoutubeChannelDetailScreen() {
                 'Channel not available yet',
                 loadError && !/not found/i.test(loadError)
                     ? `Couldn't load this channel: ${loadError}`
-                    : 'This is a sample channel. Collab works on channels added by the Digitag team — they will appear here once listed.',
+                    : 'This is a sample channel. Collab works on channels added by the DigiTag team — they will appear here once listed.',
             );
             return;
         }

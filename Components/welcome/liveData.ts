@@ -89,7 +89,7 @@ export type TopUser = {
  */
 export function followerStat(u: { followerCount?: number | null; instagramFollowers?: number | null }): { value: number; label: string } {
     const ig = Number(u.instagramFollowers) || 0;
-    return ig > 0 ? { value: ig, label: 'Instagram' } : { value: Number(u.followerCount) || 0, label: 'On Digitag' };
+    return ig > 0 ? { value: ig, label: 'Instagram' } : { value: Number(u.followerCount) || 0, label: 'On DigiTag' };
 }
 
 export function useTopUsers(role: 'CREATOR' | 'FREELANCER', featured = false, limit = 10, sort?: 'followers' | 'instagram') {
@@ -315,7 +315,7 @@ export type DirectoryBrand = {
     website: string | null;
 };
 
-/** Agency home "Brands on Digitag": approved brands (GET /brands/directory, agencies only). */
+/** Agency home "Brands on DigiTag": approved brands (GET /brands/directory, agencies only). */
 export function useBrandDirectory(limit = 10) {
     const { token, userRole } = useAuth();
     return useLoad<{ items: DirectoryBrand[]; total: number }>({ items: [], total: 0 }, async (tk) => {

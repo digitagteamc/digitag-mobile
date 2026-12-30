@@ -235,7 +235,7 @@ export default function NotificationsScreen() {
             if (action === 'ACCEPT' && updated) {
                 if (isAgencyRole(userRole)) {
                     // Agencies shortlist instead of chatting: the TeamC team makes the intro.
-                    confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'primary' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
+                    confirmDialog({ title: 'Shortlisted', message: 'TeamC will contact them and set up the collab for you.', confirmLabel: 'Contact TeamC', cancelLabel: 'OK', tone: 'success', icon: 'checkmark-circle-outline' }).then((ok) => { if (ok) (() => contactTeamC('a shortlisted response'))(); });
                 } else {
                 const openRes = await openConversationWith(token, updated.senderId);
                 if (openRes.success && openRes.data?.id) {

@@ -162,7 +162,7 @@ export default function ApplyCollabScreen() {
     };
 
     const share = () => {
-        Share.share({ message: `${brandName} is looking for creators on Digitag: ${item?.title || 'Paid collab'}` }).catch(() => {});
+        Share.share({ message: `${brandName} is looking for creators on DigiTag: ${item?.title || 'Paid collab'}` }).catch(() => {});
     };
 
     const openChat = async () => {
@@ -500,7 +500,7 @@ export default function ApplyCollabScreen() {
                             {agreed
                                 ? <SvgXml xml={APPLY_COLLAB_SVGS.checkbox} width={18} height={18} />
                                 : <View style={styles.checkboxEmpty} />}
-                            <Text style={styles.agreeText}>I agree to deliver as per the brief and Digitag collab terms.</Text>
+                            <Text style={styles.agreeText}>I agree to deliver as per the brief and DigiTag collab terms.</Text>
                         </TouchableOpacity>
                     </ScrollView>
 

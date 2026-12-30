@@ -1163,7 +1163,7 @@ export default function ExploreTab() {
 
   const handleShare = async (postId: string) => {
     try {
-      await Share.share({ message: `Check out this post on digitag! https://thedigitag.ai/post/${postId}`, title: 'digitag Post' });
+      await Share.share({ message: `Check out this post on DigiTag! https://thedigitag.ai/post/${postId}`, title: 'DigiTag post' });
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
 

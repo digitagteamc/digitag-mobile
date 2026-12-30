@@ -74,7 +74,7 @@ const CREATOR: CreatePostVariant = {
   cardTitle: 'Post a requirement',
   cardSub: 'Tell freelancers what you need & get proposals fast',
   hint: 'e.g. Reel editor for 4 travel vlogs, 30s each',
-  steps: ['Post', 'Get proposals', 'Hire & pay safely'],
+  steps: ['Post', 'Get proposals', 'Hire & chat'],
   avatar: A.imgAvatar10,
   cardGlow: A.imgCardGlow,
   icons: { video: A.imgIconVideo, image: A.imgIconImage, pen: A.imgIconPen },

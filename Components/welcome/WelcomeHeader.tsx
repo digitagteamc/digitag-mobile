@@ -222,28 +222,32 @@ export default function WelcomeHeader({
 
   // Logged-in user's photo + name (same source as the old home header). Refetched on focus
   // so a profile edit shows up when coming back here.
-  const { token } = useAuth();
+  const { token, userRole } = useAuth();
   const [userName, setUserName] = useState('');
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      if (!token) {
-        setUserName('');
-        setUserAvatar(null);
-        return;
-      }
-      let active = true;
-      getFullProfile(token)
-        .then((res: any) => {
-          const p = res?.success ? res.data?.profile : null;
-          if (!active || !p) return;
-          setUserName(p.name || '');
-          setUserAvatar(p.profilePicture || null);
-        })
-        .catch(() => {});
-      return () => { active = false; };
-    }, [token])
-  );
+  const loadUser = useCallback(() => {
+    if (!token) {
+      setUserName('');
+      setUserAvatar(null);
+      return () => {};
+    }
+    let active = true;
+    getFullProfile(token)
+      .then((res: any) => {
+        const p = res?.success ? res.data?.profile : null;
+        if (!active || !p) return;
+        setUserName(p.name || '');
+        setUserAvatar(p.profilePicture || null);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+    // userRole: a profile switch swaps the token, refetch for the new profile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, userRole]);
+  // After Switch Profile the Home screen comes back without a focus event, so the
+  // header kept "Welcome to Digitag" and a blank photo. Load on change too.
+  useEffect(() => loadUser(), [loadUser]);
+  useFocusEffect(loadUser);
   const isLoggedIn = Boolean(token);
   const previewing = Boolean(isLoggedIn && ownTab && ownTab !== activeTab);
   const { unreadCount, refreshUnreadCount } = useNotificationCount();
@@ -298,7 +302,7 @@ export default function WelcomeHeader({
         </T>
       </View>
       <T numberOfLines={1} style={{ position: 'absolute', fontFamily: 'Poppins_600SemiBold', left: 80, color: '#f5f3ee', fontSize: 16, top: 76, width: !isLoggedIn ? 1000 : previewing ? 200 : 290 }}>
-        {isLoggedIn && userName ? userName : 'Welcome to Digitag'}
+        {isLoggedIn && userName ? userName : 'Welcome to DigiTag'}
       </T>
       {/* Logged in: tapping the avatar / name opens the user's profile */}
       {isLoggedIn && (

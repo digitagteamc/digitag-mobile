@@ -51,7 +51,7 @@ export default function MessagesTab() {
 function AgencyMessages() {
     useHardwareBackToHome();
     const open = (url: string) => Linking.openURL(url).catch(() => {});
-    const msg = encodeURIComponent("Hi TeamC, I'm reaching out from my agency account on Digitag.");
+    const msg = encodeURIComponent("Hi TeamC, I'm reaching out from my agency account on DigiTag.");
     const rows: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub: string; url: string }[] = [
         { icon: 'logo-whatsapp', title: 'WhatsApp TeamC', sub: 'Fastest reply', url: `https://wa.me/${TEAMC_WHATSAPP}?text=${msg}` },
         { icon: 'call-outline', title: 'Call TeamC', sub: TEAMC_PHONE, url: `tel:${TEAMC_PHONE}` },

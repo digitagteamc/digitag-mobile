@@ -224,7 +224,7 @@ export default function ChannelRequestQuoteScreen() {
                         {catalog.length === 0 ? (
                             <View style={{ backgroundColor: CARD, borderRadius: 14, padding: 16, marginTop: 12, borderWidth: 1, borderColor: BORDER }}>
                                 <Text style={{ color: '#D1D2D4', fontSize: 13, fontFamily: fonts.regular, lineHeight: 19 }}>
-                                    This channel hasn&apos;t published its ad rates on Digitag yet, so a quote can&apos;t be requested here.
+                                    This channel hasn&apos;t published its ad rates on DigiTag yet, so a quote can&apos;t be requested here.
                                     {channel?.contactEmail ? ` You can reach them at ${channel.contactEmail}.` : ''}
                                 </Text>
                             </View>

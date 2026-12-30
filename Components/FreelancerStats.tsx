@@ -33,7 +33,7 @@ export function rateLabel(rate?: number | string | null): string | null {
 export function projectsLabel(w: FreelancerWork): string | null {
     const done = Number(w.completedCollabs) || 0;
     if (done > 0) return `${done} project${done === 1 ? '' : 's'} done`;
-    return w.rating?.count ? null : 'New on Digitag';
+    return w.rating?.count ? null : 'New on DigiTag';
 }
 
 function ratingLabel(w: FreelancerWork): string | null {

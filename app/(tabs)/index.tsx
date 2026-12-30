@@ -112,13 +112,13 @@ const CREATOR_HERO_CONTENT = [
     titleLine1: 'Turn Content Into',
     titleLine2: 'Opportunities',
     desc1: 'Discover paid collaborations, grow your audience, and',
-    desc2: 'make every post count with Digitag.',
+    desc2: 'make every post count with DigiTag.',
   },
   {
     titleLine1: 'Collaborate With 100%',
     titleLine2: 'Verified Brands',
     desc1: 'Discover paid collaborations, grow your audience and',
-    desc2: 'make every post count with Digitag.',
+    desc2: 'make every post count with DigiTag.',
   },
   {
     titleLine1: 'Your Creator',
@@ -1223,9 +1223,9 @@ export function LegacyHomepage() {
     try {
       const url = `https://thedigitag.ai/post/${postId}`;
       await Share.share({
-        message: `Check out this post on digitag: ${url}`,
+        message: `Check out this post on DigiTag: ${url}`,
         url: url,
-        title: 'digitag Post',
+        title: 'DigiTag post',
       });
     } catch (error: any) {
       Alert.alert('Error', error.message);
@@ -1548,7 +1548,7 @@ export function LegacyHomepage() {
                   {userTagId ? (
                     <Text style={styles.headerTag} numberOfLines={1} ellipsizeMode="tail"><Text style={{ fontWeight: '600', color: '#fff' }}>{userTagId}</Text></Text>
                   ) : (
-                    !userName ? <Text style={[styles.headerTag, { color: '#fff' }]}>Welcome To Digitag</Text> : null
+                    !userName ? <Text style={[styles.headerTag, { color: '#fff' }]}>Welcome To DigiTag</Text> : null
                   )}
                 </View>
               </TouchableOpacity>

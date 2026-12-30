@@ -97,7 +97,7 @@ export default function AdDesignPage() {
 
     const creativeNote = async (authToken: string) => {
         const freelancer = freelancers.find((f) => f.id === hiredId);
-        if (freelancer) return `Hire ${freelancer.name} (Digitag user ${freelancer.id}) for the design`;
+        if (freelancer) return `Hire ${freelancer.name} (DigiTag user ${freelancer.id}) for the design`;
         if (!hasDesign) return 'Brand needs a freelancer for the design';
         if (!design) return 'Brand will share the design';
         // There is no video upload endpoint yet, so a video stays with the brand.
@@ -209,7 +209,7 @@ export default function AdDesignPage() {
                     </TouchableOpacity>
                 )}
 
-                {freelancers.length > 0 && <Text style={styles.sectionTitle}>Or hire a Digitag freelancer</Text>}
+                {freelancers.length > 0 && <Text style={styles.sectionTitle}>Or hire a DigiTag freelancer</Text>}
 
                 {freelancers.map((freelancer) => {
                     const isHired = hiredId === freelancer.id;

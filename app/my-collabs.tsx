@@ -201,7 +201,7 @@ export default function MyCollabsScreen() {
               // marks it done; between Creator/Freelancer it's the Creator.
               const canComplete = isCompanyRole(other?.role) ? false : isCompanyRole(userRole) || isCreator;
               const myReview = collab.myReview as { rating: number; comment: string | null } | null;
-              const description = collab.post?.description || collab.message || '';
+              const description = collab.post?.title || collab.post?.description || collab.message || '';
               const isCompleted = collab.status === 'COMPLETED';
               const isDeclined = collab.status === 'DECLINED';
               const isCompleting = completing === collab.id;

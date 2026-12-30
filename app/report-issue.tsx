@@ -115,7 +115,7 @@ export default function ReportIssueScreen() {
             </Text>
           </View>
           <Text style={{ color: '#E2E2E2', fontSize: 12, fontFamily: 'Poppins_400Regular', marginLeft: 4 }}>
-            Help us improve Digitag by sharing what went wrong.
+            Help us improve DigiTag by sharing what went wrong.
           </Text>
         </View>
 

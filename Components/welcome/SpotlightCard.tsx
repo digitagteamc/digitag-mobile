@@ -105,7 +105,7 @@ export default function SpotlightCard({ onAction, variant = 'creator', top }: Se
   const subtitle = !mine
     ? `${variant === 'freelancer' ? 'Freelancers' : 'Creators'} with complete profiles get brand invites`
     : complete ? 'Your profile is complete. Brands can find you.' : 'Finish your profile to get brand invites';
-  const nextLine = !mine ? 'Build your profile on Digitag' : complete ? 'All set: keep posting' : `Next: ${mine.next}`;
+  const nextLine = !mine ? 'Build your profile on DigiTag' : complete ? 'All set: keep posting' : `Next: ${mine.next}`;
   const cta = otherRole ? `See ${plural.toLowerCase()}` : complete ? 'View profile' : 'Complete profile';
   // Guests (no token) get no route: the home's action handler sends them to sign up.
   const ctaRoute = otherRole

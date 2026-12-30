@@ -18,7 +18,7 @@ const CARD_H = 200;
 
 function BrandCard({ b }: { b: DirectoryBrand }) {
   const name = b.name || 'Brand';
-  const sub = [b.industry, b.location].filter(Boolean).join(' · ') || 'On Digitag';
+  const sub = [b.industry, b.location].filter(Boolean).join(' · ') || 'On DigiTag';
   return (
     <Pressable
       onPress={() => contactTeamC(`working with the brand ${name}`)}
@@ -48,7 +48,7 @@ export default function AgencyBrandsSection({ top }: SectionProps & { top: numbe
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top, width: 440, height: 316 }}>
       <Image source={IMG_BG} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width: 440, height: 316 }} />
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 24, top: 26, width: 392, height: 270 }}>
-        <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 0, fontFamily: 'Poppins_600SemiBold', fontSize: 20, lineHeight: 26, color: '#ffffff' }}>Brands on Digitag</T>
+        <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 0, fontFamily: 'Poppins_600SemiBold', fontSize: 20, lineHeight: 26, color: '#ffffff' }}>Brands on DigiTag</T>
         <T numberOfLines={1} style={{ position: 'absolute', left: 0, top: 30, width: 392, fontFamily: 'Poppins_400Regular', fontSize: 12, lineHeight: 16, color: g('#b4c0de') }}>
           {data.total > 0 ? `${data.total} verified brand${data.total === 1 ? '' : 's'} · TeamC makes the intro` : 'Verified brands · TeamC makes the intro'}
         </T>

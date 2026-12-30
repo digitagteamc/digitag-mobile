@@ -122,7 +122,7 @@ export default function GigDetailScreen() {
             if (!res.success) { Alert.alert('Could not update', res.error || 'Please try again.'); return; }
             await load();
             if (action === 'ACCEPT') {
-                confirmDialog({ title: 'Hired!', message: `${person.name} is hired. Chat to share the details; track the work in My Collabs.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'primary' }).then((ok) => { if (ok) (() => openChat(person))(); });
+                confirmDialog({ title: 'Hired!', message: `${person.name} is hired. Chat to share the details; track the work in My Collabs.`, confirmLabel: 'Open chat', cancelLabel: 'Later', tone: 'success', icon: 'checkmark-circle-outline' }).then((ok) => { if (ok) (() => openChat(person))(); });
             }
         };
         if (action === 'ACCEPT') {
@@ -152,11 +152,11 @@ export default function GigDetailScreen() {
                 <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/gigs' as any))} style={styles.iconBtn}>
                     <Ionicons name="chevron-back" size={20} color="#fff" />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Gig</Text>
+                <Text style={styles.headerTitle} pointerEvents="none">Gig</Text>
                 {gig?.isMine && gig.status !== 'COMPLETED' ? (
                     <TouchableOpacity onPress={toggleOpen} disabled={busy === 'status'} style={styles.textBtn}>
                         <Text style={{ color: gig.status === 'CLOSED' ? theme.primary : '#EF4444', fontFamily: fonts.semibold, fontSize: 13 }}>
-                            {gig.status === 'CLOSED' ? 'Reopen' : 'Close'}
+                            {gig.status === 'CLOSED' ? 'Reopen gig' : 'Close gig'}
                         </Text>
                     </TouchableOpacity>
                 ) : (
@@ -397,10 +397,10 @@ export default function GigDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-    header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, gap: 12 },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
     iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
     textBtn: { minWidth: 36, height: 36, alignItems: 'flex-end', justifyContent: 'center' },
-    headerTitle: { flex: 1, textAlign: 'center', color: '#fff', fontSize: 16, fontFamily: fonts.semibold },
+    headerTitle: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 16, fontFamily: fonts.semibold },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     muted: { color: '#8A8A99', fontSize: 12.5, fontFamily: fonts.regular, lineHeight: 19 },
     banner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, marginBottom: 16 },

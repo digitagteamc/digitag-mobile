@@ -163,14 +163,14 @@ export default function CelebrityProfile() {
     const requestCelebrity = (kind: 'message' | 'collaborate') => {
         if (!requireProfile(kind === 'message' ? 'message celebrities' : 'collaborate with celebrities')) return;
         if (!token || !celebrityId) {
-            const text = `Hi Digitag team, I'd like to ${kind === 'message' ? 'get in touch with' : 'collaborate with'} ${displayName}.`;
+            const text = `Hi DigiTag team, I'd like to ${kind === 'message' ? 'get in touch with' : 'collaborate with'} ${displayName}.`;
             Linking.openURL(`https://wa.me/917680805720?text=${encodeURIComponent(text)}`).catch(() => {});
             return;
         }
         if (openRequest) {
             Alert.alert(
                 'Request already sent',
-                `Your ${openRequest.kind === 'MESSAGE' ? 'message' : 'collaboration request'} to ${displayName} is ${openRequest.status === 'CONTACTED' ? 'being handled — the Digitag team is in touch with them' : 'with the Digitag team'}. You'll get a notification when there's an update.`,
+                `Your ${openRequest.kind === 'MESSAGE' ? 'message' : 'collaboration request'} to ${displayName} is ${openRequest.status === 'CONTACTED' ? 'being handled — the DigiTag team is in touch with them' : 'with the DigiTag team'}. You'll get a notification when there's an update.`,
             );
             return;
         }
@@ -203,7 +203,7 @@ export default function CelebrityProfile() {
         }
         setOpenRequest(res.data);
         setSheet(null);
-        Alert.alert('Request sent', `The Digitag team will reach out to ${displayName} and update you in Notifications.`);
+        Alert.alert('Request sent', `The DigiTag team will reach out to ${displayName} and update you in Notifications.`);
     };
 
     const verified = isVerified !== 'false';
@@ -326,7 +326,7 @@ export default function CelebrityProfile() {
                     {appFollowers !== null && (
                         <View style={styles.statItem}>
                             <Text style={styles.statValue}>{formatCount(appFollowers)}</Text>
-                            <Text style={styles.statLabel}>On Digitag</Text>
+                            <Text style={styles.statLabel}>On DigiTag</Text>
                         </View>
                     )}
                     {!hasChannels && reach > 0 && (
@@ -513,7 +513,7 @@ export default function CelebrityProfile() {
                             {sheet === 'MESSAGE' ? `Message ${displayName}` : `Collaborate with ${displayName}`}
                         </Text>
                         <Text style={styles.sheetSub}>
-                            The Digitag team passes this on to {displayName} and keeps you posted in Notifications.
+                            The DigiTag team passes this on to {displayName} and keeps you posted in Notifications.
                         </Text>
                         {sheet === 'COLLAB' && (
                             <TextInput

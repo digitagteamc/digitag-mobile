@@ -745,7 +745,7 @@ export default function BrandHome() {
                                 <View>
                                     <Text className="text-white text-sm font-poppins-regular opacity-90">Hi</Text>
                                     <Text className="text-white text-base font-poppins-semibold max-w-[180px]" numberOfLines={1}>
-                                        {brandName || 'Welcome To Digitag'}
+                                        {brandName || 'Welcome To DigiTag'}
                                     </Text>
                                 </View>
                             </TouchableOpacity>

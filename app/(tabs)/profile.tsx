@@ -679,21 +679,9 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Message / Call / Share  —  See Portfolio + time */}
+        {/* Share  —  See Portfolio + time (your own post: no chat / call with yourself) */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <TouchableOpacity
-              onPress={() => router.push('/(tabs)/messages' as any)}
-              style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#2A2A30', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Ionicons name="chatbubble-ellipses-outline" size={16} color="#fff" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.push('/(tabs)/messages' as any)}
-              style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#2A2A30', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Ionicons name="call-outline" size={16} color="#fff" />
-            </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handleActivityShare(item.desc)}
               style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#2A2A30', alignItems: 'center', justifyContent: 'center' }}
@@ -1211,7 +1199,7 @@ export default function ProfileScreen() {
                     onPress={async () => {
                       try {
                         await Share.share({
-                          message: `Here's my media kit on digitag: verified Instagram stats${userRole?.toUpperCase() === 'CREATOR' ? ', rate card' : ''} and reviews.\n${profileShareUrl(userRole, profile?.tagId)}`,
+                          message: `Here's my media kit on DigiTag: verified Instagram stats${userRole?.toUpperCase() === 'CREATOR' ? ', rate card' : ''} and reviews.\n${profileShareUrl(userRole, profile?.tagId)}`,
                         });
                       } catch {}
                     }}
@@ -1303,7 +1291,7 @@ export default function ProfileScreen() {
                  
               >
                 <Text className="text-white text-[18px] mb-1" style={{ fontFamily: 'Poppins_600SemiBold' }}>Add Social Media Links</Text>
-                <Text className="text-[#a1a2a4] text-[12px] mb-3" style={{ fontFamily: 'Poppins_400Regular' }}>Proposal pattern for Profile {'>'} Social Links – Manage</Text>
+                <Text className="text-[#a1a2a4] text-[12px] mb-3" style={{ fontFamily: 'Poppins_400Regular' }}>Link your accounts so brands can see your work and reach</Text>
 
                 {/* Instagram + Add Account live in one shared card — the
                     trigger row, expanded account list, and add-account
@@ -1631,13 +1619,19 @@ export default function ProfileScreen() {
                   { key: 'category', icon: require('../../assets/category-icon.png'), label: 'Category', value: profile?.categories?.join(', ') || profile?.category || 'Not provided' },
                   { key: 'language', icon: require('../../assets/language-icon.png'), label: 'Language', value: profile?.languages?.join(', ') || 'Not provided' },
                   userRole?.toUpperCase() === 'FREELANCER'
-                    ? { key: 'rate', icon: require('../../assets/category-icon.png'), label: 'Hourly rate', value: profile?.hourlyRate ? `₹${Number(profile.hourlyRate).toLocaleString('en-IN')} / hour` : 'Not provided' }
-                    : { key: 'rate', icon: require('../../assets/category-icon.png'), label: 'Rate card', value: profile?.rateCardSummary || 'Not provided' },
-                  { key: 'portfolio', icon: require('../../assets/myprofile-icon.png'), label: 'Portfolio link', value: profile?.portfolioUrl || 'Not provided' },
+                    ? { key: 'rate', ion: 'pricetag-outline' as const, label: 'Hourly rate', value: profile?.hourlyRate ? `₹${Number(profile.hourlyRate).toLocaleString('en-IN')} / hour` : 'Not provided' }
+                    : { key: 'rate', ion: 'pricetag-outline' as const, label: 'Rate card', value: profile?.rateCardSummary || 'Not provided' },
+                  { key: 'portfolio', ion: 'link-outline' as const, label: 'Portfolio link', value: profile?.portfolioUrl || 'Not provided' },
                 ].map((row, index, rows) => (
                   <React.Fragment key={row.key}>
                     <View className="flex-row items-center py-4 px-5 gap-4">
-                      <Image source={row.icon} style={{  width: 36, height: 36 }} resizeMode="contain" />
+                      {'ion' in row && row.ion ? (
+                        <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', backgroundColor: 'rgba(255,255,255,0.04)', alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name={row.ion} size={17} color="#fff" />
+                        </View>
+                      ) : (
+                        <Image source={(row as any).icon} style={{ width: 36, height: 36 }} resizeMode="contain" />
+                      )}
                       <View style={{ flex: 1 }}>
                         <Text className="text-[#666] text-[16px]" style={{ fontFamily: 'Poppins_400Regular' }}>{row.label}</Text>
                         <Text style={{ color: '#fff', fontSize: 12, fontFamily: 'Poppins_400Regular' }}>{row.value}</Text>

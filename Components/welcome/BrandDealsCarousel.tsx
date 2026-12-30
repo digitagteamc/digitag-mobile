@@ -200,7 +200,7 @@ export default function BrandDealsCarousel({ onAction }: SectionProps) {
             </T>
           </View>
           <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ position: "absolute", fontFamily: "Poppins_400Regular", left: 17, color: "#a8dcd3", fontSize: 11, top: 95, width: 186 }}>
-            {"Most followed creators on Digitag"}
+            {"Most followed creators on DigiTag"}
           </T>
           {/* CTA */}
           <Pressable onPress={() => onAction("CTA", { pathname: '/people-results', params: { title: 'Creators', role: 'CREATOR' } })} style={{ position: "absolute", backgroundColor: "#ffffff", gap: 6, height: 34, alignItems: "center", left: 17, overflow: "hidden", paddingLeft: 14, paddingRight: 12, borderRadius: 100, boxShadow: "0px 4px 12px 0px rgba(0,0,0,0.25)", top: 119, flexDirection: "row" }}>
