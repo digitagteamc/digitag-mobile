@@ -1485,11 +1485,8 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 20,
         fontFamily: fonts.regular,
-        lineHeight:20,
-        // A flat marginTop:4 reads as basically no gap on iOS (tighter native
-        // line-box rendering than Android for the same lineHeight), so iOS
-        // needs a larger value to actually show visible space here.
-        marginTop: Platform.OS === 'ios' ? 8 : 8,
+        lineHeight: 30,
+        marginTop: 4,
     },
     statDivider: {
         width: 1,
