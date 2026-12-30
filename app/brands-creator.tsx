@@ -24,7 +24,7 @@ import ReportModal from '../Components/ui/ReportModal';
 import { useAuth } from '../context/AuthContext';
 import { useProfileGate } from '../context/ProfileGateContext';
 import { useCall } from '../context/CallContext';
-import { instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
+import { displayHandle, instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import {
     blockUser,
     followUser,
@@ -627,7 +627,7 @@ export default function BrandsCreatorScreen() {
                                                     Instagram
                                                 </Text>
                                                 <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }} numberOfLines={1}>
-                                                    {igHandle ? `@${igHandle.replace(/^@/, '')}` : 'Not linked'}
+                                                    {igHandle ? (displayHandle(igHandle) || 'Instagram') : 'Not linked'}
                                                 </Text>
                                             </>
                                         )}
@@ -679,7 +679,7 @@ export default function BrandsCreatorScreen() {
                                             Youtube
                                         </Text>
                                         <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            {ytHandle ? `@${ytHandle}` : 'Not linked'}
+                                            {ytHandle ? (displayHandle(ytHandle) || 'YouTube') : 'Not linked'}
                                         </Text>
                                     </View>
                                 </LinearGradient>
@@ -729,7 +729,7 @@ export default function BrandsCreatorScreen() {
                                             Twitter
                                         </Text>
                                         <Text style={{ color: '#8E8E93', fontSize: 11, fontFamily: fonts.regular, marginTop: 2 }}>
-                                            {twHandle ? `@${twHandle}` : 'Not linked'}
+                                            {twHandle ? (displayHandle(twHandle) || 'X') : 'Not linked'}
                                         </Text>
                                     </View>
                                 </LinearGradient>

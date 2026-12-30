@@ -185,7 +185,7 @@ export default function BrandAnalyticsScreen() {
                 })}
               </View>
               <Text style={styles.chartFoot}>
-                {data.responses.inWindow} responses in the last {days} days
+                {data.responses.inWindow} {data.responses.inWindow === 1 ? 'response' : 'responses'} in the last {days} days
                 {data.responses.previousWindow ? ` · ${data.responses.previousWindow} the ${days} days before` : ''}
               </Text>
             </LinearGradient>

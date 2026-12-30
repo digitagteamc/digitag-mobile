@@ -303,7 +303,7 @@ export default function NotificationsScreen() {
                 <IconButton onPress={() => backOrHome(router)}>
                     <Ionicons name="chevron-back" size={20} color="#fff" />
                 </IconButton>
-                <Text style={styles.headerTitle}>Notification</Text>
+                <Text style={styles.headerTitle}>Notifications</Text>
                 <Text style={[styles.requestCount, { color: theme.primary }]}>
                     {pending.length} {pending.length === 1 ? 'Request' : 'Requests'}
                 </Text>

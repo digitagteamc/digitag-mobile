@@ -60,7 +60,10 @@ function CelebrityCard({ c, slot, left, top, onAction }: { c: Celebrity; slot: (
           </View>
         </View>
       )}
-      <T numberOfLines={1} style={{ position: 'absolute', left: 6, top: 90, width: 112, textAlign: 'center', fontFamily: 'Poppins_500Medium', fontSize: 11, lineHeight: 14, color: '#c9d6f2' }}>{`${compact(celebrityReach(c))} Reach`}</T>
+      {/* No reach entered yet: leave the line out rather than show "0 Reach" */}
+      {celebrityReach(c) > 0 && (
+        <T numberOfLines={1} style={{ position: 'absolute', left: 6, top: 90, width: 112, textAlign: 'center', fontFamily: 'Poppins_500Medium', fontSize: 11, lineHeight: 14, color: '#c9d6f2' }}>{`${compact(celebrityReach(c))} Reach`}</T>
+      )}
       {/* View Profile */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 10, top: 118, width: 104, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
         <LinearGradient colors={['#1a8cff', '#6c47ff']} style={FILL} />

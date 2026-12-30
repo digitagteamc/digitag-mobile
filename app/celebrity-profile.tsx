@@ -30,7 +30,7 @@ import {
 } from '../services/userService';
 import { palette, fonts } from '../theme/colors';
 import { parseAmount } from '../constants/filterMatching';
-import { instagramUrl, openExternalLink, youtubeUrl as toYoutubeUrl } from '@/services/socialLinks';
+import { displayHandle, instagramUrl, openExternalLink, youtubeUrl as toYoutubeUrl } from '@/services/socialLinks';
 
 const imgDefaultAvatar = require('../assets/defaultavatar.png');
 
@@ -362,7 +362,7 @@ export default function CelebrityProfile() {
                                 key={a.handle}
                                 icon="📷"
                                 label="Instagram"
-                                value={`@${a.handle.replace(/^@/, '')}`}
+                                value={displayHandle(a.handle) || 'Instagram'}
                                 onPress={() => openInstagram(a.handle)}
                             />
                         ))}
@@ -406,7 +406,7 @@ export default function CelebrityProfile() {
                                     key={a.handle}
                                     icon={<Ionicons name="logo-instagram" size={18} color="#E1306C" />}
                                     bgColor="rgba(225,48,108,0.12)"
-                                    name={instagramList.length > 1 ? `@${a.handle.replace(/^@/, '')}` : 'Instagram'}
+                                    name={instagramList.length > 1 ? (displayHandle(a.handle) || 'Instagram') : 'Instagram'}
                                     count={a.followers || ''}
                                     onPress={() => openInstagram(a.handle)}
                                 />

@@ -40,7 +40,7 @@ import {
   getMyBrandRequirements,
   getUserReviews,
 } from '../../services/userService';
-import { instagramUrl, youtubeUrl } from '@/services/socialLinks';
+import { displayHandle, instagramUrl, youtubeUrl } from '@/services/socialLinks';
 
 const BG = '#07070D';
 const CARD = 'rgba(255,255,255,0.045)';
@@ -202,14 +202,14 @@ export default function BrandProfileScreen() {
   if (profile?.instagramHandle) {
     socials.push({
       key: 'ig', label: 'Instagram', icon: 'logo-instagram', colors: ['#F58529', '#DD2A7B'],
-      value: profile.instagramFollowers ? `${compact(profile.instagramFollowers)} followers` : `@${String(profile.instagramHandle).replace(/^@/, '')}`,
+      value: profile.instagramFollowers ? `${compact(profile.instagramFollowers)} followers` : (displayHandle(profile.instagramHandle) || 'Instagram profile'),
       url: instagramUrl(profile.instagramHandle),
     });
   }
   if (profile?.youtubeHandle) {
     socials.push({
       key: 'yt', label: 'YouTube', icon: 'logo-youtube', colors: ['#FF4E45', '#C4302B'],
-      value: profile.youtubeFollowers ? `${compact(profile.youtubeFollowers)} subscribers` : `@${profile.youtubeHandle}`,
+      value: profile.youtubeFollowers ? `${compact(profile.youtubeFollowers)} subscribers` : (displayHandle(profile.youtubeHandle) || 'YouTube channel'),
       url: youtubeUrl(profile.youtubeHandle),
     });
   }

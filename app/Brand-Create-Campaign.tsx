@@ -261,7 +261,7 @@ export default function BrandCreateCampaign() {
     };
 
     return (
-        <SafeAreaView className="flex-1 bg-[#060606]">
+        <SafeAreaView className="flex-1 bg-[#060606]" style={{ flex: 1 }}>
             <StatusBar barStyle="light-content" backgroundColor="#060606" />
 
             {/* Header Bar */}
@@ -500,8 +500,11 @@ export default function BrandCreateCampaign() {
                         <View className={autoInvite ? 'w-5 h-5 rounded border items-center justify-center' : 'w-5 h-5 rounded border border-white/40 items-center justify-center bg-transparent'} style={autoInvite ? { backgroundColor: A.accent, borderColor: A.accent } : undefined}>
                             {autoInvite && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
                         </View>
-                        <Text className="text-white text-base">Enabled</Text>
+                        <Text className="text-white text-base">{autoInvite ? 'On' : 'Off'}</Text>
                     </TouchableOpacity>
+                    <Text className="text-[12px]" style={{ color: '#8A8A99' }}>
+                        {autoInvite ? 'Creators whose category matches get an invite as soon as you launch.' : 'No invites are sent. People find the campaign in their feed.'}
+                    </Text>
                 </View>
 
                 {/* 7b. Freelancer visibility */}

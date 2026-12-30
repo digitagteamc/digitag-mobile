@@ -16,7 +16,6 @@ import {
     ActivityIndicator,
     Alert,
     ImageBackground,
-    Linking,
     Modal,
     Platform,
     ScrollView,
@@ -54,7 +53,7 @@ import {
     unblockUser,
     unfollowUser,
 } from '../services/userService';
-import { facebookUrl, instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
+import { displayHandle, facebookUrl, instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { getRoleTheme, useRoleTheme } from '../theme/useRoleTheme';
 import { matchesPortfolioCategory } from '../constants/portfolioCategories';
@@ -414,7 +413,7 @@ export default function CreatorDetails() {
         if (place) rows.push({ icon: 'location-outline', text: place });
         if (bp.companySize) rows.push({ icon: 'people-outline', text: `${bp.companySize} people` });
         if (bp.website) rows.push({ icon: 'globe-outline', text: bp.website, url: /^https?:\/\//i.test(bp.website) ? bp.website : `https://${bp.website}` });
-        if (bp.instagramHandle) rows.push({ icon: 'logo-instagram', text: `@${String(bp.instagramHandle).replace(/^@/, '')}`, url: `https://instagram.com/${String(bp.instagramHandle).replace(/^@/, '')}` });
+        if (bp.instagramHandle) rows.push({ icon: 'logo-instagram', text: displayHandle(bp.instagramHandle) || 'Instagram', url: instagramUrl(String(bp.instagramHandle)) });
         return (
             <SafeAreaView style={{ flex: 1, backgroundColor: '#060606' }} edges={['top']}>
                 <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
@@ -443,7 +442,7 @@ export default function CreatorDetails() {
                                 key={r.text}
                                 disabled={!r.url}
                                 activeOpacity={0.75}
-                                onPress={() => r.url && Linking.openURL(r.url).catch(() => {})}
+                                onPress={() => r.url && openExternalLink(r.url)}
                                 style={styles.companyRow}
                             >
                                 <Ionicons name={r.icon} size={18} color={accent} />

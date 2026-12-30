@@ -327,7 +327,7 @@ export default function ApplyCollabScreen() {
                             )}
                             <View style={styles.escrow}>
                                 <SvgXml xml={APPLY_COLLAB_SVGS.shield} width={14} height={14} />
-                                <Text style={styles.escrowText}>Escrow protected</Text>
+                                <Text style={styles.escrowText}>{item?.brandUser?.role === 'AGENCY' ? 'Verified agency' : 'Verified brand'}</Text>
                             </View>
                         </LinearGradient>
 
@@ -528,7 +528,7 @@ export default function ApplyCollabScreen() {
                                 )}
                             </LinearGradient>
                         </TouchableOpacity>
-                        <Text style={styles.escrowNote}>Payment is held safely in escrow until you deliver</Text>
+                        <Text style={styles.escrowNote}>{item?.brandUser?.role === 'AGENCY' ? 'The TeamC team connects you with the agency to agree payment and timeline' : 'You agree the payment and timeline with the brand in chat'}</Text>
                     </LinearGradient>
                 </KeyboardAvoidingView>
             )}

@@ -137,3 +137,17 @@ export async function openExternalLink(url: string | null | undefined): Promise<
         }
     }
 }
+
+/** "@name" for showing a stored handle or profile link as text; null when there is no name to show. */
+export function displayHandle(stored: string | null | undefined): string | null {
+    const v = toStoredHandle(String(stored || ''));
+    if (!v) return null;
+    if (!/^https?:\/\//i.test(v)) return `@${v}`;
+    try {
+        const parts = new URL(v).pathname.split('/').filter(Boolean);
+        const last = parts[parts.length - 1];
+        return last && !/\.php$/i.test(last) ? `@${last.replace(/^@/, '')}` : null;
+    } catch {
+        return null;
+    }
+}

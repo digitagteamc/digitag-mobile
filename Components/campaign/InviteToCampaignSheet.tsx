@@ -15,7 +15,8 @@ const STATE_LABEL: Record<InviteOption['state'], string> = {
 
 const closesLabel = (iso: string | null) => {
     if (!iso) return null;
-    const days = Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000);
+    const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((startOf(new Date(iso)) - startOf(new Date())) / 86400000);
     return days <= 0 ? 'Closes today' : days === 1 ? 'Closes tomorrow' : `Closes in ${days} days`;
 };
 

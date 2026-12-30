@@ -34,7 +34,7 @@ export default function CampaignResultsScreen() {
     const [error, setError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
-        if (!token || !id) return;
+        if (!token || !id) { setLoading(false); return; }
         const res = await getCampaignResults(token, id);
         if (res.success && res.data) {
             setData(res.data);
