@@ -10,11 +10,12 @@ import { useProfileGate } from '@/context/ProfileGateContext';
 import { useHardwareBackToHome } from '@/services/homeNavigation';
 import { buildCreatorSocialLinks, SocialLink } from '@/services/socialLinks';
 import { RatingPill } from '@/Components/reviews/ProfileReviews';
-import { cancelCollaboration, getFeed, getSavedPostIds, getUserById, initiateCall, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost } from '@/services/userService';
+import { cancelCollaboration, getFeed, getSavedPostIds, getUserById, initiateCall, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost, onSavedPostChange, applySavedChange } from '@/services/userService';
 import { getRoleTheme } from '@/theme/useRoleTheme';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { Image as ExpoImage } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -114,7 +115,9 @@ const fh_politics = require('../../assets/categories-freelancers/Politics1.webp'
 
 // Hero videos — CATEGORIES only (Creator viewer browsing Freelancers). Not
 // used for FREELANCER_CATEGORIES, which keeps its existing gradient+image hero.
-const EXPLORE_BANNERS = 'https://digitag-media.s3.ap-south-1.amazonaws.com/explore-banners/';
+// v2 = the same clips re-encoded for phones (1080 wide, ~150 KB instead of 4-10 MB,
+// moov first) plus a .jpg first frame per clip, shown while the video starts.
+const EXPLORE_BANNERS = 'https://digitag-media.s3.ap-south-1.amazonaws.com/explore-banners/v2/';
 const heroVid = {
   photography: EXPLORE_BANNERS + 'photography-1.mp4',
   editor: EXPLORE_BANNERS + 'editor.mp4',
@@ -296,7 +299,7 @@ const heroVidF = {
   community: EXPLORE_BANNERS + 'Community-pages.mp4',
   familyKids: EXPLORE_BANNERS + 'family-kids.mp4',
   homeDecor: EXPLORE_BANNERS + 'home-decore.mp4',
-  lawRights: EXPLORE_BANNERS + 'law-rights+(1).mp4',
+  lawRights: EXPLORE_BANNERS + 'law-rights.mp4',
   pets: EXPLORE_BANNERS + 'pets-animals.mp4',
   politics: EXPLORE_BANNERS + 'politics.mp4',
 };
@@ -692,15 +695,13 @@ const HeroAnimatedImage = React.memo(({ source, style, activeCatId, isFreelancer
 // the old gradient+text+character hero. Keyed by category id in the parent so
 // switching categories remounts this (fresh useVideoPlayer instance per clip).
 const HeroVideo = React.memo(({ uri, style, tint }: { uri: string; style: any; tint?: [string, string] }) => {
-  // useCaching keeps the clip on disk, so a second visit plays at once instead of
-  // re-streaming ~4 MB from S3.
+  // useCaching keeps the clip on disk, so a second visit plays at once.
   const player = useVideoPlayer({ uri, useCaching: true }, (p) => {
     p.loop = true;
     p.muted = true;
     p.play();
   });
-  // Until the first frame is decoded the VideoView is blank: show the category's
-  // gradient and a spinner over it so the card never looks empty or broken.
+  // Until the first frame is decoded the VideoView is blank: show the poster.
   const [shown, setShown] = useState(false);
   return (
     <>
@@ -713,9 +714,11 @@ const HeroVideo = React.memo(({ uri, style, tint }: { uri: string; style: any; t
         onFirstFrameRender={() => setShown(true)}
       />
       {!shown && (
-        <View style={[style, { backgroundColor: tint?.[1] ?? '#15151c', alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+        <View style={[style, { backgroundColor: tint?.[1] ?? '#15151c', overflow: 'hidden' }]} pointerEvents="none">
           {tint && <View style={[StyleSheet.absoluteFill, { backgroundColor: tint[0], opacity: 0.55 }]} />}
-          <ActivityIndicator color="rgba(255,255,255,0.8)" />
+          {/* First frame of the clip (cached by expo-image), so the card shows the
+              picture at once and the video takes over seamlessly. */}
+          <Image source={{ uri: uri.replace(/\.mp4$/, '.jpg') }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={0} />
         </View>
       )}
     </>
@@ -729,6 +732,12 @@ const EXPLORE_TAB_COLOR: Record<ExploreTab, string> = { CREATOR: '#ED2A91', FREE
 export default function ExploreTab() {
   const router = useRouter();
   useHardwareBackToHome();
+  // Warm the disk cache with every category's poster (~40 KB each) so switching
+  // categories shows the picture straight away.
+  useEffect(() => {
+    const posters = [...new Set([...Object.values(heroVid), ...Object.values(heroVidF)])].map((u) => u.replace(/\.mp4$/, '.jpg'));
+    ExpoImage.prefetch(posters, 'disk').catch(() => {});
+  }, []);
   const insets = useSafeAreaInsets();
   const { token, isGuest, userRole, userId, isProfileCompleted } = useAuth();
   const { requireProfile, requireProfileToView, isNewUser } = useProfileGate();
@@ -780,6 +789,8 @@ export default function ExploreTab() {
   const [completedCollabPostIds, setCompletedCollabPostIds] = useState<Set<string>>(new Set());
   const [expandedPosts, setExpandedPosts] = useState<Set<string>>(new Set());
   const [savedPostIds, setSavedPostIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => onSavedPostChange((e) => setSavedPostIds((prev) => applySavedChange(prev, e))), []);
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
   const [selectedPriceRange, setSelectedPriceRange] = useState<string | null>(null);
