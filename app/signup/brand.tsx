@@ -138,7 +138,7 @@ export default function BrandSignup() {
                         <Text style={styles.label}>GSTIN</Text>
                         <TextInput
                             style={styles.input}
-                            placeholder="22AAAAA0000A1Z5"
+                            placeholder="e.g. 22AAAAA0000A1ZC"
                             placeholderTextColor="#555"
                             autoCapitalize="characters"
                             maxLength={15}

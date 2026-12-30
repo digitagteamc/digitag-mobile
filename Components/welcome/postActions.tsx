@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCall } from '../../context/CallContext';
 import { useProfileGate } from '../../context/ProfileGateContext';
 import { blockAgencyContact } from '../../services/roles';
-import { getSavedPostIds, initiateCall, openConversationWith, toggleSavePost } from '../../services/userService';
+import { getSavedPostIds, initiateCall, openConversationWith, toggleSavePost, onSavedPostChange, applySavedChange } from '../../services/userService';
 import CollabLockedModal, { type LockedContact } from './CollabLockedModal';
 
 type ActionPost = { id: string; ownerId: string; name: string; avatarUri: string | null };
@@ -44,6 +44,8 @@ export function PostActionsProvider({ children, theme = 'creator' }: { children:
     }).catch(() => {});
     return () => { alive = false; };
   }, [token]);
+
+  useEffect(() => onSavedPostChange((e) => setSaved((prev) => applySavedChange(prev, e))), []);
 
   const isSelf = useCallback((p: ActionPost) => Boolean(userId) && p.ownerId === userId, [userId]);
 

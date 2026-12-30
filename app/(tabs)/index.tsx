@@ -49,7 +49,7 @@ import { useCall } from '../../context/CallContext';
 import { useNotificationCount } from '../../context/NotificationCountContext';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { buildCreatorSocialLinks, SocialLink } from '../../services/socialLinks';
-import { cancelCollaboration, getFeed, getFullProfile, getSavedPostIds, getUserById, initiateCall, joinWaitlist, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost } from '../../services/userService';
+import { cancelCollaboration, getFeed, getFullProfile, getSavedPostIds, getUserById, initiateCall, joinWaitlist, listCollaborations, openConversationWith, sendCollaboration, toggleSavePost, onSavedPostChange, applySavedChange } from '../../services/userService';
 import { getRoleTheme, useRoleTheme } from '../../theme/useRoleTheme';
 
 const { width } = Dimensions.get('window');
@@ -1008,6 +1008,8 @@ export function LegacyHomepage() {
   const [cancellingCollabPostId, setCancellingCollabPostId] = useState<string | null>(null);
   const [completedCollabPostIds, setCompletedCollabPostIds] = useState<Set<string>>(new Set());
   const [savedPostIds, setSavedPostIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => onSavedPostChange((e) => setSavedPostIds((prev) => applySavedChange(prev, e))), []);
   const [alertConfig, setAlertConfig] = useState({
     visible: false,
     title: '',

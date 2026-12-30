@@ -1,4 +1,5 @@
 import type { AppRole } from './roles';
+import { DeviceEventEmitter } from 'react-native';
 const RAW_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || '').trim().replace(/\s+/g, '');
 // const API_BASE_URL = RAW_BASE && !/\/api\/v\d+\/?$/.test(RAW_BASE)
 //     ? `${RAW_BASE.replace(/\/+$/, '')}/api/v1`
@@ -1122,10 +1123,28 @@ export const toggleSavePost = async (postId: string, token: string, currentlySav
             method: currentlySaved ? 'DELETE' : 'POST',
             headers: authHeaders(token),
         });
+        // Tell every screen holding its own saved set (Home, Explore, post cards)
+        // so unsaving from Saved Posts doesn't leave a stale filled bookmark.
+        DeviceEventEmitter.emit(SAVED_POST_EVENT, { postId, saved: !currentlySaved });
         return { success: true, saved: !currentlySaved, data: body?.data };
     } catch (error: any) {
         return { success: false, error: error.message };
     }
+};
+
+export const SAVED_POST_EVENT = 'savedPostChanged';
+/** Subscribe to save/unsave anywhere in the app; returns an unsubscribe fn. */
+export const onSavedPostChange = (cb: (e: { postId: string; saved: boolean }) => void) => {
+    const sub = DeviceEventEmitter.addListener(SAVED_POST_EVENT, cb);
+    return () => sub.remove();
+};
+
+/** Apply a save event to a Set held in React state. */
+export const applySavedChange = (prev: Set<string>, e: { postId: string; saved: boolean }) => {
+    if (prev.has(e.postId) === e.saved) return prev;
+    const next = new Set(prev);
+    if (e.saved) next.add(e.postId); else next.delete(e.postId);
+    return next;
 };
 
 export const getSavedPostIds = async (token: string) => {

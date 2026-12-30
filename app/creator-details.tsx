@@ -51,8 +51,7 @@ import {
     sendCollaboration,
     toggleSavePost,
     unblockUser,
-    unfollowUser,
-} from '../services/userService';
+    unfollowUser, onSavedPostChange, applySavedChange } from '../services/userService';
 import { displayHandle, facebookUrl, instagramUrl, openExternalLink, twitterUrl, youtubeUrl } from '../services/socialLinks';
 import { fonts } from '../theme/colors';
 import { getRoleTheme, useRoleTheme } from '../theme/useRoleTheme';
@@ -93,6 +92,8 @@ export default function CreatorDetails() {
     // scoped locally to this screen's own post list instead of that feed's
     // page-wide Maps/Sets, since explore.tsx itself isn't being touched.
     const [savedPostIds, setSavedPostIds] = useState<Set<string>>(new Set());
+
+    useEffect(() => onSavedPostChange((e) => setSavedPostIds((prev) => applySavedChange(prev, e))), []);
     const [expandedPosts, setExpandedPosts] = useState<Set<string>>(new Set());
     const [postCollab, setPostCollab] = useState<Record<string, { status: string; collabId: string | null; busy: boolean }>>({});
     const [isFollowing, setIsFollowing] = useState(false);
