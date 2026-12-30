@@ -534,7 +534,7 @@ export default function BrandProfileScreen() {
                       </View>
                       <View style={styles.campaignMetaRow}>
                         <Text style={styles.campaignMeta}>
-                          {c.responses} {c.responses === 1 ? 'response' : 'responses'} · {c.spots ? `${c.hired}/${c.spots}` : c.hired} hired
+                          {c.responses} {c.responses === 1 ? 'response' : 'responses'} · {c.spots ? `${c.hired}/${c.spots}` : c.hired} {userRole === 'AGENCY' ? 'shortlisted' : 'hired'}
                         </Text>
                       </View>
                       <View style={styles.campaignMetaRow}>

@@ -261,7 +261,7 @@ export default function RequirementResponsesScreen() {
                     <Text style={styles.title}>Responses</Text>
                     {!!campaign && (
                         <Text style={styles.headerSub} numberOfLines={1}>
-                            {[campaign.title, max ? `${hired} of ${max} hired` : `${hired} hired`].filter(Boolean).join(' · ')}
+                            {[campaign.title, max ? `${hired} of ${max} ${isAgency ? 'shortlisted' : 'hired'}` : `${hired} ${isAgency ? 'shortlisted' : 'hired'}`].filter(Boolean).join(' · ')}
                         </Text>
                     )}
                 </View>
@@ -286,7 +286,7 @@ export default function RequirementResponsesScreen() {
                     return (
                         <TouchableOpacity key={t.key} style={styles.tab} onPress={() => { if (!on) { setTab(t.key); setLoading(true); } }} activeOpacity={0.8}>
                             <Text style={[styles.tabText, on && { color: '#fff' }]}>
-                                {t.label}{counts[t.key] ? ` ${counts[t.key]}` : ''}
+                                {t.key === 'hired' && isAgency ? 'Shortlisted' : t.label}{counts[t.key] ? ` ${counts[t.key]}` : ''}
                             </Text>
                             <View style={[styles.tabLine, { backgroundColor: on ? accent : 'transparent' }]} />
                         </TouchableOpacity>
