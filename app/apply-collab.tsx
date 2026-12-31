@@ -316,7 +316,7 @@ export default function ApplyCollabScreen() {
                             <Text style={styles.heroSub}>You earn</Text>
                             <View style={styles.earnRow}>
                                 <Text style={styles.heroAmount} numberOfLines={1}>{heroAmount(range, item.budget) || 'Discussed in chat'}</Text>
-                                {!!range && <Text style={styles.heroPer}>per creator</Text>}
+                                {!!range && <Text style={styles.heroPer}>per person</Text>}
                             </View>
                             {/* In-flow row (was absolutely positioned and overlapped the amount
                                 whenever the invite / closes-in badges pushed the content down). */}

@@ -129,7 +129,7 @@ export default function CollabListCard({ item, busy, highlighted, onApply, onOpe
                         <Text style={styles.payLabel}>You earn</Text>
                         <Text style={styles.payAmount} numberOfLines={1}>
                             {amount || 'Discussed in chat'}
-                            {!!amount && <Text style={styles.payPer}>  per creator</Text>}
+                            {!!amount && <Text style={styles.payPer}>  per person</Text>}
                         </Text>
                     </View>
                     <View style={styles.payRight}>

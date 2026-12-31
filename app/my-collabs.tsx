@@ -1,4 +1,4 @@
-import { confirmDialog } from '@/Components/ui/ConfirmDialog';
+import { confirmDialog, noticeDialog } from '@/Components/ui/ConfirmDialog';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import CollabTracker from '../Components/CollabTracker';
 import RateCollabSheet from '../Components/reviews/RateCollabSheet';
 import VerifiedBadge from '../Components/ui/VerifiedBadge';
 import { useAuth } from '../context/AuthContext';
-import { cancelCollaboration, completeCollab, listCollaborations, submitCollabContent } from '../services/userService';
+import { cancelCollaboration, completeCollab, listCollaborations, openConversationWith, submitCollabContent } from '../services/userService';
 import { nearBottom, PAGE_SIZE, toPage, usePagedList } from '../services/usePagedList';
 import { useRoleTheme } from '../theme/useRoleTheme';
 import { isCompanyRole } from '../services/roles';
@@ -32,6 +32,15 @@ export default function MyCollabsScreen() {
   const { token, userId, userRole } = useAuth();
   const theme = useRoleTheme();
   const [completing, setCompleting] = useState<string | null>(null);
+  const [openingChat, setOpeningChat] = useState<string | null>(null);
+  const openChat = async (collabId: string, otherId?: string) => {
+    if (!token || !otherId) return;
+    setOpeningChat(collabId);
+    const res = await openConversationWith(token, otherId);
+    setOpeningChat(null);
+    if (res.success && res.data?.id) router.push({ pathname: '/chat/[id]', params: { id: res.data.id } } as any);
+    else noticeDialog('Could not open chat', res.error || 'Please try again.', 'danger');
+  };
   // A COLLAB_DECLINED notification tap deep-links straight to the Rejected tab.
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'collabs' | 'requested' | 'rejected'>(tabParam === 'rejected' ? 'rejected' : tabParam === 'requested' ? 'requested' : 'collabs');
@@ -312,6 +321,18 @@ export default function MyCollabsScreen() {
                     </View>
                   )}
 
+                  {/* Chat is open while the collab is active (agency collabs go through TeamC) */}
+                  {isActive && other?.role !== 'AGENCY' && userRole?.toUpperCase() !== 'AGENCY' && (
+                    <TouchableOpacity
+                      onPress={() => openChat(collab.id, other?.id)}
+                      disabled={openingChat === collab.id}
+                      activeOpacity={0.8}
+                      style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, borderRadius: 99, backgroundColor: theme.primary, opacity: openingChat === collab.id ? 0.6 : 1 }}
+                    >
+                      <Ionicons name="chatbubble-ellipses-outline" size={15} color="#fff" />
+                      <Text style={{ color: '#fff', fontSize: 13, fontFamily: 'Poppins_600SemiBold' }}>{openingChat === collab.id ? 'Opening…' : `Chat with ${otherName}`}</Text>
+                    </TouchableOpacity>
+                  )}
                   {/* Delivering side: say the work is sent (optional link) */}
                   {iAmDoer && isActive && !contentSent && (
                     <TouchableOpacity

@@ -143,7 +143,7 @@ export default function BrandPostCard({ item, busy, width, notchColor = SECTION_
                     <>
                         <Text style={styles.earnLabel}>You earn</Text>
                         <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>{amount}</Text>
-                        <Text style={styles.perCreator}>per creator</Text>
+                        <Text style={styles.perCreator}>per person</Text>
                     </>
                 ) : (
                     <Text style={styles.earnLabel}>Paid collab</Text>

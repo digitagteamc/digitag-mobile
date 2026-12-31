@@ -28,7 +28,6 @@ import {
 import { Image } from '@/Components/ui/AppImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { closesIn } from '../../Components/campaign/deadline';
-import ListYourChannelBanner from '../../Components/ListYourChannelBanner';
 import ProfileReviews from '../../Components/reviews/ProfileReviews';
 import { compact } from '../../Components/welcome/liveData';
 import { useAuth } from '../../context/AuthContext';
@@ -427,9 +426,6 @@ export default function BrandProfileScreen() {
             </View>
           ))}
         </View>
-
-        {/* ── LIST YOUR CHANNEL ── */}
-        <ListYourChannelBanner style={{ marginHorizontal: 16, marginTop: 16 }} />
 
         {/* ── ABOUT ── */}
         <Section title="About">
