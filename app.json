@@ -40,7 +40,7 @@
           "voip"
         ]
       },
-      "buildNumber": "12",
+      "buildNumber": "13",
       "icon": "./assets/images/icon-ios.png"
     },
     "android": {
